@@ -45,7 +45,9 @@ npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value … --en
 npx eas-cli@latest build -p android --profile telefoon
 ```
 
-Aan het eind krijg je een link om de app te installeren. Zonder Expo-account kan het ook op je eigen computer, met Android Studio: `npx expo run:android --variant release`.
+Aan het eind krijg je een link om de app te installeren. Android neemt een update alleen aan als die met dezelfde sleutel is ondertekend als de vorige versie. Verhoog bij een update `versionCode` in `app.json`.
+
+Zonder Expo-account kan het ook op je eigen computer, met Android Studio: `npx expo run:android --variant release`. Heb je alleen `.env.local` gewijzigd, gooi dan eerst `android/app/build/generated/assets` weg, anders blijven de oude waarden staan.
 
 ## Een app erbij
 
