@@ -1,26 +1,21 @@
-import { computed, ref, type MaybeRefOrGetter, toValue } from 'vue'
-import { artFor } from '@shared/recipes/art'
-import type { Recipe } from '@shared/recipes/store'
+import { createStore } from '@mini/shared/lib/store'
+import { artFor } from '@mini/shared/recipes/art'
+import type { Recipe } from '@mini/shared/recipes/store'
 
-/** Het recept dat vooraan ligt; blijft staan als je heen en weer gaat. */
-export const frontId = ref<string | null>(null)
+/** Het recept dat vooraan ligt; ook na het openen van een recept via Alles. */
+export const frontId = createStore<string | null>(null)
 
-/** Lange titels kleiner, zodat ze de foto niet raken. */
-export function titleSize(title: string, big: number) {
+/** Lange titels kleiner, en nooit zo groot dat het langste woord niet op een regel past. */
+export function titleSize(title: string, big: number, width: number) {
   const n = title.length
-  return `${n > 45 ? big * 0.7 : n > 30 ? big * 0.82 : big}px`
+  const size = n > 45 ? big * 0.7 : n > 30 ? big * 0.82 : big
+  const longest = Math.max(...title.split(/[\s-]+/).map((w) => w.length))
+  return Math.round(Math.min(size, width / (longest * 0.53)))
 }
 
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
-export function useLook(recipe: MaybeRefOrGetter<Recipe>) {
-  const look = computed(() => {
-    const r = toValue(recipe)
-    return artFor(r, !!r.image_url).look
-  })
-  return {
-    kind: computed(() => capital(toValue(recipe).tags[0] ?? 'Recept')),
-    look,
-    style: computed(() => ({ background: look.value.card, color: look.value.ink })),
-  }
+export const kind = (r: Recipe) => {
+  const tag = r.tags[0] ?? 'Recept'
+  return tag.charAt(0).toUpperCase() + tag.slice(1)
 }
+
+export const lookOf = (r: Recipe) => artFor(r, !!r.image_url).look

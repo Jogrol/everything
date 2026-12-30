@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryFromJumbo, orderedCategories, stepQuantity } from '../shared/shopping/categories'
+import { categoryFromJumbo, orderedCategories, stepQuantity } from '../packages/shared/shopping/categories'
 
 describe('categoryFromJumbo', () => {
   it('vertaalt bekende Jumbo-afdelingen', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, ingredientQuantity, normalizeRecipe, stepParts, type Recipe } from '../shared/recipes/model'
+import { formatAmount, ingredientQuantity, normalizeRecipe, stepParts, type Recipe } from '../packages/shared/recipes/model'
 
 describe('recept-model', () => {
   it('schaalt en rondt af per soort eenheid', () => {

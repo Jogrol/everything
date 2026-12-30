@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { suggest } from '../shared/shopping/match'
+import { suggest } from '../packages/shared/shopping/match'
 
 const list = [
   { name: 'Yoghurt', uses: 5 },

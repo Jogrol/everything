@@ -1,39 +1,54 @@
 # Mini apps
 
-Thuis, opgeknipt in losse apps voor het beginscherm van Android. Ze delen één huisstijl, één login en dezelfde gegevens als Thuis.
+Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze delen één huisstijl en dezelfde gegevens als Thuis.
 
-| App | Pad | Kleur |
-| --- | --- | --- |
-| Boodschappen | `/boodschappen/` | geel |
-| Recepten | `/recepten/` | tomaatrood, elk recept een eigen kaartkleur |
+| App | Map | Pakket | Kleur |
+| --- | --- | --- | --- |
+| Boodschappen | `apps/boodschappen` | `nl.jogrol.boodschappen` | geel |
+| Recepten | `apps/recepten` | `nl.jogrol.recepten` | tomaatrood, elk recept een eigen kaartkleur |
 
 ## Zo zit het in elkaar
 
-- `apps/<naam>/` is een zelfstandige PWA met eigen manifest, icoon en service worker. `apps.ts` beschrijft ze.
-- `shared/` is de gezamenlijke basis: huisstijl, componenten, inloggen, gegevens, boodschappen- en receptenlogica.
-- Alles draait op één adres. Daardoor geldt één keer inloggen voor elke app, en delen ze de offline kopie van de gegevens.
-- De database is die van Thuis. Deze repo verandert daar niets aan; tabellen en regels staan in de Thuis-repo.
-- Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `shared/dishes/`, gekozen in `shared/recipes/art.ts`.
+- `apps/<naam>/` is een zelfstandige Expo-app met Expo Router: schermen in `src/app`, onderdelen in `src/components`.
+- `packages/shared/` is de gezamenlijke basis:
+  - `ui/` huisstijl, knoppen, panelen, inlogscherm
+  - `lib/` inloggen, gegevens (offline kopie, live meelopen, terugdraaien bij fouten), naar een andere app springen
+  - `shopping/` en `recipes/` de regels achter boodschappen en recepten, dezelfde als in Thuis
+  - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
+- De database is die van Thuis. Deze repo verandert daar niets aan.
+- Android deelt geen opslag tussen apps, dus je logt in elke app één keer in met de code uit je mail.
+- Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
 
 ## Werken
 
 ```sh
 npm install
-npm run dev:boodschappen   # of dev:recepten
-npm test
-npm run build && npm run preview
+npm test                 # regels en opslag
+npm run check            # typecontrole van beide apps
+npm run boodschappen     # of recepten; opent de ontwikkelserver
+npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
-Zonder `.env` draaien de apps met verzonnen voorbeelden die alleen in je browser staan. Kopieer `.env.example` naar `.env` met de waarden van Thuis om met echte gegevens te werken.
+Zonder `.env.local` draaien de apps met verzonnen voorbeelden. Voor echte gegevens: kopieer in elke app `.env.example` naar `.env.local` en vul de waarden van Thuis in.
 
-## Online zetten
+De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.json` of de plugin, nooit in die map.
 
-1. Maak in Netlify een nieuwe site van deze repo. `netlify.toml` regelt de rest.
-2. Zet `VITE_SUPABASE_URL` en `VITE_SUPABASE_ANON_KEY` bij de environment variables, met dezelfde waarden als bij Thuis.
-3. Open de site op je telefoon in Chrome en zet elke app via het menu op je beginscherm.
+## Op je telefoon zetten
+
+Met een Expo-account, per app:
+
+```sh
+cd apps/boodschappen
+npx eas-cli@latest init
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value … --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value … --environment preview --visibility plaintext
+npx eas-cli@latest build -p android --profile telefoon
+```
+
+Aan het eind krijg je een link om de app te installeren. Zonder Expo-account kan het ook op je eigen computer, met Android Studio: `npx expo run:android --variant release`.
 
 ## Een app erbij
 
-1. Voeg hem toe aan `apps.ts` en maak `apps/<naam>/` met `index.html`, `src/` en iconen in `public/`.
-2. Zet hem in het `build`-script, in de redirects van `netlify.toml` en op `start/index.html`.
+1. Maak `apps/<naam>/` naar het voorbeeld van een bestaande app en zet hem in `packages/shared/lib/apps.ts`.
+2. Zet zijn pakketnaam bij `opens` in de `app.json` van elke app die ernaartoe springt.
 3. Balk onderin: links een hulpmiddel van de app, midden de meest gebruikte actie, rechts een andere app in zijn eigen kleur.

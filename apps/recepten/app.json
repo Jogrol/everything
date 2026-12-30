@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Recepten",
+    "slug": "recepten",
+    "version": "1.0.0",
+    "scheme": "recepten",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#F4F1F0",
+    "android": {
+      "package": "nl.jogrol.recepten",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#D23B26",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "platforms": [
+      "android",
+      "web"
+    ],
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#D23B26",
+          "image": "./assets/splash.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "@mini/shared/plugin/withHomeScreen",
+        {
+          "opens": [
+            "nl.jogrol.boodschappen"
+          ],
+          "shortcuts": [
+            {
+              "id": "zoek",
+              "label": "Zoek recept",
+              "url": "recepten:///alle?zoek=1",
+              "path": "M11,5a6,6 0 1,0 0,12a6,6 0 1,0 0,-12zM15.5,15.5l4.5,4.5",
+              "color": "#D23B26",
+              "ink": "#FFFFFF"
+            }
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

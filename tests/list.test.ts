@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { putOnList, type ListDb } from '../shared/shopping/list'
-import type { ShoppingItem } from '../shared/shopping/model'
+import { putOnList, type ListDb } from '../packages/shared/shopping/list'
+import type { ShoppingItem } from '../packages/shared/shopping/model'
 
 function fakeDb(start: Partial<ShoppingItem>[] = []) {
   let rows = start.map((r, i) => ({ id: `oud-${i}`, checked: false, quantity: null, ...r })) as ShoppingItem[]

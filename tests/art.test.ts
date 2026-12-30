@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { artFor } from '../shared/recipes/art'
+import { artFor } from '../packages/shared/recipes/art'
 
 const dish = (title: string, tags: string[] = []) => artFor({ id: 'x', title, tags }).dish
 
