@@ -1,10 +1,12 @@
+import * as Clipboard from 'expo-clipboard'
 import { StatusBar } from 'expo-status-bar'
-import { useState } from 'react'
-import { View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Linking, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isOffline } from '../lib/platform'
-import { loadHousehold, sendCode, signOut, useSession, verifyCode } from '../lib/session'
+import { readOpened, readPasted, type LoginInput } from '../lib/loginLink'
+import { finishLogin, forgetLogin, loadHousehold, pendingLogin, sendLogin, signOut, useSession } from '../lib/session'
 import { Pill, Quiet } from './Buttons'
 import { Field } from './Field'
 import { Title, Txt } from './Text'
@@ -12,6 +14,8 @@ import { color, radius } from './theme'
 
 export interface LoginLook {
   name: string
+  /** Adres waarmee de link uit de mail deze app opent. */
+  returnTo: string
   ground: string
   card: string
   ink: string
@@ -22,9 +26,9 @@ const LAST = 'thuis:last-email'
 export function Login({ look }: { look: LoginLook }) {
   const { userId, failed } = useSession()
   const insets = useSafeAreaInsets()
-  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [step, setStep] = useState<'email' | 'mail'>(() => (pendingLogin() ? 'mail' : 'email'))
   const [email, setEmail] = useState(() => localStorage.getItem(LAST) ?? '')
-  const [code, setCode] = useState('')
+  const [pasted, setPasted] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -44,19 +48,39 @@ export function Login({ look }: { look: LoginLook }) {
   const send = () =>
     attempt(
       async () => {
-        await sendCode(email.trim())
+        await sendLogin(email.trim(), look.returnTo)
         localStorage.setItem(LAST, email.trim())
-        setCode('')
-        setStep('code')
+        setPasted('')
+        setStep('mail')
       },
       (e) =>
         e.status === 429
-          ? 'Wacht even en probeer het dan opnieuw.'
+          ? 'Er zijn net te veel mails verstuurd. Wacht even, soms tot een uur, en probeer het dan opnieuw.'
           : e.code === 'otp_disabled' || e.code === 'user_not_found'
             ? 'Dit e-mailadres is niet bekend in Thuis.'
-            : 'De code kon niet worden verstuurd.',
+            : 'De mail kon niet worden verstuurd.',
     )
-  const verify = () => attempt(() => verifyCode(email.trim(), code.trim()), () => 'Die code klopt niet of is verlopen.')
+  const finish = (input: LoginInput) =>
+    attempt(() => finishLogin(input), () => 'Die link is verlopen of al gebruikt. Vraag een nieuwe mail aan.')
+
+  function paste(value: string) {
+    const input = readPasted(value)
+    if (input) finish(input)
+    else setError('Dit is geen inloglink. Houd de link in de mail ingedrukt en kies kopiëren.')
+  }
+
+  // De link uit de mail opent deze app, ook als die intussen was afgesloten
+  const opened = useRef(finish)
+  opened.current = finish
+  useEffect(() => {
+    const open = (url: string | null | undefined) => {
+      const input = url && pendingLogin() ? readOpened(url) : null
+      if (input) opened.current(input)
+    }
+    Linking.getInitialURL().then(open)
+    const sub = Linking.addEventListener('url', (e) => open(e.url))
+    return () => sub.remove()
+  }, [])
 
   const text = (s: string) => (
     <Txt size={18} color={look.ink} style={{ marginTop: 14, marginBottom: 16 }}>
@@ -93,25 +117,33 @@ export function Login({ look }: { look: LoginLook }) {
                 autoComplete="email"
                 style={{ backgroundColor: color.white }}
               />
-              <Pill label={busy ? 'Bezig…' : 'Stuur code'} disabled={busy || !email.trim()} onPress={send} />
+              <Pill label={busy ? 'Bezig…' : 'Stuur mail'} disabled={busy || !email.trim()} onPress={send} />
             </>
           ) : (
             <>
-              {text(`We hebben een code gestuurd naar ${email.trim()}.`)}
+              {text(`We hebben een mail gestuurd naar ${pendingLogin() ?? email.trim()}. Tik op de link daarin, dan opent deze app.`)}
+              {text('Opent de link iets anders? Houd hem in de mail ingedrukt, kopieer hem en plak hem hier. Een link werkt één keer.')}
+              <Pill label={busy ? 'Bezig…' : 'Plak link uit de mail'} disabled={busy} onPress={async () => paste(await Clipboard.getStringAsync())} />
               <Field
-                value={code}
-                onChangeText={setCode}
-                onSubmitEditing={verify}
-                placeholder="Code"
-                accessibilityLabel="Inlogcode"
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                autoFocus
-                maxLength={10}
-                style={{ backgroundColor: color.white, fontSize: 26, letterSpacing: 6 }}
+                value={pasted}
+                onChangeText={setPasted}
+                onSubmitEditing={() => paste(pasted)}
+                placeholder="Of vul een code in"
+                accessibilityLabel="Code of link uit de mail"
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="done"
+                style={{ backgroundColor: color.white }}
               />
-              <Pill label={busy ? 'Bezig…' : 'Log in'} disabled={busy || code.trim().length < 6} onPress={verify} />
-              <Quiet label="Ander e-mailadres" ink={look.ink} onPress={() => setStep('email')} />
+              <Quiet
+                label="Nieuwe mail of ander adres"
+                ink={look.ink}
+                onPress={() => {
+                  forgetLogin()
+                  setError('')
+                  setStep('email')
+                }}
+              />
             </>
           )}
 

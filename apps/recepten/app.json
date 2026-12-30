@@ -10,7 +10,7 @@
     "backgroundColor": "#F4F1F0",
     "android": {
       "package": "nl.jogrol.recepten",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#D23B26",
         "foregroundImage": "./assets/icon-foreground.png",

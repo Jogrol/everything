@@ -16,7 +16,9 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
   - `shopping/` en `recipes/` de regels achter boodschappen en recepten, dezelfde als in Thuis
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
 - De database is die van Thuis. Deze repo verandert daar niets aan.
-- Android deelt geen opslag tussen apps, dus je logt in elke app één keer in met de code uit je mail.
+- Android deelt geen opslag tussen apps, dus je logt in elke app één keer in met de mail van Supabase.
+  - De link in die mail opent de app zelf als `boodschappen://login` en `recepten://login` bij *Authentication → URL Configuration → Redirect URLs* staan. Zonder die regels opent de link Thuis.
+  - De link kopiëren en in de app plakken werkt altijd, en een code ook als de mail er een bevat (`packages/shared/lib/loginLink.ts`).
 - Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
 
 ## Werken

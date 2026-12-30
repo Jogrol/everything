@@ -1,4 +1,5 @@
 import { resetCollections } from './collection'
+import type { LoginInput } from './loginLink'
 import { createStore, useStore } from './store'
 import { supabase } from './supabase'
 
@@ -91,15 +92,32 @@ export async function setCategoryOrder(order: string[]) {
   remember()
 }
 
-export async function sendCode(email: string) {
+const PENDING = 'mini:login-pending'
+/** Het adres waar de laatste inlogmail heen ging, zolang daar nog niet mee is ingelogd. */
+export const pendingLogin = () => localStorage.getItem(PENDING)
+export const forgetLogin = () => localStorage.removeItem(PENDING)
+
+/** `returnTo` opent deze app vanuit de mail, mits dat adres in Supabase is toegestaan. Anders opent Thuis. */
+export async function sendLogin(email: string, returnTo: string) {
   // Een account en huishouden maak je in Thuis; hier log je alleen in
-  const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+  const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: returnTo } })
   if (error) throw error
+  localStorage.setItem(PENDING, email)
 }
 
-export async function verifyCode(email: string, token: string) {
-  const { data, error } = await supabase!.auth.verifyOtp({ email, token, type: 'email' })
+export async function finishLogin(input: LoginInput) {
+  const email = pendingLogin()
+  // Alleen als er vanuit deze app om is gevraagd, zodat een vreemde link je niet in een ander account zet
+  if (!email || input.kind === 'expired') throw new Error('verlopen')
+  const { auth } = supabase!
+  const { data, error } =
+    input.kind === 'code'
+      ? await auth.verifyOtp({ email, token: input.token, type: 'email' })
+      : input.kind === 'link'
+        ? await auth.verifyOtp({ token_hash: input.tokenHash, type: input.type })
+        : await auth.setSession({ access_token: input.accessToken, refresh_token: input.refreshToken })
   if (error) throw error
+  forgetLogin()
   patch({ userId: data.user?.id ?? null })
   await loadHousehold()
 }

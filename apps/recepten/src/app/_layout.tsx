@@ -2,7 +2,7 @@ import { AppRoot } from '@mini/shared/ui/AppRoot'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
 
-const look = { name: 'Recepten', ground: color.receptenGrond, card: color.recepten, ink: color.white }
+const look = { name: 'Recepten', returnTo: 'recepten://login', ground: color.receptenGrond, card: color.recepten, ink: color.white }
 
 export const unstable_settings = { initialRouteName: 'index' }
 
