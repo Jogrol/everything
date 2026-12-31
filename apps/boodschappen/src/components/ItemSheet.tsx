@@ -1,12 +1,11 @@
 import { haptic } from '@mini/shared/lib/platform'
 import { stepQuantity } from '@mini/shared/shopping/categories'
 import type { Shopping, ShoppingItem } from '@mini/shared/shopping/store'
-import { Option, Pill, StepperRow } from '@mini/shared/ui/Buttons'
+import { Group, Option, Pill, StepperRow } from '@mini/shared/ui/Buttons'
 import { Field } from '@mini/shared/ui/Field'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { color } from '@mini/shared/ui/theme'
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
 
 interface Props {
   open: boolean
@@ -60,6 +59,7 @@ export function ItemSheet({ open, onClose, item: current, shop, onRemove }: Prop
         view === 'edit' ? (
           <Pill
             label="Bewaar"
+            icon="vink"
             disabled={!name.trim()}
             onPress={finish(() => shop.update(item.id, { name: name.trim(), quantity: quantity.trim() || null }))}
           />
@@ -67,7 +67,7 @@ export function ItemSheet({ open, onClose, item: current, shop, onRemove }: Prop
       }
     >
       {view === 'menu' && (
-        <>
+        <Group>
           <Option label="Andere afdeling" icon="door" onPress={() => setView('category')} />
           <Option
             label={item.not_at_jumbo ? 'Wel bij Jumbo' : 'Niet bij Jumbo'}
@@ -76,10 +76,11 @@ export function ItemSheet({ open, onClose, item: current, shop, onRemove }: Prop
           />
           <Option label="Bewerk" icon="pen" onPress={edit} />
           <Option label="Verwijder" icon="prul" ink={color.danger} onPress={finish(() => onRemove(item))} />
-        </>
+        </Group>
       )}
-      {view === 'category' &&
-        shop.order.map((c) => (
+      {view === 'category' && (
+        <Group>
+          {shop.order.map((c) => (
           <Option
             key={c.id}
             label={c.title}
@@ -89,12 +90,14 @@ export function ItemSheet({ open, onClose, item: current, shop, onRemove }: Prop
               if (item.category !== c.id) shop.setCategory(item, c.id)
             })}
           />
-        ))}
+          ))}
+        </Group>
+      )}
       {view === 'edit' && (
-        <View style={{ gap: 16 }}>
+        <>
           <Field label="Naam" value={name} onChangeText={setName} autoComplete="off" />
           <Field label="Hoeveelheid" value={quantity} onChangeText={setQuantity} placeholder="Bijvoorbeeld 500 g" autoComplete="off" />
-        </View>
+        </>
       )}
     </Sheet>
   )

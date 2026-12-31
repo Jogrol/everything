@@ -2,17 +2,17 @@
   "expo": {
     "name": "Boodschappen",
     "slug": "boodschappen",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "boodschappen",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
-    "backgroundColor": "#FFF4CC",
+    "backgroundColor": "#FBF8EF",
     "android": {
       "package": "nl.jogrol.boodschappen",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
-        "backgroundColor": "#FFCF33",
+        "backgroundColor": "#F0C552",
         "foregroundImage": "./assets/icon-foreground.png",
         "monochromeImage": "./assets/icon-monochrome.png"
       },
@@ -39,7 +39,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFCF33",
+          "backgroundColor": "#F0C552",
           "image": "./assets/splash.png",
           "imageWidth": 160
         }
@@ -56,16 +56,16 @@
               "label": "Toevoegen",
               "url": "boodschappen:///?start=toevoegen",
               "path": "M12,5v14M5,12h14",
-              "color": "#FFCF33",
-              "ink": "#1B1A17"
+              "color": "#F0C552",
+              "ink": "#17191B"
             },
             {
               "id": "jumbo",
               "label": "Bestel bij Jumbo",
               "url": "boodschappen:///?start=jumbo",
               "path": "M3,5h2.5l2,10h10l2,-7.5H6.2M9,19h0.01M16.5,19h0.01",
-              "color": "#FFCF33",
-              "ink": "#1B1A17"
+              "color": "#F0C552",
+              "ink": "#17191B"
             }
           ]
         }

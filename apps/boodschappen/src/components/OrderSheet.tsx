@@ -5,13 +5,13 @@ import { categories, orderedCategories } from '@mini/shared/shopping/categories'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Txt } from '@mini/shared/ui/Text'
-import { color } from '@mini/shared/ui/theme'
+import { color, shadow } from '@mini/shared/ui/theme'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
-const ROW = 54
+const ROW = 62
 
 /** De looproute door de winkel: sleep de afdelingen in de goede volgorde. */
 export function OrderSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -82,7 +82,10 @@ function Row({ title, index, onMove, onDrop }: { title: string; index: number; o
 
   return (
     <Animated.View style={[styles.row, dragging && styles.dragging, place]}>
-      <Txt size={17} style={{ flex: 1 }}>
+      <Txt color={color.faint} style={{ width: 24 }}>
+        {index + 1}
+      </Txt>
+      <Txt weight={550} style={{ flex: 1 }}>
         {title}
       </Txt>
       <GestureDetector gesture={drag}>
@@ -113,14 +116,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    height: ROW,
-    paddingLeft: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: color.line,
+    height: ROW - 8,
+    paddingLeft: 16,
+    paddingRight: 6,
+    borderRadius: 20,
     backgroundColor: color.white,
+    boxShadow: shadow.card,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
   },
-  dragging: { zIndex: 1, borderRadius: 16, borderBottomColor: 'transparent', boxShadow: '0 8px 24px -8px rgba(0,0,0,0.35)' },
+  dragging: { zIndex: 1, boxShadow: shadow.toast },
   grip: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 })

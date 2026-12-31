@@ -4,9 +4,8 @@ import { toast } from '@mini/shared/lib/toast'
 import { ingredientQuantity, listName } from '@mini/shared/recipes/model'
 import type { Recipe } from '@mini/shared/recipes/store'
 import { useShopping } from '@mini/shared/shopping/store'
-import { CheckBox, Option, Pill, StepperRow } from '@mini/shared/ui/Buttons'
+import { Check, Group, Option, Pill, StepperRow } from '@mini/shared/ui/Buttons'
 import { Sheet } from '@mini/shared/ui/Sheet'
-import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { useEffect, useState } from 'react'
 
@@ -34,7 +33,7 @@ export function ShopSheet({ open, onClose, recipe }: { open: boolean; onClose: (
       const items = await shop.addMany(entries)
       haptic('success')
       onClose()
-      toast(`${items.length} op de lijst gezet`, { label: 'Bekijk', run: () => openApp('boodschappen') }, 5000)
+      toast(`${items.length} op de lijst gezet`, { label: 'Bekijk', run: () => openApp('boodschappen') }, 5000, 'lijst')
     } catch {
       toast('Op de lijst zetten lukte niet.')
     } finally {
@@ -51,15 +50,14 @@ export function ShopSheet({ open, onClose, recipe }: { open: boolean; onClose: (
       footer={
         <Pill
           icon="lijst"
-          ink={color.ink}
-          style={{ backgroundColor: color.boodschappen }}
           label={busy ? 'Bezig…' : picked.length ? `Zet ${picked.length} op de lijst` : 'Kies wat je nodig hebt'}
           disabled={busy || !picked.length}
           onPress={submit}
         />
       }
     >
-      {recipe.ingredients.map((i, n) => {
+      <Group>
+        {recipe.ingredients.map((i, n) => {
         const checked = picked.includes(n)
         return (
           <Option
@@ -68,16 +66,14 @@ export function ShopSheet({ open, onClose, recipe }: { open: boolean; onClose: (
             sub={i.pantry ? 'Heb je meestal in huis' : undefined}
             accessibilityRole="checkbox"
             accessibilityState={{ checked }}
-            left={<CheckBox checked={checked} fill={color.boodschappen} />}
-            right={
-              <Txt size={17} color="#55514B" num>
-                {ingredientQuantity(i, factor)}
-              </Txt>
-            }
+            height={56}
+            left={<Check on={checked} fill={color.recepten} mark={color.white} />}
+            right={ingredientQuantity(i, factor)}
             onPress={() => setPicked(checked ? picked.filter((x) => x !== n) : [...picked, n])}
           />
         )
       })}
+      </Group>
     </Sheet>
   )
 }

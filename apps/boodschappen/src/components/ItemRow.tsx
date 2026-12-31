@@ -1,14 +1,14 @@
 import type { ShoppingItem } from '@mini/shared/shopping/store'
-import { CheckBox } from '@mini/shared/ui/Buttons'
+import { Check } from '@mini/shared/ui/Buttons'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
+import Animated, { FadeIn } from 'react-native-reanimated'
 
 /** Tik = afvinken, lang indrukken = menu. */
 export function ItemRow({ item, onToggle, onHold }: { item: ShoppingItem; onToggle: () => void; onHold: () => void }) {
   return (
-    <Animated.View layout={LinearTransition.duration(300)} entering={FadeIn.duration(250)}>
+    <Animated.View entering={FadeIn.duration(250)}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: item.checked }}
@@ -16,21 +16,21 @@ export function ItemRow({ item, onToggle, onHold }: { item: ShoppingItem; onTogg
         delayLongPress={450}
         onPress={onToggle}
         onLongPress={onHold}
-        style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.paper }]}
       >
-        <CheckBox checked={item.checked} mark={color.boodschappen} />
+        <Check on={item.checked} fill={color.boodschappen} edge="#A8934A" />
         <View style={{ flex: 1 }}>
-          <Txt size={19} weight={500} style={item.checked && { textDecorationLine: 'line-through' }}>
+          <Txt size={18} weight={550} color={item.checked ? '#6B7075' : color.ink} style={item.checked && { textDecorationLine: 'line-through' }}>
             {item.name}
           </Txt>
           {item.not_at_jumbo && (
-            <Txt size={14} weight={500}>
-              niet bij Jumbo
+            <Txt size={14} color={color.faint}>
+              Niet bij Jumbo
             </Txt>
           )}
         </View>
         {!!item.quantity && (
-          <Txt size={17} weight={500} num>
+          <Txt size={16} color={color.faint}>
             {item.quantity}
           </Txt>
         )}
@@ -40,13 +40,5 @@ export function ItemRow({ item, onToggle, onHold }: { item: ShoppingItem; onTogg
 }
 
 const styles = StyleSheet.create({
-  row: {
-    minHeight: 56,
-    paddingVertical: 6,
-    borderTopWidth: 1.5,
-    borderTopColor: 'rgba(27,26,23,0.15)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
+  row: { minHeight: 60, paddingVertical: 8, paddingLeft: 16, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
 })

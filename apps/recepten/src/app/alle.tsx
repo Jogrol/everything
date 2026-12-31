@@ -1,12 +1,12 @@
 import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
-import { Quiet, Round } from '@mini/shared/ui/Buttons'
+import { Chip, Quiet, Round } from '@mini/shared/ui/Buttons'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
-import { BAR, color } from '@mini/shared/ui/theme'
+import { aboveBar, barBottom, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -14,10 +14,10 @@ import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { DishImage } from '../components/DishImage'
+import { Dish, Photo, usePhoto } from '../components/DishImage'
 import { EmptyState } from '../components/EmptyState'
 import { ListButton } from '../components/ListButton'
-import { frontId, lookOf } from '../view'
+import { frontId, groundOf } from '../view'
 
 export default function AllScreen() {
   const recipes = useRecipes()
@@ -39,7 +39,7 @@ export default function AllScreen() {
 
   // De zoekbalk schuift mee omhoog, zodat je ziet wat je typt
   const { height: keyboard } = useReanimatedKeyboardAnimation()
-  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, keyboard.get() + insets.bottom) }] }))
+  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, keyboard.get() + barBottom(insets.bottom) - 10) }] }))
 
   const open = (r: Recipe) => {
     frontId.set(r.id)
@@ -49,18 +49,19 @@ export default function AllScreen() {
 
   return (
     <Screen
+      ground={color.receptenGrond}
       fade={color.receptenGrond}
       bar={
-        <Animated.View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }, lift]}>
+        <Animated.View style={[styles.bar, lift]}>
           <Round label="Terug naar de kaarten" icon="kaart" onPress={close} />
           <View style={styles.search}>
-            <Icon name="zoek" size={22} stroke={2.3} color={color.white} />
+            <Icon name="zoek" size={21} stroke={2} color={color.white} />
             <TextInput
               ref={field}
               value={query}
               onChangeText={setQuery}
               placeholder="Zoek recept"
-              placeholderTextColor="#CFCAC2"
+              placeholderTextColor="#FFFFFFB8"
               selectionColor={color.boodschappen}
               cursorColor={color.white}
               accessibilityLabel="Zoek op recept of ingrediënt"
@@ -71,7 +72,7 @@ export default function AllScreen() {
             />
             {!!query && (
               <Pressable accessibilityRole="button" accessibilityLabel="Wis zoekopdracht" hitSlop={14} onPress={() => setQuery('')}>
-                <Icon name="kruis" size={20} stroke={2.4} color={color.white} />
+                <Icon name="kruis" size={20} stroke={2} color={color.white} />
               </Pressable>
             )}
           </View>
@@ -83,14 +84,14 @@ export default function AllScreen() {
         data={shown}
         keyExtractor={(r) => r.id}
         numColumns={2}
-        style={{ flex: 1, backgroundColor: color.receptenGrond }}
-        contentContainerStyle={{ paddingTop: insets.top + 26, paddingHorizontal: 16, paddingBottom: BAR + insets.bottom + 18, gap: 10 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: EDGE, paddingBottom: aboveBar(insets.bottom) + 20, gap: 10 }}
         columnWrapperStyle={{ gap: 10 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
-            <Title size={40} style={{ marginHorizontal: 4 }}>
+            <Title size={38} style={{ marginHorizontal: 4 }}>
               Recepten
             </Title>
             {recipes.tags.length > 0 && (
@@ -98,21 +99,11 @@ export default function AllScreen() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
-                style={{ marginHorizontal: -16, marginTop: 18, marginBottom: 6 }}
-                contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+                style={{ marginHorizontal: -EDGE, marginTop: 16, marginBottom: 12 }}
+                contentContainerStyle={{ paddingHorizontal: EDGE, gap: 9 }}
               >
                 {[null, ...recipes.tags].map((t) => (
-                  <Pressable
-                    key={t ?? ''}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: tag === t }}
-                    onPress={() => setTag(t === tag ? null : t)}
-                    style={[styles.tag, tag === t && { backgroundColor: color.ink }]}
-                  >
-                    <Txt size={15} weight={600} color={tag === t ? color.white : color.ink}>
-                      {t ?? 'Alles'}
-                    </Txt>
-                  </Pressable>
+                  <Chip key={t ?? ''} label={t ?? 'Alles'} on={tag === t} rest="#F1F2F1" onPress={() => setTag(t === tag ? null : t)} />
                 ))}
               </ScrollView>
             )}
@@ -121,8 +112,17 @@ export default function AllScreen() {
         renderItem={({ item }) => <Tile recipe={item} width={(width - 42) / 2} onPress={() => open(item)} />}
         ListFooterComponent={
           <>
-            {recipes.all.length > 0 && !shown.length && <Txt style={{ marginVertical: 40, textAlign: 'center' }}>Geen recept gevonden.</Txt>}
-            {!isDemo && <Quiet label="Uitloggen" onPress={signOut} style={{ alignSelf: 'center', marginTop: 18 }} />}
+            {recipes.all.length > 0 && !shown.length && (
+              <View style={styles.nothing}>
+                <Title size={36}>Niets gevonden</Title>
+                {!!query.trim() && (
+                  <Txt size={19} weight={500} style={{ marginTop: 12 }}>
+                    Je hebt geen recept met “{query.trim()}”. Geef Claude een link naar een recept, dan staat het hier.
+                  </Txt>
+                )}
+              </View>
+            )}
+            {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center', marginTop: 14 }} />}
           </>
         }
       />
@@ -132,15 +132,24 @@ export default function AllScreen() {
 }
 
 function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPress: () => void }) {
-  const look = lookOf(recipe)
+  const { photo, onBroken } = usePhoto(recipe)
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={recipe.title} onPress={onPress} style={[styles.tile, { width, backgroundColor: look.card }]}>
-      <DishImage recipe={recipe} size={176} style={{ position: 'absolute', left: (width - 176) / 2, top: 106 }} />
-      <Title size={19} color={look.ink} numberOfLines={3}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={recipe.title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, { width, backgroundColor: groundOf(recipe) }, pressed && { opacity: 0.85 }]}
+    >
+      {photo ? (
+        <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ position: 'absolute', left: 0, right: 0, top: 112, bottom: 0 }} />
+      ) : (
+        <Dish recipe={recipe} size={176} style={{ position: 'absolute', left: (width - 176) / 2, top: 104 }} />
+      )}
+      <Txt weight={550} numberOfLines={3} style={{ lineHeight: 20, letterSpacing: -0.42 }}>
         {recipe.title}
-      </Title>
+      </Txt>
       {!!recipe.time_minutes && (
-        <Txt size={14} weight={600} color={look.ink} num style={{ position: 'absolute', left: 14, top: 80 }}>
+        <Txt size={14} color={color.soft} style={{ position: 'absolute', left: 14, top: 80 }}>
           {recipe.time_minutes} min
         </Txt>
       )}
@@ -149,17 +158,30 @@ function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPre
 }
 
 const styles = StyleSheet.create({
+  bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    padding: 7,
+    borderRadius: 37,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   search: {
     flex: 1,
     height: 60,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     borderRadius: 30,
     backgroundColor: color.ink,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
   },
-  input: { flex: 1, minWidth: 0, height: 60, padding: 0, color: color.white, fontFamily: font(), fontSize: 17 },
-  tag: { height: 44, paddingHorizontal: 17, borderRadius: 22, backgroundColor: color.white, justifyContent: 'center' },
-  tile: { height: 232, padding: 14, paddingRight: 10, borderRadius: 26, overflow: 'hidden' },
+  input: { flex: 1, minWidth: 0, height: 60, padding: 0, color: color.white, fontFamily: font(550), fontSize: 17 },
+  tile: { height: 236, paddingTop: 16, paddingLeft: 14, paddingRight: 10, borderRadius: 26, overflow: 'hidden' },
+  nothing: { marginTop: 6, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 26, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card },
 })

@@ -7,18 +7,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isOffline } from '../lib/platform'
 import { readOpened, readPasted, type LoginInput } from '../lib/loginLink'
 import { finishLogin, forgetLogin, loadHousehold, pendingLogin, sendLogin, signOut, useSession } from '../lib/session'
-import { Pill, Quiet } from './Buttons'
+import { Pill } from './Buttons'
 import { Field } from './Field'
+import { Icon } from './Icon'
+import type { IconName } from './icons'
 import { Title, Txt } from './Text'
-import { color, radius } from './theme'
+import { color, EDGE, radius, shadow } from './theme'
 
 export interface LoginLook {
   name: string
   /** Adres waarmee de link uit de mail deze app opent. */
   returnTo: string
   ground: string
-  card: string
-  ink: string
+  icon: IconName
+  /** Kleur van het app-icoon en de tekening daarop. */
+  fill: string
+  mark: string
 }
 
 const LAST = 'thuis:last-email'
@@ -82,80 +86,91 @@ export function Login({ look }: { look: LoginLook }) {
     return () => sub.remove()
   }, [])
 
-  const text = (s: string) => (
-    <Txt size={18} color={look.ink} style={{ marginTop: 14, marginBottom: 16 }}>
-      {s}
+  const alert = !!error && (
+    <Txt weight={550} color={color.danger} accessibilityRole="alert">
+      {error}
     </Txt>
   )
 
-  return (
-    <View style={{ flex: 1, padding: 14, paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14, backgroundColor: look.ground }}>
-      <StatusBar style="dark" />
-      <View style={{ flex: 1, borderRadius: radius.card, overflow: 'hidden', backgroundColor: look.card }}>
-        <KeyboardAwareScrollView bottomOffset={90} contentContainerStyle={{ padding: 24, paddingTop: 66, gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Title size={44} color={look.ink}>
-            {look.name}
-          </Title>
+  function again() {
+    forgetLogin()
+    setPasted('')
+    setError('')
+    setStep('email')
+  }
+  /** Staat er nog niets in het veld, dan komt de link van het klembord. */
+  const enter = async () => paste(pasted.trim() || (await Clipboard.getStringAsync()))
 
+  return (
+    <View style={{ flex: 1, backgroundColor: look.ground }}>
+      <StatusBar style="dark" />
+      <KeyboardAwareScrollView
+        bottomOffset={100}
+        contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ width: 104, height: 98, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: look.fill }}>
+          <Icon name={look.icon} size={48} color={look.mark} />
+        </View>
+        <Title size={44} style={{ marginHorizontal: 4, marginTop: 36, marginBottom: 26 }}>
+          {look.name}
+        </Title>
+
+        <View style={{ paddingTop: 22, paddingHorizontal: 18, paddingBottom: 24, gap: 17, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card }}>
           {userId ? (
             <>
-              {text(failed ? 'Je gegevens konden niet worden geladen.' : 'Je hoort nog niet bij een huishouden. Regel dat eerst in de Thuis-app.')}
-              <Pill label="Probeer opnieuw" onPress={loadHousehold} />
-              <Quiet label="Uitloggen" ink={look.ink} onPress={signOut} />
+              <Txt>{failed ? 'Je gegevens konden niet worden geladen.' : 'Je hoort nog niet bij een huishouden. Regel dat eerst in de Thuis-app.'}</Txt>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pill pale label="Uitloggen" onPress={signOut} />
+                <Pill label="Opnieuw" onPress={loadHousehold} />
+              </View>
             </>
           ) : step === 'email' ? (
             <>
-              {text('Log in met het e-mailadres dat je in Thuis gebruikt. Dat hoeft in deze app maar één keer.')}
+              <Txt>Log in met je e-mailadres van Thuis. Je krijgt een mail met een link.</Txt>
               <Field
+                label="E-mailadres"
                 value={email}
                 onChangeText={setEmail}
                 onSubmitEditing={send}
-                placeholder="E-mailadres"
-                accessibilityLabel="E-mailadres"
+                placeholder="naam@voorbeeld.nl"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
-                style={{ backgroundColor: color.white }}
+                style={{ backgroundColor: color.field, boxShadow: 'none' }}
               />
-              <Pill label={busy ? 'Bezig…' : 'Stuur mail'} disabled={busy || !email.trim()} onPress={send} />
+              {alert}
+              <View style={{ flexDirection: 'row' }}>
+                <Pill label={busy ? 'Bezig…' : 'Stuur de link'} disabled={busy || !email.trim()} onPress={send} />
+              </View>
             </>
           ) : (
             <>
-              {text(`We hebben een mail gestuurd naar ${pendingLogin() ?? email.trim()}. Tik op de link daarin, dan opent deze app.`)}
-              {text('Opent de link iets anders? Houd hem in de mail ingedrukt, kopieer hem en plak hem hier. Een link werkt één keer.')}
-              <Pill label={busy ? 'Bezig…' : 'Plak link uit de mail'} disabled={busy} onPress={async () => paste(await Clipboard.getStringAsync())} />
+              <Title size={36}>Kijk in je mail</Title>
+              <Txt>
+                Tik op de link in de mail aan <Txt weight={650}>{pendingLogin() ?? email.trim()}</Txt>. De app opent dan vanzelf.
+              </Txt>
               <Field
+                label="Opent de link niet? Plak hem hier"
                 value={pasted}
                 onChangeText={setPasted}
-                onSubmitEditing={() => paste(pasted)}
-                placeholder="Of vul een code in"
-                accessibilityLabel="Code of link uit de mail"
+                onSubmitEditing={enter}
+                placeholder="https://"
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="done"
-                style={{ backgroundColor: color.white }}
+                style={{ backgroundColor: color.field, boxShadow: 'none' }}
               />
-              <Quiet
-                label="Nieuwe mail of ander adres"
-                ink={look.ink}
-                onPress={() => {
-                  forgetLogin()
-                  setError('')
-                  setStep('email')
-                }}
-              />
+              {alert}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pill pale label="Opnieuw" onPress={again} />
+                <Pill label={busy ? 'Bezig…' : pasted.trim() ? 'Log in' : 'Plak link'} disabled={busy} onPress={enter} />
+              </View>
             </>
           )}
-
-          {!!error && (
-            <View accessibilityRole="alert" style={{ marginTop: 6, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 24, backgroundColor: color.white }}>
-              <Txt weight={500} color={color.danger}>
-                {error}
-              </Txt>
-            </View>
-          )}
-        </KeyboardAwareScrollView>
-      </View>
+          {!!userId && alert}
+        </View>
+      </KeyboardAwareScrollView>
     </View>
   )
 }

@@ -127,9 +127,9 @@ export async function signOut() {
   await supabase.auth.signOut({ scope: 'local' })
   resetCollections()
   patch({ userId: null, household: null })
-  // De lijst en recepten horen niet op de telefoon achter te blijven
+  // De lijst, recepten en kosten horen niet op de telefoon achter te blijven
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
   for (const key of keys) {
-    if (key && (/^thuis:(shopping_items|recipes|item-prefs):/.test(key) || key === CACHE)) localStorage.removeItem(key)
+    if (key && (/^thuis:(shopping_items|recipes|costs|item-prefs):/.test(key) || key === CACHE)) localStorage.removeItem(key)
   }
 }

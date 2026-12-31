@@ -1,0 +1,61 @@
+import { centsPer } from '@mini/shared/costs/model'
+import { period as periodStore, useCosts } from '@mini/shared/costs/store'
+import { isDemo } from '@mini/shared/lib/supabase'
+import { signOut } from '@mini/shared/lib/session'
+import { useStore } from '@mini/shared/lib/store'
+import { Group, Quiet, Segment } from '@mini/shared/ui/Buttons'
+import { Screen } from '@mini/shared/ui/Screen'
+import { Title, Txt } from '@mini/shared/ui/Text'
+import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
+import { useRouter } from 'expo-router'
+import { useState } from 'react'
+import { ScrollView, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Bar } from '../components/Bar'
+import { CostRow } from '../components/CostRow'
+import { CostSheet } from '../components/CostSheet'
+import { useEditing } from '../components/useEditing'
+
+type Filter = 'all' | 'fixed' | 'varies'
+
+export default function AllScreen() {
+  const { costs, loading } = useCosts()
+  const period = useStore(periodStore)
+  const [filter, setFilter] = useState<Filter>('all')
+  const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const { sheet, edit, add } = useEditing()
+
+  const shown = costs
+    .filter((c) => filter === 'all' || (filter === 'varies') === !!c.variable)
+    .sort((a, b) => centsPer(b, period) - centsPer(a, period) || a.name.localeCompare(b.name))
+
+  return (
+    <Screen
+      ground={color.financienGrond}
+      fade={color.financienGrond}
+      bar={<Bar label="Terug naar de muur" icon="muur" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} onAdd={() => add()} />}
+      sheets={<CostSheet {...sheet} />}
+    >
+      <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 18, gap: 14 }}>
+        <Title size={38}>Alle posten</Title>
+        <Segment tall options={[['all', 'Alles'], ['fixed', 'Vast'], ['varies', 'Wisselt']]} value={filter} onChange={setFilter} />
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: 4, paddingBottom: aboveBar(insets.bottom) + 20 }} showsVerticalScrollIndicator={false}>
+        {shown.length > 0 && (
+          <Group>
+            {shown.map((c) => (
+              <CostRow key={c.id} cost={c} period={period} kind onPress={() => edit(c)} />
+            ))}
+          </Group>
+        )}
+        {!shown.length && !loading && (
+          <Txt color={color.soft} style={{ marginVertical: 40, textAlign: 'center' }}>
+            {costs.length ? 'Hier staat nog niets.' : 'Nog geen kosten.'}
+          </Txt>
+        )}
+        {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center', marginTop: 14 }} />}
+      </ScrollView>
+    </Screen>
+  )
+}

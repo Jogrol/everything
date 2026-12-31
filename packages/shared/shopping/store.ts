@@ -1,11 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import { getCollection } from '../lib/collection'
+import { difference, restore } from '../lib/remote'
 import { useSession } from '../lib/session'
 import { useStore } from '../lib/store'
+import { toastUndo } from '../lib/toast'
 import { categories, normalize, orderedCategories, parseItem, type CategoryId } from './categories'
 import { putOnList, type Entry } from './list'
 import { suggest } from './match'
 import type { ShoppingItem } from './model'
+import { describeItems, itemFields, relevantItems } from './notice'
 import { candidates, loadPrefs, prefFor, prefs, productFor, products, setPrefCategory, touchPref } from './prefs'
 
 export type { ShoppingItem }
@@ -79,4 +82,18 @@ export function useShopping() {
       await Promise.all([col.update(item.id, { category }), setPrefCategory(hid, item.name, category)])
     },
   }
+}
+
+/** Laat zien wat Claude, Recepten, Thuis of een andere telefoon op de lijst veranderde. */
+export function useShoppingNotices() {
+  const { household } = useSession()
+  const hid = household?.id ?? ''
+  useEffect(() => {
+    const col = getCollection<ShoppingItem>('shopping_items', hid)
+    return col.onRemote((before, after) => {
+      const changes = relevantItems(difference(before, after, itemFields))
+      const text = describeItems(changes)
+      if (text) toastUndo(text, () => restore(col, changes, itemFields), 9000)
+    })
+  }, [hid])
 }

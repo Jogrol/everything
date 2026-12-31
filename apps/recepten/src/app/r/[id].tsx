@@ -1,24 +1,26 @@
-import { toast } from '@mini/shared/lib/toast'
+import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { ingredientQuantity, stepParts } from '@mini/shared/recipes/model'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
 import { Screen } from '@mini/shared/ui/Screen'
-import { font, Title, TITLE, Txt } from '@mini/shared/ui/Text'
-import { BAR, color, radius } from '@mini/shared/ui/theme'
+import { font, Title, Txt } from '@mini/shared/ui/Text'
+import { aboveBar, color, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { DishImage } from '../../components/DishImage'
+import { Dish, Photo, usePhoto } from '../../components/DishImage'
 import { EditSheet } from '../../components/EditSheet'
 import { ListButton } from '../../components/ListButton'
 import { ShopSheet } from '../../components/ShopSheet'
-import { lookOf, titleSize } from '../../view'
+import { groundOf, titleSize } from '../../view'
 
-const HEADER = 430
+const HEADER = 386
+/** Lichte vlek achter een ingrediënt in de bereiding. */
+const MARK = '#F6E9E4'
 
 function sourceOf(recipe: Recipe) {
   const m = recipe.source_url?.match(/^https?:\/\/(?:www\.)?([^/?#:@]+)/i)
@@ -34,6 +36,7 @@ export default function RecipeScreen() {
   const { width, height } = useFrame()
   const [shopping, setShopping] = useState(false)
   const [editing, setEditing] = useState(false)
+  const { photo, onBroken } = usePhoto(recipe)
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
@@ -41,12 +44,12 @@ export default function RecipeScreen() {
     setEditing(false)
     close()
     const undo = await recipes.removeWithUndo(gone)
-    toast(`${gone.title} verwijderd`, { label: 'Herstel', run: undo }, 6000)
+    toastUndo(`${gone.title} is verwijderd`, undo)
   }
 
   const bar = (
     <>
-      <Round label="Sluit recept" icon="neer" style={{ backgroundColor: '#EFECE8' }} onPress={close} />
+      <Round label="Sluit recept" icon="neer" onPress={close} />
       <Pill label="Zet op de lijst" icon="plus" disabled={!recipe} onPress={() => setShopping(true)} />
       <ListButton />
     </>
@@ -54,7 +57,7 @@ export default function RecipeScreen() {
 
   if (!recipe) {
     return (
-      <Screen bar={bar}>
+      <Screen ground={color.receptenGrond} bar={bar}>
         {!recipes.loading && (
           <Title size={40} style={{ marginTop: insets.top + 60, marginHorizontal: 24 }}>
             Dit recept is er niet meer
@@ -64,13 +67,13 @@ export default function RecipeScreen() {
     )
   }
 
-  const look = lookOf(recipe)
   const source = sourceOf(recipe)
-  const dish = Math.min(380, width * 0.97)
+  const dish = Math.min(380, width * 0.9)
+  const ground = groundOf(recipe)
 
   return (
     <Screen
-      statusBar={look.ink === '#FFFFFF' ? 'light' : 'dark'}
+      ground={ground}
       fade={color.white}
       bar={bar}
       sheets={
@@ -80,24 +83,25 @@ export default function RecipeScreen() {
         </>
       }
     >
-      <ScrollView style={{ flex: 1, backgroundColor: look.card }} showsVerticalScrollIndicator={false} overScrollMode="never">
-        <View style={[styles.header, { minHeight: HEADER + insets.top, paddingTop: insets.top + 26 }]}>
-          <Txt size={15} weight={600} color={look.ink} style={{ marginRight: 44, textTransform: 'none' }}>
-            {recipe.tags.join(', ').replace(/^./, (c) => c.toUpperCase()) || ' '}
-          </Txt>
-          <Title size={titleSize(recipe.title, 44, width - 48)} color={look.ink} style={{ marginTop: 16 }}>
-            {recipe.title}
-          </Title>
-          <DishImage recipe={recipe} size={dish} style={{ marginTop: 24, marginBottom: -170, alignSelf: 'center' }} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Bewerk" onPress={() => setEditing(true)} style={[styles.edit, { top: insets.top + 14 }]}>
-            <Icon name="pen" color={look.ink} />
-          </Pressable>
+      <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never">
+        <View style={[styles.header, { minHeight: HEADER + insets.top, paddingTop: insets.top + 14 }]}>
+          <View style={styles.titleRow}>
+            <Title size={titleSize(recipe.title, 38, width - 96)} style={{ flex: 1, marginTop: 6 }}>
+              {recipe.title}
+            </Title>
+            <Round label="Bewerk recept" icon="pen" size={21} style={styles.edit} onPress={() => setEditing(true)} />
+          </View>
+          {photo ? (
+            <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={styles.photo} />
+          ) : (
+            <Dish recipe={recipe} size={dish} style={{ marginTop: 14, marginBottom: dish * -0.29, alignSelf: 'center' }} />
+          )}
         </View>
 
-        <View style={[styles.article, { minHeight: height - HEADER, paddingBottom: BAR + insets.bottom + 28 }]}>
+        <View style={[styles.article, { minHeight: height - HEADER, paddingBottom: aboveBar(insets.bottom) + 26 }]}>
           <View style={styles.facts}>
             {!!recipe.time_minutes && <Fact icon="klok" text={`${recipe.time_minutes} min`} />}
-            <Fact icon="pers" text={`${recipe.servings} ${recipe.servings === 1 ? 'persoon' : 'personen'}`} />
+            <Fact text={`${recipe.servings} ${recipe.servings === 1 ? 'persoon' : 'personen'}`} />
             {source && (
               <Pressable accessibilityRole="link" hitSlop={12} onPress={() => Linking.openURL(source.url).catch(() => toast('De link kon niet worden geopend.'))}>
                 <Fact icon="link" text={source.host} underline />
@@ -105,18 +109,18 @@ export default function RecipeScreen() {
             )}
           </View>
 
-          <Title size={27} style={{ marginTop: 26, marginBottom: 6 }}>
+          <Title size={26} style={{ marginTop: 30, marginBottom: 6 }}>
             Nodig
           </Title>
           {recipe.ingredients.map((i, n) => (
             <View key={n} style={styles.ingredient}>
-              <Txt size={17} weight={600} num style={{ width: 84 }}>
+              <Txt weight={550} style={{ width: 78 }}>
                 {ingredientQuantity(i)}
               </Txt>
               <View style={{ flex: 1 }}>
-                <Txt size={17}>{i.name}</Txt>
+                <Txt>{i.name}</Txt>
                 {!!i.note && (
-                  <Txt size={15} color={color.soft}>
+                  <Txt size={15} color={color.faint}>
                     {i.note}
                   </Txt>
                 )}
@@ -126,17 +130,17 @@ export default function RecipeScreen() {
 
           {recipe.steps.length > 0 && (
             <>
-              <Title size={27} style={{ marginTop: 34, marginBottom: 14 }}>
+              <Title size={26} style={{ marginTop: 38, marginBottom: 14 }}>
                 Zo maak je het
               </Title>
-              <View style={{ gap: 20 }}>
+              <View style={{ gap: 24 }}>
                 {recipe.steps.map((s, n) => (
                   <View key={n} style={{ flexDirection: 'row', gap: 10 }}>
                     <Text style={styles.number}>{n + 1}</Text>
                     <Txt size={18} style={{ flex: 1, lineHeight: 29 }}>
                       {stepParts(s).map((p, k) =>
                         p.ingredient ? (
-                          <Text key={k} style={{ fontFamily: font(600), backgroundColor: look.tint }}>
+                          <Text key={k} style={{ fontFamily: font(550), backgroundColor: MARK }}>
                             {`\u00a0${p.text.length <= 20 ? p.text.replaceAll(' ', '\u00a0') : p.text}\u00a0`}
                           </Text>
                         ) : (
@@ -151,8 +155,8 @@ export default function RecipeScreen() {
           )}
 
           {!!recipe.notes && (
-            <View style={[styles.notes, { backgroundColor: look.tint }]}>
-              <Txt style={{ lineHeight: 24 }}>{recipe.notes}</Txt>
+            <View style={styles.notes}>
+              <Txt size={16} style={{ lineHeight: 24 }}>{recipe.notes}</Txt>
             </View>
           )}
         </View>
@@ -161,11 +165,11 @@ export default function RecipeScreen() {
   )
 }
 
-function Fact({ icon, text, underline }: { icon: IconName; text: string; underline?: boolean }) {
+function Fact({ icon, text, underline }: { icon?: IconName; text: string; underline?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon name={icon} size={19} />
-      <Txt size={15} weight={500} num style={underline && { textDecorationLine: 'underline' }}>
+      {icon && <Icon name={icon} size={20} />}
+      <Txt size={16} weight={550} style={underline && { textDecorationLine: 'underline' }}>
         {text}
       </Txt>
     </View>
@@ -173,11 +177,13 @@ function Fact({ icon, text, underline }: { icon: IconName; text: string; underli
 }
 
 const styles = StyleSheet.create({
-  header: { paddingLeft: 24, paddingRight: 20, overflow: 'hidden' },
-  edit: { position: 'absolute', right: 14, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  article: { padding: 24, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, backgroundColor: color.white },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8 },
+  header: { overflow: 'hidden' },
+  titleRow: { minHeight: 112, paddingLeft: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'flex-start' },
+  edit: { width: 48, height: 48, backgroundColor: '#FFFFFFB8' },
+  photo: { flexGrow: 1, minHeight: 290, marginTop: 14, marginHorizontal: 16, marginBottom: -40, borderRadius: 20 },
+  article: { paddingTop: 26, paddingHorizontal: 22, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.white },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 8 },
   ingredient: { flexDirection: 'row', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: color.line },
-  number: { width: 34, fontFamily: TITLE, fontSize: 26, lineHeight: 30, color: color.ink },
-  notes: { marginTop: 28, paddingVertical: 18, paddingHorizontal: 20, borderRadius: 22 },
+  number: { width: 30, fontFamily: font(500), fontSize: 24, lineHeight: 29, letterSpacing: -1.2, color: color.receptenInkt },
+  notes: { marginTop: 28, paddingVertical: 20, paddingHorizontal: 22, borderRadius: 25, backgroundColor: color.field },
 })

@@ -1,9 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { getCollection } from '../lib/collection'
+import { difference, restore } from '../lib/remote'
 import { useSession } from '../lib/session'
 import { useStore } from '../lib/store'
+import { toastUndo } from '../lib/toast'
 import { normalize } from '../shopping/categories'
 import { normalizeRecipe, type Ingredient, type Recipe } from './model'
+import { describeRecipes, recipeFields } from './notice'
 
 export type { Ingredient, Recipe }
 
@@ -40,4 +43,22 @@ export function useRecipes() {
       return () => void col.insert({ ...recipe })
     },
   }
+}
+
+/** Laat zien wat Claude, Thuis of een andere telefoon veranderde. */
+export function useRecipeNotices(onAdded?: (recipe: Recipe) => void) {
+  const { household } = useSession()
+  const hid = household?.id ?? ''
+  const show = useRef(onAdded)
+  show.current = onAdded
+  useEffect(() => {
+    const col = getCollection<Recipe>('recipes', hid)
+    return col.onRemote((before, after) => {
+      const changes = difference(before, after, recipeFields)
+      const text = describeRecipes(changes)
+      if (!text) return
+      if (changes.added.length === 1) show.current?.(changes.added[0]!)
+      toastUndo(text, () => restore(col, changes, recipeFields), 9000)
+    })
+  }, [hid])
 }

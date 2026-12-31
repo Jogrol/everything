@@ -54,6 +54,14 @@ export function seedDemo() {
     recipe(4, 'Quiche met broccoli', 60, ['oven', 'vega'], [['Broccoli', 1, null], ['Eieren', 4, null], ['Bladerdeeg', 1, 'pak'], ['Geraspte kaas', 100, 'g']], ['Bekleed de vorm met [1 pak bladerdeeg].', 'Vul met [1 broccoli], [4 eieren] en [100 g geraspte kaas] en bak 40 minuten op 190 graden.']),
     recipe(5, 'Kip uit de oven', 50, ['oven'], [['Kippendijen', 600, 'g'], ['Citroen', 1, null]], ['Bak [600 g kippendijen] met [1 citroen] 40 minuten op 200 graden.'], {}),
   ]
+  const costs = [
+    ['Hypotheek', 1180, 'wonen'], ['Energie', 165, 'wonen'], ['Schoonmaak', 120, 'wonen', true], ['Gemeente', 780, 'wonen', false, 'year'], ['Water', 18, 'wonen'],
+    ['Kinderopvang', 860, 'kinderen'], ['Boodschappen', 650, 'eten', true], ['Uit eten', 140, 'eten', true],
+    ['Benzine', 110, 'auto', true], ['Autoverzekering', 52, 'auto'], ['Onderhoud', 480, 'auto', false, 'year'], ['Wegenbelasting', 39, 'auto'],
+    ['Vakantie', 100, 'sparen'], ['Huis', 75, 'sparen'], ['Internet', 42, 'abonnementen'], ['Muziek', 11, 'abonnementen'],
+    ['Woonverzekering', 14, 'verzekeringen'], ['Aansprakelijkheid', 72, 'verzekeringen', false, 'year'], ['Bankrekening', 4, 'overig'],
+  ].map(([name, euro, category, variable = false, period = 'month'], i) => ({ ...base(100 - i), name, amount_cents: (euro as number) * 100, category, variable, period, notes: null }))
+  localStorage.setItem('thuis:costs:demo', JSON.stringify(costs))
   localStorage.setItem('thuis:shopping_items:demo', JSON.stringify(shopping))
   localStorage.setItem('thuis:recipes:demo', JSON.stringify(recipes))
   const prefs = Object.entries({ Melk: 9, Bananen: 8, Yoghurt: 7, Kaas: 6, Koffie: 5, Tomaten: 4, Brood: 3 }).map(([name, uses]) => ({

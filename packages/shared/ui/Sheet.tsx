@@ -12,7 +12,7 @@ import { useFrame } from './useFrame'
 interface Props {
   open: boolean
   onClose: () => void
-  title: string
+  title: ReactNode
   /** Vast bovenaan, bijvoorbeeld een aantal. */
   top?: ReactNode
   /** Vast onderaan, boven het toetsenbord. */
@@ -37,7 +37,7 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
 
   useEffect(() => {
     if (open) {
-      offset.set(withTiming(0, { duration: 380, easing: ease }))
+      offset.set(withTiming(0, { duration: 320, easing: ease }))
       const back = BackHandler.addEventListener('hardwareBackPress', () => {
         onClose()
         return true
@@ -59,23 +59,23 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
   const backdrop = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - offset.get() / height.get()) }))
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }))
   const room = useAnimatedStyle(() => ({
-    paddingBottom: Math.max(insets.bottom, -keyboard.get()) + 18,
+    paddingBottom: Math.max(insets.bottom, -keyboard.get()) + 20,
     maxHeight: screen - insets.top - 40,
   }))
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(27,26,23,0.45)' }, backdrop]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#17191B52' }, backdrop]}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Sluit" accessibilityRole="button" />
       </Animated.View>
       <Animated.View onLayout={(e) => height.set(e.nativeEvent.layout.height)} style={[styles.panel, room, panel]}>
         <GestureDetector gesture={drag}>
           <View style={styles.header} collapsable={false}>
-            <Title size={30}>{title}</Title>
+            {typeof title === 'string' ? <Title>{title}</Title> : title}
           </View>
         </GestureDetector>
-        {top}
-        <ScrollView style={styles.body} contentContainerStyle={{ paddingHorizontal: 20 }} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false}>
+        {top && <View style={styles.top}>{top}</View>}
+        <ScrollView style={styles.body} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 12, gap: 17 }} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
         {footer && <View style={styles.footer}>{footer}</View>}
@@ -90,11 +90,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-    backgroundColor: color.white,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: color.paper,
   },
-  header: { paddingTop: 26, paddingHorizontal: 24, paddingBottom: 14 },
+  header: { paddingTop: 30, paddingHorizontal: 20, paddingBottom: 15 },
+  top: { paddingHorizontal: 20, paddingBottom: 15 },
   body: { flexGrow: 0, flexShrink: 1 },
-  footer: { paddingTop: 14, paddingHorizontal: 20 },
+  footer: { paddingTop: 8, paddingHorizontal: 20, flexDirection: 'row', gap: 10 },
 })

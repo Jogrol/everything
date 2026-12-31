@@ -5,22 +5,21 @@ import { Image } from 'expo-image'
 import { useState } from 'react'
 import type { ImageStyle, StyleProp } from 'react-native'
 
-/** De foto van het recept, rond uitgesneden als een bord. Zonder (werkende) foto een tekening. */
-export function DishImage({ recipe, size, style }: { recipe: Recipe; size: number; style?: StyleProp<ImageStyle> }) {
+/** De foto van een recept, of null als die er niet is of niet laadt. Dan komt er een tekening. */
+export function usePhoto(recipe: Recipe | null) {
   const [broken, setBroken] = useState<string | null>(null)
-  const photo = recipe.image_url && recipe.image_url !== broken ? recipe.image_url : null
-  const box = { width: size, height: size }
-  return photo ? (
-    <Image
-      source={photo}
-      style={[box, { borderRadius: size / 2, backgroundColor: 'rgba(255,255,255,0.35)' }, style]}
-      contentFit="cover"
-      transition={150}
-      recyclingKey={recipe.id}
-      onError={() => setBroken(photo)}
-      accessible={false}
-    />
-  ) : (
-    <Image source={dishes[artFor(recipe).dish]} style={[box, style]} recyclingKey={recipe.id} accessible={false} />
+  const url = recipe?.image_url
+  return { photo: url && url !== broken ? url : null, onBroken: () => setBroken(url ?? null) }
+}
+
+/** Foto die een vlak vult, met de hoeken van dat vlak. */
+export function Photo({ recipe, photo, onBroken, style }: { recipe: Recipe; photo: string; onBroken: () => void; style: StyleProp<ImageStyle> }) {
+  return (
+    <Image source={photo} style={style} contentFit="cover" transition={150} recyclingKey={recipe.id} onError={onBroken} accessible={false} />
   )
+}
+
+/** Het getekende bord. */
+export function Dish({ recipe, size, style }: { recipe: Recipe; size: number; style?: StyleProp<ImageStyle> }) {
+  return <Image source={dishes[artFor(recipe).dish]} style={[{ width: size, height: size }, style]} recyclingKey={recipe.id} accessible={false} />
 }

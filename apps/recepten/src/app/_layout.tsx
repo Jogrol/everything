@@ -1,14 +1,22 @@
 import { AppRoot } from '@mini/shared/ui/AppRoot'
+import type { LoginLook } from '@mini/shared/ui/Login'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
 
-const look = { name: 'Recepten', returnTo: 'recepten://login', ground: color.receptenGrond, card: color.recepten, ink: color.white }
+const look: LoginLook = {
+  name: 'Recepten',
+  returnTo: 'recepten://login',
+  ground: '#F7F5F3',
+  icon: 'pan',
+  fill: color.recepten,
+  mark: color.white,
+}
 
 export const unstable_settings = { initialRouteName: 'index' }
 
 export default function Layout() {
   return (
-    <AppRoot look={look} toast={color.boodschappen}>
+    <AppRoot look={look}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.receptenGrond } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="alle" options={{ animation: 'fade' }} />

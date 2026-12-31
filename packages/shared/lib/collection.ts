@@ -15,6 +15,8 @@ import type { Row } from './types'
 export interface Collection<T extends Row> {
   items: Store<T[]>
   loading: Store<boolean>
+  /** Meldt wat er buiten deze app om veranderde, ook terwijl die dicht was. */
+  onRemote: (listener: (before: T[], after: T[]) => void) => () => void
   refresh: () => Promise<void>
   insert: (values: Omit<Partial<T>, 'household_id'>) => Promise<T>
   update: (id: string, patch: Partial<T>) => Promise<void>
@@ -31,6 +33,9 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   const cacheKey = `thuis:${key}`
   const items = createStore<T[]>([])
   const loading = createStore(true)
+  const listeners = new Set<(before: T[], after: T[]) => void>()
+  // Pas als er iets is om mee te vergelijken; de eerste keer laden is geen wijziging
+  let known = false
   let disposed = false
 
   try {
@@ -38,6 +43,7 @@ export function getCollection<T extends Row>(table: string, householdId: string)
     if (cached) {
       items.set(JSON.parse(cached))
       loading.set(false)
+      known = true
     }
   } catch {
     /* onleesbare kopie: gewoon opnieuw laden */
@@ -71,8 +77,12 @@ export function getCollection<T extends Row>(table: string, householdId: string)
       return
     }
     if (writes !== seen) return refresh()
-    items.set((data ?? []) as T[])
+    const before = items.get()
+    const after = (data ?? []) as T[]
+    items.set(after)
     persist()
+    if (known) for (const listener of [...listeners]) listener(before, after)
+    known = true
   }
 
   async function save(op: () => PromiseLike<{ error: unknown }>, undo: (now: T[]) => T[]) {
@@ -97,6 +107,10 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   const collection: Collection<T> = {
     items,
     loading,
+    onRemote(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
     refresh,
     async insert(values) {
       const row = { id: randomUUID(), created_at: new Date().toISOString(), ...values, household_id: householdId } as unknown as T

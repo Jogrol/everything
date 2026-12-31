@@ -8,8 +8,9 @@
   ],
   "scripts": {
     "boodschappen": "npm start -w boodschappen",
+    "financien": "npm start -w financien",
     "recepten": "npm start -w recepten",
-    "check": "tsc --noEmit -p apps/boodschappen && tsc --noEmit -p apps/recepten",
+    "check": "tsc --noEmit -p apps/boodschappen && tsc --noEmit -p apps/financien && tsc --noEmit -p apps/recepten",
     "test": "vitest run"
   },
   "devDependencies": {

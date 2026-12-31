@@ -1,0 +1,27 @@
+import { AppRoot } from '@mini/shared/ui/AppRoot'
+import type { LoginLook } from '@mini/shared/ui/Login'
+import { color } from '@mini/shared/ui/theme'
+import { Stack } from 'expo-router'
+
+const look: LoginLook = {
+  name: 'Financiën',
+  returnTo: 'financien://login',
+  ground: color.financienGrond,
+  icon: 'euro',
+  fill: color.financien,
+  mark: color.white,
+}
+
+export const unstable_settings = { initialRouteName: 'index' }
+
+export default function Layout() {
+  return (
+    <AppRoot look={look}>
+      <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: color.financienGrond } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="blok/[id]" />
+        <Stack.Screen name="alle" />
+      </Stack>
+    </AppRoot>
+  )
+}

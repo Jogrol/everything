@@ -1,10 +1,8 @@
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
-import { Pill, Quiet, StepperRow } from '@mini/shared/ui/Buttons'
+import { Pill, Remove, StepperRow } from '@mini/shared/ui/Buttons'
 import { Field } from '@mini/shared/ui/Field'
 import { Sheet } from '@mini/shared/ui/Sheet'
-import { color } from '@mini/shared/ui/theme'
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
 
 export function EditSheet({ open, onClose, recipe, onRemove }: { open: boolean; onClose: () => void; recipe: Recipe; onRemove: () => void }) {
   const { update } = useRecipes()
@@ -31,13 +29,15 @@ export function EditSheet({ open, onClose, recipe, onRemove }: { open: boolean; 
       onClose={onClose}
       title="Bewerk recept"
       top={<StepperRow label="Voor personen" value={servings} less={servings > 1} more={servings < 50} onStep={(by) => setServings(servings + by)} />}
-      footer={<Pill label="Bewaar" disabled={!title.trim()} onPress={save} />}
+      footer={
+        <>
+          <Remove label="Verwijder recept" onPress={onRemove} />
+          <Pill label="Bewaar" icon="vink" disabled={!title.trim()} onPress={save} />
+        </>
+      }
     >
-      <View style={{ gap: 16, paddingTop: 8 }}>
-        <Field label="Titel" value={title} onChangeText={setTitle} autoComplete="off" />
-        <Field label="Notitie" value={notes} onChangeText={setNotes} placeholder="Bijvoorbeeld minder zout, dubbele saus" multiline />
-        <Quiet label="Verwijder recept" ink={color.danger} onPress={onRemove} style={{ alignSelf: 'flex-start' }} />
-      </View>
+      <Field label="Titel" value={title} onChangeText={setTitle} autoComplete="off" />
+      <Field label="Notitie" value={notes} onChangeText={setNotes} placeholder="Bijvoorbeeld minder zout, dubbele saus" multiline />
     </Sheet>
   )
 }

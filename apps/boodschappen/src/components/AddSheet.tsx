@@ -1,14 +1,12 @@
 import { haptic } from '@mini/shared/lib/platform'
 import type { Shopping } from '@mini/shared/shopping/store'
-import { Option } from '@mini/shared/ui/Buttons'
+import { Group, Option, Round, Suggestion } from '@mini/shared/ui/Buttons'
 import { Field, type FieldRef } from '@mini/shared/ui/Field'
-import { Icon } from '@mini/shared/ui/Icon'
 import { Sheet } from '@mini/shared/ui/Sheet'
-import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 export function AddSheet({ open, onClose, shop }: { open: boolean; onClose: () => void; shop: Shopping }) {
   const [text, setText] = useState('')
@@ -38,7 +36,7 @@ export function AddSheet({ open, onClose, shop }: { open: boolean; onClose: () =
       onClose={onClose}
       title="Wat hebben we nodig?"
       footer={
-        <View>
+        <>
           <Field
             ref={field}
             value={text}
@@ -49,31 +47,22 @@ export function AddSheet({ open, onClose, shop }: { open: boolean; onClose: () =
             accessibilityLabel="Boodschap toevoegen"
             returnKeyType="done"
             autoComplete="off"
-            style={{ height: 60, borderRadius: 30, paddingRight: 64 }}
+            style={{ flex: 1, height: 60, borderRadius: 30, paddingHorizontal: 20 }}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Zet op de lijst"
-            disabled={!typed}
-            onPress={() => add(text)}
-            style={[styles.add, !typed && { opacity: 0.35 }]}
-          >
-            <Icon name="vink" size={22} stroke={2.6} color={color.white} />
-          </Pressable>
-        </View>
+          <Round label="Zet op de lijst" icon="vink" ink={color.white} disabled={!typed} style={[{ width: 60, backgroundColor: color.ink }, !typed && { opacity: 0.35 }]} onPress={() => add(text)} />
+        </>
       }
     >
       {suggestions.length > 0 && (
         <View style={styles.chips}>
           {suggestions.map((s) => (
-            <Pressable key={s} accessibilityRole="button" accessibilityLabel={`${s} toevoegen`} onPress={() => add(s)} style={({ pressed }) => [styles.chip, pressed && { opacity: 0.6 }]}>
-              <Icon name="plus" size={17} stroke={2.6} />
-              <Txt weight={600}>{s}</Txt>
-            </Pressable>
+            <Suggestion key={s} label={s} onPress={() => add(s)} />
           ))}
         </View>
       )}
-      {matches.map((m) => (
+      {matches.length > 0 && (
+        <Group>
+          {matches.map((m) => (
         <Option
           key={m.name}
           label={m.name}
@@ -82,13 +71,13 @@ export function AddSheet({ open, onClose, shop }: { open: boolean; onClose: () =
           left={m.product?.image ? <Image source={m.product.image} style={{ width: 36, height: 36 }} contentFit="contain" /> : undefined}
           onPress={() => add(m.name)}
         />
-      ))}
+          ))}
+        </Group>
+      )}
     </Sheet>
   )
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { height: 46, paddingLeft: 13, paddingRight: 17, borderRadius: 23, backgroundColor: '#FFF0B8', flexDirection: 'row', alignItems: 'center', gap: 6 },
-  add: { position: 'absolute', right: 6, top: 6, width: 48, height: 48, borderRadius: 24, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 9 },
 })

@@ -10,7 +10,7 @@ export function titleSize(title: string, big: number, width: number) {
   const n = title.length
   const size = n > 45 ? big * 0.7 : n > 30 ? big * 0.82 : big
   const longest = Math.max(...title.split(/[\s-]+/).map((w) => w.length))
-  return Math.round(Math.min(size, width / (longest * 0.53)))
+  return Math.round(Math.min(size, width / (longest * 0.56)))
 }
 
 export const kind = (r: Recipe) => {
@@ -18,4 +18,4 @@ export const kind = (r: Recipe) => {
   return tag.charAt(0).toUpperCase() + tag.slice(1)
 }
 
-export const lookOf = (r: Recipe) => artFor(r, !!r.image_url).look
+export const groundOf = (r: Recipe) => artFor(r, !!r.image_url).ground
