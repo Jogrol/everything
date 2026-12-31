@@ -22,6 +22,8 @@ export const color = {
   receptenInkt: '#98402D',
   financien: '#1D4A3C',
   financienGrond: '#F8F9F8',
+  taken: '#2F4A73',
+  takenGrond: '#F5F7FA',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {

@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "Taken",
+    "slug": "taken",
+    "version": "1.0.0",
+    "scheme": "taken",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#F5F7FA",
+    "android": {
+      "package": "nl.jogrol.taken",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#2F4A73",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "platforms": [
+      "android",
+      "web"
+    ],
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2F4A73",
+          "image": "./assets/splash.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "@mini/shared/plugin/withHomeScreen",
+        {
+          "shortcuts": [
+            {
+              "id": "toevoegen",
+              "label": "Nieuwe taak",
+              "url": "taken:///?start=toevoegen",
+              "path": "M12,5v14M5,12h14",
+              "color": "#2F4A73",
+              "ink": "#FFFFFF"
+            },
+            {
+              "id": "verras",
+              "label": "Verras me",
+              "url": "taken:///?start=verras",
+              "path": "M8.5,4h7a4.5,4.5 0 0,1 4.5,4.5v7a4.5,4.5 0 0,1 -4.500,4.500h-7a4.500,4.500 0 0,1 -4.500,-4.500v-7a4.500,4.500 0 0,1 4.500,-4.500zM8.700,8.700h0.010M15.300,8.700h0.010M12,12h0.010M8.700,15.300h0.010M15.300,15.300h0.010",
+              "color": "#2F4A73",
+              "ink": "#FFFFFF"
+            }
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

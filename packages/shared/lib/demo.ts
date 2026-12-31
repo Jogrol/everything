@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto'
+import { addDays, isoDate } from '../todos/dates'
 import { supabase } from './supabase'
 
 /** Zonder Supabase draait de app met verzonnen voorbeelden, bewaard op het toestel. */
@@ -61,6 +62,25 @@ export function seedDemo() {
     ['Vakantie', 100, 'sparen'], ['Huis', 75, 'sparen'], ['Internet', 42, 'abonnementen'], ['Muziek', 11, 'abonnementen'],
     ['Woonverzekering', 14, 'verzekeringen'], ['Aansprakelijkheid', 72, 'verzekeringen', false, 'year'], ['Bankrekening', 4, 'overig'],
   ].map(([name, euro, category, variable = false, period = 'month'], i) => ({ ...base(100 - i), name, amount_cents: (euro as number) * 100, category, variable, period, notes: null }))
+  const day = (offset: number) => isoDate(addDays(new Date(), offset))
+  const todos = (
+    [
+      ['Rookmelders testen', 'soon', { due_date: day(-1) }],
+      ['Fietsband plakken', 'soon', { due_date: day(0) }],
+      ['Kast schilderen', 'soon', { due_date: day(2), notes: 'De kleur staat op het blik in de schuur.' }, ['Schuren*', 'Gronden', 'Aflakken']],
+      ['Boeken terugbrengen', 'soon', { due_date: day(5) }],
+      ['Badkamer', 'later', {}, ['Wandlampen*', 'Rolgordijn*', 'Kitrand vernieuwen']],
+      ['Tuin', 'later', {}, ['Buitenlamp', 'Heg snoeien']],
+      ['Schuur opruimen', 'later', {}],
+      ['Oude verf wegbrengen', 'later', {}],
+      ['Cv-ketel bijvullen', 'soon', { done: true, done_at: at(60) }],
+    ] as [string, string, object, string[]?][]
+  ).flatMap(([title, list, extra, steps = []], i) => {
+    const row = { notes: null, due_date: null, assignee: null, done: false, done_at: null, list, parent_id: null as string | null }
+    const root = { ...base(100 - i), ...row, title, position: i * 100, ...extra }
+    return [root, ...steps.map((s, j) => ({ ...base(99 - i), ...row, title: s.replace('*', ''), done: s.endsWith('*'), parent_id: root.id, position: i * 100 + j + 1 }))]
+  })
+  localStorage.setItem('thuis:todos:demo', JSON.stringify(todos))
   localStorage.setItem('thuis:costs:demo', JSON.stringify(costs))
   localStorage.setItem('thuis:shopping_items:demo', JSON.stringify(shopping))
   localStorage.setItem('thuis:recipes:demo', JSON.stringify(recipes))

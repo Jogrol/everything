@@ -5,6 +5,7 @@ import { toast } from './toast'
 export const apps = {
   boodschappen: { name: 'Boodschappen', package: 'nl.jogrol.boodschappen' },
   financien: { name: 'Financiën', package: 'nl.jogrol.financien' },
+  taken: { name: 'Taken', package: 'nl.jogrol.taken' },
   recepten: { name: 'Recepten', package: 'nl.jogrol.recepten' },
 }
 

@@ -12,8 +12,7 @@ module.exports = function withHomeScreen(config, { opens = [], shortcuts = [] })
 
   config = withAndroidManifest(config, (mod) => {
     const { manifest } = mod.modResults
-    manifest.queries ??= []
-    manifest.queries.push({ package: opens.map((name) => ({ $: { 'android:name': name } })) })
+    if (opens.length) (manifest.queries ??= []).push({ package: opens.map((name) => ({ $: { 'android:name': name } })) })
     const activity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults)
     activity['meta-data'] = [
       ...(activity['meta-data'] ?? []).filter((m) => m.$['android:name'] !== 'android.app.shortcuts'),

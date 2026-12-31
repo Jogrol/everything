@@ -22,6 +22,8 @@ export const icons = {
   posten: '<path d="M5 7h14M5 12h14M5 17h9"/>',
   muur: '<rect x="4" y="13" width="16" height="7" rx="1.5"/><rect x="4" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/>',
   euro: '<path d="M17.5 7a6.5 6.5 0 1 0 0 10M4 10.5h9M4 13.5h8"/>',
+  taak: '<path d="M20.2 10.8A8.4 8.4 0 1 1 15.6 4.4M8.3 11.5l3.5 3.5L20.5 6"/>',
+  dobbel: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.7 8.7h.01M15.3 8.7h.01M12 12h.01M8.7 15.3h.01M15.3 15.3h.01" stroke-width="2.3"/>',
   greep: '<path d="M5 9h14M5 15h14"/>',
 }
 
