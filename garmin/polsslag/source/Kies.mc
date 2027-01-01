@@ -25,7 +25,7 @@ class KiesView extends WatchUi.View {
         pen.sport(dc, training.sport, 54, 130, Pen.WIT);
         pen.schrijf(dc, pen.kop, 86, 141, Training.NAMEN[training.sport], Pen.WIT, Graphics.TEXT_JUSTIFY_LEFT);
         pen.regel(dc, pen.midden, 130, 206, Training.NAMEN[(training.sport + 1) % n], pen.zacht);
-        var onder = mislukt ? "Opnemen lukt niet" : !training.buiten() ? "Start: beginnen" : training.gpsKlaar ? "Gps klaar" : "Zoekt gps";
+        var onder = mislukt ? "Lukt niet" : !training.buiten() ? "Start: beginnen" : training.gpsKlaar ? "Gps klaar" : "Zoekt gps";
         pen.regel(dc, pen.klein, 130, 236, onder, pen.kleur);
     }
 }

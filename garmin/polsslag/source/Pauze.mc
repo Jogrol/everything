@@ -29,7 +29,7 @@ class PauzeView extends WatchUi.View {
             return;
         }
         var tijd = Tekst.duur(Tekst.seconden($.training().tijd()));
-        pen.regel(dc, pen.klein, 130, 46, mislukt ? "Bewaren lukt niet" : "Pauze, " + tijd, pen.inkt);
+        pen.regel(dc, pen.klein, 130, 46, mislukt ? "Bewaren mislukt" : "Pauze, " + tijd, pen.inkt);
         var namen = ["Verder", "Bewaren", "Weggooien"] as Array<String>;
         for (var i = 0; i < 3; i++) {
             var y = 66 + i * 54;
