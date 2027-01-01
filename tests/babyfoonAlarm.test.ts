@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 type Hart = { t: 'hart'; db: number; mic: boolean; [k: string]: unknown }
 const wereld = vi.hoisted(() => ({
   alarm: [] as string[],
+  regels: [] as string[],
   ouderPost: null as null | ((s: unknown) => void),
   babyPost: null as null | ((s: unknown) => void),
   gestuurd: [] as any[],
@@ -29,7 +30,7 @@ vi.mock('../apps/babyfoon/src/lijn/post', () => ({
 }))
 vi.mock('../apps/babyfoon/src/lijn/toestel', () => ({
   vraagToegang: async () => ({ microfoon: true, camera: false }),
-  toestel: new Proxy({}, { get: (_, naam) => (naam === 'alarm' ? (aan: boolean, kop: string) => wereld.alarm.push(aan ? kop : 'stil') : naam === 'opActie' ? () => () => {} : naam === 'volume' ? () => 1 : naam === 'licht' ? () => null : () => {}) }),
+  toestel: new Proxy({}, { get: (_, naam) => (naam === 'alarm' ? (aan: boolean, kop: string) => wereld.alarm.push(aan ? kop : 'stil') : naam === 'werkBij' ? (_kamer: string, tekst: string) => wereld.regels.push(tekst) : naam === 'opActie' ? () => () => {} : naam === 'volume' ? () => 1 : naam === 'licht' ? () => null : () => {}) }),
 }))
 vi.mock('../apps/babyfoon/src/lijn/rtc', () => {
   class Pc {
@@ -60,6 +61,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   Object.assign(wereld, { gestuurd: [], pcs: [], energie: 0 })
   wereld.alarm.length = 0
+  wereld.regels.length = 0
 })
 afterEach(() => vi.useRealTimers())
 
@@ -87,6 +89,7 @@ describe('alarm bij de ouder', () => {
     const { slaan, ouderStand, stopOuder } = await begin()
     await slaan(3, false)
     expect(wereld.alarm).toEqual(['Ga even kijken'])
+    expect(wereld.regels.at(-1)).toMatch(/^Geen geluid/)
     await verder(17)
     expect(wereld.alarm).toEqual(['Ga even kijken', 'Geen contact'])
     expect(ouderStand.get().fase).toBe('weg')

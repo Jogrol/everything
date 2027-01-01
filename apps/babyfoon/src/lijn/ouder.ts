@@ -245,12 +245,12 @@ function maakOuder(geheim: string) {
 
   const stopKlok = elke(RITME, () => {
     const nu = Date.now()
-    const { fase, sinds, geluid } = ouderStand.get()
+    const { fase, sinds, geluid, mic } = ouderStand.get()
     wens()
     if (nu - hartOp > HERSTEL && nu - rondeOp > RONDE) hallo()
     if (fase === 'aan' && nu - hartOp > KWIJT) kwijt(false)
     // De vaste melding loopt per minuut mee
-    const tekst = fase === 'zoekt' ? 'Verbinding maken' : fase === 'weg' ? 'Geen contact' : geluid ? 'Geluid' : nu - sinds < 60_000 ? 'Rustig' : `Rustig, ${duur(nu - sinds)}`
+    const tekst = fase === 'zoekt' ? 'Verbinding maken' : fase === 'weg' ? 'Geen contact' : !mic ? 'Geen geluid, de microfoon werkt niet' : geluid ? 'Geluid' : nu - sinds < 60_000 ? 'Rustig' : `Rustig, ${duur(nu - sinds)}`
     if (tekst !== regel) toestel.werkBij(keuzes.get().kamer, (regel = tekst))
   })
   const stopKeuzes = keuzes.subscribe(() => {

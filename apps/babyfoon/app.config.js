@@ -3,8 +3,8 @@ const app = require('@mini/shared/app')
 module.exports = app({
   id: 'babyfoon',
   name: 'Babyfoon',
-  version: '1.1.1',
-  versionCode: 3,
+  version: '1.1.2',
+  versionCode: 4,
   project: '406372fc-7a8b-4781-adb2-aaff6f88c70b',
   fill: '#6B4263',
   ground: '#F8F5F7',

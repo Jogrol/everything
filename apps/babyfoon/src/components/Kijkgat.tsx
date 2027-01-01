@@ -27,9 +27,9 @@ export function Kijkgat({ s, kop, sub, lampKan, k }: { s: OuderStand; kop: strin
           )}
         </View>
       )}
-      <View style={{ position: 'absolute', left: 14, top: 14, paddingVertical: 8, paddingHorizontal: 15, borderRadius: 20, backgroundColor: s.geluid ? k.accent : '#120D10B8', flexDirection: 'row', gap: 5 }}>
+      <View style={{ position: 'absolute', left: 14, top: 14, paddingVertical: 8, paddingHorizontal: 15, borderRadius: 20, backgroundColor: !s.mic ? color.danger : s.geluid ? k.accent : '#120D10B8', flexDirection: 'row', gap: 5 }}>
         <Txt size={15} weight={550} color={color.white}>
-          {kop}
+          {kop.replace('\n', ' ')}
         </Txt>
         <Txt size={15} color={color.white}>
           {sub}
