@@ -16,3 +16,9 @@ expo-env.d.ts
 .DS_Store
 .dev.vars
 .wrangler
+# Garmin
+*.prg
+*.iq
+*.der
+*.pem
+/garmin/*/bin
