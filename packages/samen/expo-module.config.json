@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["nl.jogrol.samen.SamenModule"]
+  }
+}

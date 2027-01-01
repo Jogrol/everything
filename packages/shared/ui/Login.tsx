@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isOffline } from '../lib/platform'
 import { readOpened, readPasted, type LoginInput } from '../lib/loginLink'
 import { finishLogin, forgetLogin, loadHousehold, pendingLogin, sendLogin, signOut, useSession } from '../lib/session'
+import { shared } from '../lib/supabase'
 import { Pill } from './Buttons'
 import { Field } from './Field'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
+import { LoginApps } from './SignOut'
 import { Title, Txt } from './Text'
 import { color, EDGE, radius, shadow } from './theme'
 
@@ -170,6 +172,14 @@ export function Login({ look }: { look: LoginLook }) {
           )}
           {!!userId && alert}
         </View>
+        {!userId && !!shared && (
+          <View style={{ marginTop: 30, marginHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <LoginApps />
+            <Txt size={15} color={color.soft} style={{ flex: 1, lineHeight: 20 }}>
+              Je logt in voor al deze apps.
+            </Txt>
+          </View>
+        )}
       </KeyboardAwareScrollView>
     </View>
   )

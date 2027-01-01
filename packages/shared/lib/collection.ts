@@ -15,6 +15,8 @@ import type { Row } from './types'
 export interface Collection<T extends Row> {
   items: Store<T[]>
   loading: Store<boolean>
+  /** Wanneer de gegevens voor het laatst echt zijn opgehaald; 0 als dat nog niet lukte. */
+  fetched: Store<number>
   /** Meldt wat er buiten deze app om veranderde, ook terwijl die dicht was. */
   onRemote: (listener: (before: T[], after: T[]) => void) => () => void
   refresh: () => Promise<void>
@@ -33,6 +35,7 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   const cacheKey = `thuis:${key}`
   const items = createStore<T[]>([])
   const loading = createStore(true)
+  const fetched = createStore(0)
   const listeners = new Set<(before: T[], after: T[]) => void>()
   // Pas als er iets is om mee te vergelijken; de eerste keer laden is geen wijziging
   let known = false
@@ -81,6 +84,7 @@ export function getCollection<T extends Row>(table: string, householdId: string)
     const after = (data ?? []) as T[]
     items.set(after)
     persist()
+    fetched.set(Date.now())
     if (known) for (const listener of [...listeners]) listener(before, after)
     known = true
   }
@@ -107,6 +111,7 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   const collection: Collection<T> = {
     items,
     loading,
+    fetched,
     onRemote(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

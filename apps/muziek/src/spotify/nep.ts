@@ -67,6 +67,12 @@ function verder() {
   speler.speelt = false
 }
 
+/** Zo traag als de echte Spotify: na een opdracht meldt hij nog even de oude stand. */
+let traag = 0
+let achter = { tot: 0, stand: null as any }
+const standNu = () =>
+  speler.nu && { item: speler.nu, context: speler.uit ? { uri: speler.uit } : null, progress_ms: speler.ms + (speler.speelt ? Date.now() - speler.op : 0), is_playing: speler.speelt, shuffle_state: speler.door, repeat_state: speler.herhaal, device: toestel(TOESTELLEN.find((t) => t[0] === speler.waar)!) }
+
 export async function nepHaal(methode: string, adres: string, lijf?: any): Promise<any> {
   await new Promise((k) => setTimeout(k, 60))
   loop()
@@ -116,10 +122,8 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
     const past = (...x: string[]) => x.some((t) => t.toLowerCase().includes(z))
     return { artists: { items: PLATEN.filter((p) => past(p.a)).map(artiestVan) }, tracks: { items: NUMMERS.filter((n) => past(n.name, n.artists[0].name)).slice(0, 6) }, albums: { items: PLATEN.filter((p) => past(p.t, p.a)).map(albumVan) }, playlists: { items: lijsten.filter((l) => past(l.name)).map(lijstVan) } }
   }
-  if (wat === 'GET /me/player') {
-    if (!speler.nu) return null
-    return { item: speler.nu, context: speler.uit ? { uri: speler.uit } : null, progress_ms: speler.ms + (speler.speelt ? Date.now() - speler.op : 0), is_playing: speler.speelt, shuffle_state: speler.door, repeat_state: speler.herhaal, device: toestel(TOESTELLEN.find((t) => t[0] === speler.waar)!) }
-  }
+  if (wat === 'GET /me/player') return Date.now() < achter.tot ? achter.stand : standNu()
+  if (traag && methode !== 'GET' && a === 'me' && b === 'player') achter = { tot: Date.now() + traag, stand: Date.now() < achter.tot ? achter.stand : standNu() }
   if (wat === 'GET /me/player/devices') return { devices: TOESTELLEN.map(toestel) }
   // Zo doet een Sonos het ook: meekijken mag, bedienen alleen vanuit de Spotify-app
   const doel = q.get('device_id') ?? lijf?.device_ids?.[0] ?? speler.waar
@@ -178,4 +182,4 @@ export async function nepHier(wat: string, waarde: number, uri: string) {
   await viaApp(() => nepHaal(methode!, `/me/player/${pad}`))
 }
 /** Voor de kliktest: alsof iemand in de Spotify-app een andere speaker koos. */
-if (isProef) (globalThis as any).nepWaar = (id: string) => void (speler.waar = id)
+if (isProef) Object.assign(globalThis, { nepWaar: (id: string) => void (speler.waar = id), nepTraag: (ms: number) => void (traag = ms) })

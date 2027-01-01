@@ -1,6 +1,5 @@
 import { openApp } from '@mini/shared/lib/apps'
 import { haptic } from '@mini/shared/lib/platform'
-import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
@@ -11,6 +10,7 @@ import { Group, Pill, Quiet, Round, Suggestion } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Screen } from '@mini/shared/ui/Screen'
+import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -166,7 +166,7 @@ export default function ListScreen() {
             {shop.open.length > 0 && <Quiet label="Deel lijst" icon="deel" onPress={() => setSharing(true)} />}
           </View>
           <View style={{ marginTop: 14 }}>{claudeButton}</View>
-          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => (forgetBasket(), signOut())} style={{ alignSelf: 'center' }} />}
+          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut(forgetBasket)} style={{ alignSelf: 'center' }} />}
         </View>
       </ScrollView>
     </Screen>

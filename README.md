@@ -21,12 +21,13 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
   - `shopping/`, `recipes/`, `costs/` en `todos/` de regels achter boodschappen, recepten, kosten en taken, dezelfde als in Thuis
   - `app.js` de instellingen die elke app deelt; een app vult in `app.config.js` alleen zijn eigen naam, kleur en versie in
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
+- `packages/samen/` is het stukje Android dat de apps delen: de login, plaatjes voor widgets en meteen bewaren wat je in een widget aantikt. Verandert daar iets in `android/`, dan is er van elke app een nieuw installatiebestand nodig.
 - Het doel: alles wat je in een app doet, kan een AI-agent ook via de Thuis-connector. Alleen het vullen van het Jumbo-mandje kan nog niet via de connector. Verandert er iets buiten de app om, dan meldt de app dat met een knop om het terug te zetten (`lib/remote.ts` en `notice.ts` per onderwerp). De app weet niet wie het deed.
 - Claude weet wat "dit" is: elke app zet in Thuis welk scherm en welk recept, welke taak, boodschap of kostenpost open staat (`lib/viewing.ts`, in een scherm: `useViewing`). De connector leest dat met `get_open_screen`. Uitzetten kan per app onder *Claude in deze app*. Zonder migratie `0008` in Thuis gebeurt er niets.
 - Claude bedient elke app via één lijst per app: `acties.ts`, met `defineAction` uit `packages/shared/agent/define.ts`. Per actie een naam, uitleg, velden en een functie, dezelfde die de knop aanroept. Geef de lijst aan `AppRoot` (`actions`) of `useClaudeLine`. De app zet hem bij je account neer, de connector in Thuis maakt er vanzelf tools van (`muziek_speel`), en de open app voert de opdracht uit met een melding en een weg terug. De connector hoeft voor een nieuwe app of actie niet aangepast te worden. Nodig: migratie `0010` in Thuis en een account in de app. Regel: geen knop zonder actie.
 - Het Jumbo-mandje (`apps/boodschappen/src/jumbo/`) werkt met de site van Jumbo in de app zelf: je logt daar één keer in, daarna zoekt en vult `page.ts` het mandje met de verzoeken die de site ook gebruikt. Weigert Jumbo zo'n verzoek, dan opent de app `/mandje?add=…` en legt de site het er zelf in. De regels staan in `packages/shared/shopping/basket.ts`. Welk product bij een boodschap hoort bepaalt `rank.ts` ernaast: wat je zelf koos gaat voor, dan wat je eerder bij Jumbo kocht, en anders telt naam, afdeling en hoeveelheid. Kiest de app verkeerd, zet dat geval dan eerst in `tests/rank.test.ts`. Dit is geen officiële koppeling: wijzigt Jumbo de site, kijk dan eerst in `page.ts`. Wat erin ligt onthoudt de telefoon, niet Thuis, dus een AI-agent kan het mandje nog niet vullen.
 - De database is die van Thuis. Deze repo verandert daar niets aan.
-- Android deelt geen opslag tussen apps, dus je logt in elke app één keer in met de mail van Supabase.
+- Je logt één keer in, met de mail van Supabase. Recepten, Boodschappen, Taken en Financiën delen die login (`packages/samen` en `lib/oneLogin.ts`): elke app bewaart een exemplaar en kijkt voor het vernieuwen of een andere app een nieuwer heeft. Alleen apps met dezelfde handtekening kunnen erbij. Uitloggen geldt ook voor allemaal.
   - De link in die mail opent de app zelf als `boodschappen://login`, `recepten://login`, `financien://login` en `taken://login` bij *Authentication → URL Configuration → Redirect URLs* staan. Zonder die regels opent de link Thuis.
   - De link kopiëren en in de app plakken werkt altijd, en een code ook als de mail er een bevat (`packages/shared/lib/loginLink.ts`).
 - Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
@@ -66,6 +67,16 @@ De opdracht controleert eerst types en tests, en weigert als de wijziging niet b
 
 De waarden voor `.env.local` staan ook in Expo: `npx eas-cli@latest env:pull --environment preview --path .env.local` in de map van de app.
 
+## Widgets
+
+Een widget staat op drie plekken:
+
+1. In `app.config.js` bij `widgets`: de naam en de maat in vakjes. Een nieuwe widget vraagt om een nieuw installatiebestand.
+2. In `packages/samen/widgets/`: de vormen, `Lijst` (drie regels om af te vinken), `Strook` (één regel met een plus) en `Beeld` (een tekening). Android draait die los van de app, dus een vorm gebruikt niets van buiten zijn eigen functie. Aanpassen kan met een gewone update.
+3. In `src/widgets.ts` van de app: wat erin staat. `feedWidgets` tekent opnieuw als de gegevens veranderen, ongeveer elk half uur op de achtergrond, en meteen na een tik. Wat je aantikt blijft staan tot het is bewaard, ook zonder bereik.
+
+De app laadt `src/widgets.ts` vanuit `index.ts`, want Android start hem soms zonder scherm. Lettertypen werken niet in een widget; cijfers in Geist maak je met `drawing` (`lib/widget.ts`).
+
 ## Babyfoon
 
 Staat los van Thuis: geen inlog en geen database. Eén app op twee telefoons, één bij de baby en één bij jou.
@@ -94,6 +105,7 @@ Nog niet: een iPhone-versie (daarvoor moet `modules/toestel` ook in Swift) en in
 
 Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is het scherm. Staat los van Thuis.
 
+- **Spotify loopt achter**: na een opdracht meldt Spotify nog seconden de oude stand. `speler.ts` houdt daarom tot tien seconden vast aan wat je koos (`verwacht`). Wat er gebeurt staat in het logboek: Uit je Spotify, Deel logboek.
 - **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
 - **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
 - **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.

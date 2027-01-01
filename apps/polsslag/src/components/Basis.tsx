@@ -7,6 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
+import { Groei, useTeller } from './Beweeg'
 import { pad, type XY } from '../reken/teken'
 
 export const KANT = 24
@@ -20,6 +21,11 @@ export function Groot({ w, e, size = 76 }: { w: string; e?: string; size?: numbe
       {!!e && <Title accessibilityRole="text" size={size * 0.34} style={{ letterSpacing: -0.5 }}>{`\u2009${e}`}</Title>}
     </Title>
   )
+}
+/** Groot getal dat meeloopt naar een nieuwe waarde. Apart, zodat niet het hele scherm bij elk beeldje opnieuw hoeft. */
+export function Teller({ v, toon, direct, ...rest }: { v: number | null; toon: (v: number) => string; /** Meteen goed, zolang je vinger op de grafiek ligt. */ direct?: boolean; e?: string; size?: number }) {
+  const nu = useTeller(v, direct)
+  return <Groot w={v === null ? '–' : toon(nu ?? v)} {...rest} />
 }
 /** Hetzelfde op een tegel. */
 export function Getal({ w, e, size = 32, ink }: { w: string; e?: string; size?: number; ink?: string }) {
@@ -57,21 +63,21 @@ export function Lijntje({ punten }: { punten: XY[][] }) {
   )
 }
 
-export function Balkje({ deel, kleur = A, spoor }: { deel: number; kleur?: string; spoor?: boolean }) {
+export function Balkje({ deel, kleur = A, spoor, wacht }: { deel: number; wacht?: number; kleur?: string; spoor?: boolean }) {
   return (
     <View style={[styles.balk, spoor && { backgroundColor: color.polsslagPale }]}>
-      <View style={{ width: `${Math.max(0, Math.min(1, deel)) * 100}%`, minWidth: deel > 0 ? 6 : 0, height: 10, borderRadius: 5, backgroundColor: kleur }} />
+      <Groei richting="width" naar={Math.max(0, Math.min(1, deel))} wacht={wacht} style={{ minWidth: deel > 0 ? 6 : 0, height: 10, borderRadius: 5, backgroundColor: kleur }} />
     </View>
   )
 }
 /** Regel met een naam, een balkje en een waarde; voor kilometers, zones en slaapfasen. */
-export function BalkRegel({ naam, breed, deel, kleur, waarde, ruim }: { naam: string; breed: number; deel: number; kleur: string; waarde: string; ruim?: boolean }) {
+export function BalkRegel({ naam, breed, deel, kleur, waarde, ruim, rij = 0 }: { /** De hoeveelste regel, zodat ze na elkaar groeien. */ rij?: number; naam: string; breed: number; deel: number; kleur: string; waarde: string; ruim?: boolean }) {
   return (
     <View accessible accessibilityLabel={`${naam}, ${waarde}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: ruim ? 44 : 38 }}>
       <Txt size={15} color={color.faint} numberOfLines={1} style={{ width: breed }}>
         {naam}
       </Txt>
-      <Balkje deel={deel} kleur={kleur} />
+      <Balkje deel={deel} kleur={kleur} wacht={rij * 40} />
       <Txt size={15} weight={550} style={{ fontVariant: ['tabular-nums'] }}>
         {waarde}
       </Txt>

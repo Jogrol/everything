@@ -1,5 +1,7 @@
 import { openApplication } from 'expo-intent-launcher'
 import { Platform } from 'react-native'
+import type { IconName } from '../ui/icons'
+import { color } from '../ui/theme'
 import { toast } from './toast'
 
 export const apps = {
@@ -9,6 +11,14 @@ export const apps = {
   taken: { name: 'Taken', package: 'nl.jogrol.taken' },
   recepten: { name: 'Recepten', package: 'nl.jogrol.recepten' },
 }
+
+/** Apps met gegevens uit Thuis: die delen één login. */
+export const loginApps: { name: string; icon: IconName; fill: string; mark: string }[] = [
+  { name: 'Recepten', icon: 'pan', fill: color.recepten, mark: color.white },
+  { name: 'Boodschappen', icon: 'lijst', fill: color.boodschappen, mark: color.ink },
+  { name: 'Taken', icon: 'taak', fill: color.taken, mark: color.white },
+  { name: 'Financiën', icon: 'euro', fill: color.financien, mark: color.white },
+]
 
 /** Haalt de andere app naar voren, precies zoals je hem achterliet. */
 export function openApp(id: keyof typeof apps) {

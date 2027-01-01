@@ -8,7 +8,11 @@ module.exports = app({
   project: 'e2b83bbe-ab4d-404d-8960-93286d453829',
   fill: '#2F4A73',
   ground: '#F5F7FA',
-  plugins: ['expo-image'],
+  plugins: ['expo-image', 'expo-background-task'],
+  widgets: [
+    { name: 'TakenLijst', title: 'Te doen', text: 'De eerste drie taken. Afvinken zonder de app te openen.', wide: 2, tall: 2 },
+    { name: 'TakenRegel', title: 'Taken, smal', text: 'Wat het eerst moet, met een knop voor een nieuwe taak.', wide: 4, tall: 1 },
+  ],
   shortcuts: [
     { id: 'toevoegen', label: 'Nieuwe taak', url: 'taken:///?start=toevoegen', path: 'M12,5v14M5,12h14' },
     {

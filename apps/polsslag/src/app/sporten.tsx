@@ -8,7 +8,8 @@ import { useMemo, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Balk } from '../components/Balk'
-import { Groot, KANT, kiesKleur } from '../components/Basis'
+import { Groei } from '../components/Beweeg'
+import { Teller, KANT, kiesKleur } from '../components/Basis'
 import { SportRij } from '../components/SportRij'
 import { datumTekst, isoVan } from '../garmin/datum'
 import { useSporten, useStand } from '../garmin/opslag'
@@ -37,7 +38,7 @@ export default function Sporten() {
             {i === 0 ? 'Deze week' : `Week ${w.nr}, vanaf ${datumTekst(w.id)}`}
           </Txt>
           <View style={{ marginTop: 10 }}>
-            <Groot w={nl(w.km, w.km ? 1 : 0)} e={sport && sport !== 'Hardlopen' ? `km ${sport.toLowerCase()}` : 'km'} />
+            <Teller v={w.km} toon={(km) => nl(km, w.km ? 1 : 0)} e={sport && sport !== 'Hardlopen' ? `km ${sport.toLowerCase()}` : 'km'} />
           </View>
         </View>
         <FlatList
@@ -52,14 +53,8 @@ export default function Sporten() {
           contentContainerStyle={{ paddingHorizontal: KANT - 3 }}
           style={{ marginTop: 20, marginBottom: 22, height: HOOG + 32, flexGrow: 0 }}
           renderItem={({ item, index }) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: index === i }}
-              accessibilityLabel={`Week ${item.nr}, ${nl(item.km, 1)} kilometer`}
-              onPress={() => zetI(index)}
-              style={{ width: breed, height: HOOG + 32, paddingHorizontal: 3, justifyContent: 'flex-end', gap: 7 }}
-            >
-              <View style={{ height: Math.max(4, (item.km / top) * HOOG), borderRadius: 8, backgroundColor: kiesKleur(index === i) }} />
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: index === i }} accessibilityLabel={`Week ${item.nr}, ${nl(item.km, 1)} kilometer`} onPress={() => zetI(index)} style={{ width: breed, height: HOOG + 32, paddingHorizontal: 3, justifyContent: 'flex-end', gap: 7 }}>
+              <Groei richting="height" naar={Math.max(4, (item.km / top) * HOOG)} wacht={Math.max(0, 8 - index) * 35} style={{ borderRadius: 8, backgroundColor: kiesKleur(index === i) }} />
               <Txt size={14} weight={index === i ? 550 : 400} color={index === i ? color.ink : color.faint} maxFontSizeMultiplier={1.15} style={{ textAlign: 'center' }}>
                 {item.nr}
               </Txt>

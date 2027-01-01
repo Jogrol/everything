@@ -1,4 +1,3 @@
-import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
@@ -8,6 +7,7 @@ import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
+import { askSignOut } from '@mini/shared/ui/SignOut'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, BAR_HEIGHT, barBottom, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
@@ -122,7 +122,7 @@ export default function AllScreen() {
               <EmptyCard title="Niets gevonden" text={query.trim() ? `Je hebt geen recept met “${query.trim()}”. Geef Claude een link naar een recept, dan staat het hier.` : undefined} />
             )}
             <View style={{ marginTop: 14 }}>{claudeButton}</View>
-            {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
+            {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut()} style={{ alignSelf: 'center' }} />}
           </>
         }
       />

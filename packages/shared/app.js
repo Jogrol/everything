@@ -19,6 +19,8 @@ module.exports = function app({
   ground,
   opens = [],
   shortcuts = [],
+  /** Widgets voor het beginscherm: `{ name, title, text, wide, tall }`, met de maat in vakjes. De inhoud staat in `src/widgets.ts`. */
+  widgets = [],
   plugins = [],
   /** Gegevens die Android niet mag meenemen in een reservekopie, zoals sleutels. */
   secret = false,
@@ -58,6 +60,24 @@ module.exports = function app({
       'expo-sqlite',
       'expo-font',
       ...plugins,
+      ...(widgets.length
+        ? [
+            [
+              'expo-widgets',
+              {
+                enableAndroid: true,
+                widgets: widgets.map(({ name, title, text, wide, tall }) => ({
+                  name,
+                  displayName: title,
+                  description: text,
+                  ios: null,
+                  // Android rekent met zo'n 70 dp per vakje, min de marge
+                  android: { targetCellWidth: wide, targetCellHeight: tall, minWidth: wide * 70 - 30, minHeight: tall * 70 - 30 },
+                })),
+              },
+            ],
+          ]
+        : []),
       ['expo-splash-screen', { backgroundColor: fill, image: './assets/splash.png', imageWidth: 160 }],
       ...(opens.length || shortcuts.length
         ? [['@mini/shared/plugin/withHomeScreen', { opens, shortcuts: shortcuts.map((s) => ({ color: fill, ink: mark, ...s })) }]]
