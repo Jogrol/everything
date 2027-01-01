@@ -52,6 +52,9 @@ export const color = {
   polsslagWakker: '#DFA66B',
   podcasts: '#B9D18C',
   podcastsGrond: '#F7F9F2',
+  /** Leesbaar groen op een lichte grond. */
+  podcastsInkt: '#4F6B22',
+  podcastsPale: '#EAF1DA',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {

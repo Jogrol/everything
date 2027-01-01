@@ -69,9 +69,7 @@ function hoofdstukkenVan(item: string): Aflevering['hfd'] {
   return /^https?:/.test(url) ? url : undefined
 }
 
-const HOOGSTENS = 200
-
-export function leesFeed(xml: string, feed: string, id = kortNaam(feed)): { podcast: Podcast; afleveringen: Aflevering[] } {
+export function leesFeed(xml: string, feed: string, id = kortNaam(feed), hoogstens = 200): { podcast: Podcast; afleveringen: Aflevering[] } {
   const eerste = xml.indexOf('<item')
   if (!/<(rss|rdf:RDF|channel)/.test(xml.slice(0, 5000)) && eerste < 0) throw new Error('Dit is geen podcast')
   const kop = eerste < 0 ? xml : xml.slice(0, eerste) + xml.slice(xml.lastIndexOf('</item>'))
@@ -113,7 +111,7 @@ export function leesFeed(xml: string, feed: string, id = kortNaam(feed)): { podc
     })
   }
   if (!podcast.naam) throw new Error('Dit is geen podcast')
-  return { podcast, afleveringen: lijst.sort((a, b) => b.om - a.om).slice(0, HOOGSTENS) }
+  return { podcast, afleveringen: lijst.sort((a, b) => b.om - a.om).slice(0, hoogstens) }
 }
 
 /** Hoofdstukken van een eigen adres (Podcasting 2.0). */
