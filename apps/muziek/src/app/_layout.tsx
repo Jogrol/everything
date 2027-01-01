@@ -45,11 +45,12 @@ export default function Layout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
           <Stack.Protected guard={binnen}>
-            <Stack.Screen name="album/[id]" />
-            <Stack.Screen name="lijst/[id]" />
-            <Stack.Screen name="artiest/[id]" />
+            <Stack.Screen name="album/[id]" dangerouslySingular />
+            <Stack.Screen name="lijst/[id]" dangerouslySingular />
+            <Stack.Screen name="artiest/[id]" dangerouslySingular />
             <Stack.Screen name="zoek" options={{ animation: 'fade' }} />
-            <Stack.Screen name="draaitafel" options={{ animation: 'slide_from_bottom' }} />
+            {/* Nooit twee draaitafels op elkaar, ook niet als je vanaf de draaitafel verder bladert */}
+            <Stack.Screen name="draaitafel" dangerouslySingular options={{ animation: 'slide_from_bottom' }} />
           </Stack.Protected>
         </Stack>
         <ToastHost atTop={pad === '/draaitafel'} />

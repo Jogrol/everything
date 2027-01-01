@@ -1,3 +1,4 @@
+import { forgetLog, logText } from '@mini/shared/lib/log'
 import { useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
 import { Check, Group, Option, Pill } from '@mini/shared/ui/Buttons'
@@ -9,7 +10,7 @@ import { Title, Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { useRouter } from 'expo-router'
 import { useEffect, useState, type ComponentProps } from 'react'
-import { View } from 'react-native'
+import { Share, View } from 'react-native'
 import { aantalNummers, klok } from '../muziek/kanten'
 import { uitleg } from '../spotify/api'
 import { bekendeLijsten, bewaarNummer, FAVORIETEN, favorieten, haalUitLijst, lijsten, maakLijst, zetInLijst, vergeetAlles } from '../spotify/bieb'
@@ -260,12 +261,14 @@ function Koppeling({ open }: { open: boolean }) {
     stopSpeler()
     await logUit()
     vergeetAlles()
+    forgetLog()
   }
   return (
     <Blad open={open} title="Je Spotify">
       <Txt color={k.soft}>Je muziek komt uit Spotify, en de Spotify-app speelt die af. Als je ontkoppelt, wist deze app alles wat hij van je Spotify onthield. In Spotify zelf verandert niets.</Txt>
       <Group>
         <MenuRegel icon="spotify" label="Open Spotify" onPress={() => naarSpotify('')} />
+        <MenuRegel icon="deel" label="Deel logboek" onPress={() => void Share.share({ message: logText() }).catch(() => {})} />
         <MenuRegel icon="kruis" label="Ontkoppel Spotify" onPress={() => void weg()} />
       </Group>
     </Blad>

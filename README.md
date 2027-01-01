@@ -104,6 +104,7 @@ Nog niet: een iPhone-versie (daarvoor moet `modules/toestel` ook in Swift) en in
 
 Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is het scherm. Staat los van Thuis.
 
+- **Spotify loopt achter**: na een opdracht meldt Spotify nog seconden de oude stand. `speler.ts` houdt daarom tot tien seconden vast aan wat je koos (`verwacht`). Wat er gebeurt staat in het logboek: Uit je Spotify, Deel logboek.
 - **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
 - **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
 - **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.

@@ -1,8 +1,9 @@
+import { record } from '@mini/shared/lib/log'
 import { createStore, useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
 import Constants from 'expo-constants'
 import { Linking } from 'react-native'
-import { albumKanten, lijstKanten, zoekPlek } from '../muziek/kanten'
+import { albumKanten, lijstKanten, zelfdeNummer, zoekNummer, zoekPlek } from '../muziek/kanten'
 import { SpotifyFout, uitleg, vraag } from './api'
 import { FAVORIETEN, favorieten, haalAlbum, haalLijst } from './bieb'
 import { lokaal, type Opdracht } from './lokaal'
@@ -75,16 +76,86 @@ function kijkOver(ms: number) {
   straks = setTimeout(() => void kijk(), ms)
 }
 
-async function opdrachtAan(doe: () => Promise<unknown>, nieuw: Partial<Speler> = {}) {
+/**
+ * Spotify meldt na een opdracht nog seconden lang de oude stand, bij speakers het langst. Tot de nieuwe stand
+ * binnen is, of tot `tot`, houden we vast aan wat je koos.
+ */
+interface Verwacht {
+  velden: Set<keyof Speler>
+  /** Nummers die er lagen voor je tikte. Meldt Spotify iets anders dan deze, dan koos je dat elders en telt het meteen. */
+  oude: Set<string>
+  /** Na volgende met door elkaar aan weten we alleen dat het dit nummer niet meer hoort te zijn. */
+  nietMeer: string | null
+  sinds: number
+  tot: number
+}
+const GEDULD = 10_000
+let verwacht: Verwacht | null = null
+
+/** Loopt deze stand nog achter op wat je koos? */
+function looptAchter(stand: Stand, s: Speler, v: Verwacht) {
+  const n = stand.nummer
+  if (!n) return 'stil'
+  const hoort = nummerNu(s)
+  const zelfde = !!hoort && zelfdeNummer(n, hoort)
+  if (v.nietMeer) return n.uri === v.nietMeer ? 'volgende' : null
+  if (v.velden.has('nr') && !zelfde) return v.oude.has(n.uri) ? 'nummer' : null
+  if (v.velden.has('speelt') && stand.speelt !== s.speelt) return 'speelt'
+  if (v.velden.has('door') && stand.door !== s.door) return 'door elkaar'
+  if (v.velden.has('herhaal') && (stand.herhaal === 'track') !== s.herhaal) return 'herhaal'
+  if (v.velden.has('apparaat') && stand.apparaat?.id !== s.apparaat?.id) return 'speaker'
+  if (v.velden.has('ms') && zelfde && Math.abs(stand.ms - plekNu(s)) > 4000) return 'plek'
+  return null
+}
+
+/** Opdrachten gaan een voor een de deur uit, anders kan de een de ander inhalen. */
+let rij: Promise<unknown> | null = null
+let laatsteKeuze = 0
+function opBeurt(mijn: number, vervalt: boolean, doe: () => Promise<unknown>) {
+  const voor = rij
+  const klaar = (async () => {
+    if (voor) await Promise.race([voor, slaap(6000)])
+    // Er is al een ander nummer gekozen; dit hoeft Spotify niet meer te weten
+    if (vervalt && mijn < laatsteKeuze) return record('overgeslagen', { opdracht: mijn })
+    await doe()
+  })()
+  const af = klaar
+    .catch(() => {})
+    .finally(() => {
+      if (rij === af) rij = null
+    })
+  rij = af
+  return klaar
+}
+
+interface Hoe {
+  /** Een nieuw nummer of een nieuwe plaat: wat er nog voor in de rij stond, vervalt. */
+  keuze?: boolean
+  /** Welk nummer er komt weet alleen Spotify. */
+  onbekend?: boolean
+}
+async function opdrachtAan(wat: string, doe: () => Promise<unknown>, nieuw: Partial<Speler> = {}, { keuze, onbekend }: Hoe = {}) {
   const oud = speler.get()
   const mijn = ++opdracht
+  if (keuze) laatsteKeuze = mijn
   zet(nieuw)
+  const was = nummerNu(oud)
+  const wordt = nummerNu(speler.get())
+  record('tik', { opdracht: mijn, wat, nummer: wordt?.titel, speaker: oud.apparaat && [oud.apparaat.naam, oud.apparaat.soort, oud.apparaat.vast ? 'alleen via Spotify-app' : 'web'].join(', ') })
+  const velden = Object.keys(nieuw) as (keyof Speler)[]
+  const nog = verwacht && Date.now() < verwacht.tot ? verwacht : null
+  verwacht = { velden: new Set([...(nog?.velden ?? []), ...velden]), oude: new Set([...(nog?.oude ?? []), ...(was && was.uri !== wordt?.uri ? [was.uri, ...(was.anders ? [was.anders] : [])] : [])]), nietMeer: onbekend ? (was?.uri ?? null) : null, sinds: Date.now(), tot: Infinity }
   try {
-    await doe()
-    if (mijn === opdracht) kijkOver(900)
+    await opBeurt(mijn, 'op' in nieuw || !!onbekend, doe)
+    if (mijn === opdracht) {
+      if (verwacht) verwacht.tot = Date.now() + GEDULD
+      kijkOver(700)
+    }
     return true
   } catch (fout) {
+    record('mislukt', { opdracht: mijn, wat, fout: String(fout) })
     if (mijn === opdracht) {
+      verwacht = null
       speler.set(oud)
       kijkOver(900)
       if (!(fout instanceof Gemeld)) toast(uitleg(fout))
@@ -113,11 +184,13 @@ async function ofViaApp(web: () => Promise<unknown>, app: () => Promise<unknown>
       if (!weigert(fout)) throw fout
     }
   }
+  record('via Spotify-app')
   await maakVast()
   try {
     // De Spotify-app antwoordt soms niet; dan niet eeuwig wachten
     return await Promise.race([app(), slaap(8000).then(() => Promise.reject(new Error('stil')))])
-  } catch {
+  } catch (fout) {
+    record('Spotify-app weigert', String(fout))
     toast(`${speler.get().apparaat?.naam ?? 'Deze speaker'} luistert niet naar deze app.`, { label: 'Speel hier', run: () => void speelHier(true) }, 8000)
     throw new Gemeld()
   }
@@ -130,8 +203,13 @@ const bedien = (methode: 'PUT' | 'POST', pad: string, velden: Record<string, str
 
 /** De Spotify-app kent geen losse rij nummers: het eerste speelt, de rest gaat in de wachtrij. */
 const MAX_RIJ = 30
-async function speelViaApp(wat: Opzet) {
+/** Wat wij in die wachtrij zetten en nog niet speelde. Leegmaken kan een app hem niet, dus zetten we er niets dubbel in. */
+let inRij: string[] = []
+
+async function speelViaApp(wat: Opzet, wasDoor: boolean) {
   const plek = wat.offset && 'position' in wat.offset ? wat.offset.position : 0
+  // Met door elkaar aan begint de Spotify-app bij een willekeurig nummer in plaats van het gekozen
+  if (wasDoor) await lokaal.doe('hussel', 0)
   if (wat.context_uri) await lokaal.speel(wat.context_uri, plek)
   else if (wat.uris?.[plek]) {
     await lokaal.speel(wat.uris[plek]!, 0)
@@ -139,25 +217,28 @@ async function speelViaApp(wat: Opzet) {
       const mijn = opdracht
       for (const uri of wat.uris!.slice(plek + 1, plek + 1 + MAX_RIJ)) {
         if (mijn !== opdracht) return
+        if (inRij.includes(uri)) continue
+        inRij.push(uri)
         await lokaal.doe('erbij', 0, uri)
       }
-    })().catch(() => {})
+    })().catch((fout) => record('wachtrij lukt niet', String(fout)))
   }
+  if (wasDoor && speler.get().door) await lokaal.doe('hussel', 1)
   if (wat.position_ms) await lokaal.doe('spoel', wat.position_ms)
 }
 
-async function speelAf(wat: Opzet) {
+async function speelAf(wat: Opzet, wasDoor = speler.get().door) {
   const op = speler.get().apparaat?.id ?? undefined
   try {
     return await ofViaApp(
       () => vraag('PUT', '/me/player/play', { device_id: op }, wat),
-      () => speelViaApp(wat),
+      () => speelViaApp(wat, wasDoor),
     )
   } catch (fout) {
     if (!(fout instanceof SpotifyFout) || fout.status !== 404) throw fout
   }
   // Nergens staat Spotify aan: maak de app op deze telefoon wakker
-  await maakWakker(wat)
+  await maakWakker(wat, wasDoor)
 }
 
 const openSpotify = () => void Linking.openURL('spotify:').catch(() => Linking.openURL('https://open.spotify.com'))
@@ -165,12 +246,14 @@ const openSpotify = () => void Linking.openURL('spotify:').catch(() => Linking.o
 /** Verbindt met de Spotify-app op deze telefoon, en zegt het als dat niet kan. */
 async function maakVast() {
   if (!lokaal.geinstalleerd()) {
+    record('Spotify-app niet gevonden')
     toast('Zet de Spotify-app op deze telefoon, die speelt de muziek.', { label: 'Haal op', run: () => void Linking.openURL('https://play.google.com/store/apps/details?id=com.spotify.music') }, 8000)
     throw new Gemeld()
   }
   try {
     await lokaal.verbind()
   } catch (fout) {
+    record('Spotify-app onbereikbaar', String((fout as { code?: string }).code ?? fout))
     const niet = (fout as { code?: string }).code === 'NietIngelogd'
     toast(niet ? 'Log eerst in bij de Spotify-app.' : 'De Spotify-app reageert niet. Open hem een keer.', { label: 'Open Spotify', run: openSpotify }, 8000)
     throw new Gemeld()
@@ -186,17 +269,17 @@ async function wachtOpTelefoon() {
   }
 }
 
-async function maakWakker(wat: Opzet) {
+async function maakWakker(wat: Opzet, wasDoor: boolean) {
   await maakVast()
   const hier = await wachtOpTelefoon()
-  if (!hier) return speelViaApp(wat)
+  if (!hier) return speelViaApp(wat, wasDoor)
   zet({ apparaat: hier })
   return vraag('PUT', '/me/player/play', { device_id: hier.id! }, wat)
 }
 
 /** Haalt de muziek van een speaker naar deze telefoon. */
 export const speelHier = (speel = speler.get().speelt) =>
-  opdrachtAan(async () => {
+  opdrachtAan('speel hier', async () => {
     await maakVast()
     const hier = await wachtOpTelefoon()
     try {
@@ -234,11 +317,14 @@ export function leg(plaat: Plaat, kant = 0, nr = 0, hussel = false) {
   if (!plaat.kanten[kant]?.[nr]) return Promise.resolve(false)
   const nu = speler.get()
   return opdrachtAan(
+    `leg ${plaat.bron.soort} ${plaat.bron.titel}`,
     async () => {
-      await speelAf(opzetVan(plaat, kant, nr))
-      if (nu.door !== hussel) await bedien('PUT', 'shuffle', { state: hussel }, 'hussel', +hussel)
+      await speelAf(opzetVan(plaat, kant, nr), nu.door)
+      // De muziek speelt al; lukt dit niet, dan hoeft de plaat er niet af
+      if (hussel || nu.door) await bedien('PUT', 'shuffle', { state: hussel }, 'hussel', +hussel).catch((fout) => record('door elkaar lukt niet', String(fout)))
     },
     { plaat, kant, nr, ms: 0, op: Date.now(), speelt: true, door: hussel, opgezet: nu.opgezet + 1 },
+    { keuze: true },
   )
 }
 
@@ -252,16 +338,17 @@ export function naar(kant: number, nr: number, ms = 0) {
   const nu = speler.get()
   if (!nu.plaat?.kanten[kant]?.[nr]) return Promise.resolve(false)
   const plek = { kant, nr, ms, op: Date.now(), speelt: true }
-  if (kant === nu.kant && nr === nu.nr && nu.speelt) return opdrachtAan(() => bedien('PUT', 'seek', { position_ms: Math.round(ms) }, 'spoel', Math.round(ms)), plek)
-  return opdrachtAan(() => speelAf(opzetVan(nu.plaat!, kant, nr, Math.round(ms))), plek)
+  if (kant === nu.kant && nr === nu.nr && nu.speelt) return opdrachtAan('spoel', () => bedien('PUT', 'seek', { position_ms: Math.round(ms) }, 'spoel', Math.round(ms)), plek)
+  return opdrachtAan('naald', () => speelAf(opzetVan(nu.plaat!, kant, nr, Math.round(ms))), plek, { keuze: true })
 }
 
 export function wissel() {
   const nu = speler.get()
   if (!nu.plaat) return Promise.resolve(false)
   const ms = plekNu(nu)
-  if (nu.speelt) return opdrachtAan(() => bedien('PUT', 'pause', {}, 'pauze'), { speelt: false, ms, op: Date.now() })
+  if (nu.speelt) return opdrachtAan('pauze', () => bedien('PUT', 'pause', {}, 'pauze'), { speelt: false, ms, op: Date.now() })
   return opdrachtAan(
+    'hervat',
     async () => {
       try {
         await bedien('PUT', 'play', {}, 'hervat')
@@ -285,23 +372,23 @@ export function buur(s: Speler, stap: 1 | -1) {
 
 export function volgende() {
   const plek = buur(speler.get(), 1)
-  return opdrachtAan(() => bedien('POST', 'next', {}, 'volgende'), plek ? { ...plek, ms: 0, op: Date.now() } : {})
+  return opdrachtAan('volgende', () => bedien('POST', 'next', {}, 'volgende'), plek ? { ...plek, ms: 0, op: Date.now() } : {}, { onbekend: !plek })
 }
 export function vorige() {
   const nu = speler.get()
   const plek = buur(nu, -1)
-  if (plekNu(nu) > 4000 || (!plek && !nu.door)) return opdrachtAan(() => bedien('PUT', 'seek', { position_ms: 0 }, 'spoel'), { ms: 0, op: Date.now() })
-  return opdrachtAan(() => bedien('POST', 'previous', {}, 'vorige'), plek ? { ...plek, ms: 0, op: Date.now() } : {})
+  if (plekNu(nu) > 4000 || (!plek && !nu.door)) return opdrachtAan('naar begin', () => bedien('PUT', 'seek', { position_ms: 0 }, 'spoel'), { ms: 0, op: Date.now() })
+  return opdrachtAan('vorige', () => bedien('POST', 'previous', {}, 'vorige'), plek ? { ...plek, ms: 0, op: Date.now() } : {}, { onbekend: !plek })
 }
 
-export const zetDoor = (door: boolean) => opdrachtAan(() => bedien('PUT', 'shuffle', { state: door }, 'hussel', +door), { door })
-export const zetHerhaal = (herhaal: boolean) => opdrachtAan(() => bedien('PUT', 'repeat', { state: herhaal ? 'track' : 'off' }, 'herhaal', +herhaal), { herhaal })
-export const speelHierna = (n: Nummer) => opdrachtAan(() => bedien('POST', 'queue', { uri: n.uri }, 'erbij', 0, n.uri))
+export const zetDoor = (door: boolean) => opdrachtAan('door elkaar', () => bedien('PUT', 'shuffle', { state: door }, 'hussel', +door), { door })
+export const zetHerhaal = (herhaal: boolean) => opdrachtAan('herhaal', () => bedien('PUT', 'repeat', { state: herhaal ? 'track' : 'off' }, 'herhaal', +herhaal), { herhaal })
+export const speelHierna = (n: Nummer) => opdrachtAan('speel hierna', () => bedien('POST', 'queue', { uri: n.uri }, 'erbij', 0, n.uri))
 export const zetVolume = (v: number) => {
   const a = speler.get().apparaat
-  return opdrachtAan(() => bedien('PUT', 'volume', { volume_percent: Math.round(v) }, 'volume', Math.round(v)), { apparaat: a && { ...a, volume: v } })
+  return opdrachtAan('volume', () => bedien('PUT', 'volume', { volume_percent: Math.round(v) }, 'volume', Math.round(v)), { apparaat: a && { ...a, volume: v } })
 }
-export const speelOp = (a: Apparaat) => opdrachtAan(() => vraag('PUT', '/me/player', {}, { device_ids: [a.id], play: speler.get().speelt }), { apparaat: a })
+export const speelOp = (a: Apparaat) => opdrachtAan('andere speaker', () => vraag('PUT', '/me/player', {}, { device_ids: [a.id], play: speler.get().speelt }), { apparaat: a })
 
 export async function wachtrij(): Promise<Nummer[]> {
   const r = await vraag('GET', '/me/player/queue')
@@ -312,9 +399,9 @@ export function springNaar(n: Nummer, hoeveelste: number) {
   const s = speler.get()
   const plek = s.plaat && zoekPlek(s.plaat.kanten, n.uri, { kant: s.kant, nr: s.nr + 1 })
   if (plek) return naar(plek.kant, plek.nr)
-  return opdrachtAan(async () => {
+  return opdrachtAan('spring in wachtrij', async () => {
     for (let i = 0; i <= hoeveelste; i++) await bedien('POST', 'next', {}, 'volgende')
-  })
+  }, {}, { onbekend: true })
 }
 
 // ---- meekijken met wat Spotify doet
@@ -323,16 +410,25 @@ export function springNaar(n: Nummer, hoeveelste: number) {
 async function plaatBij(stand: Stand, nu: Plaat | null): Promise<Plaat> {
   const n = stand.nummer!
   const [, soort, id] = stand.uit?.split(':') ?? []
-  if (nu && adres(nu.bron) === stand.uit && stand.uit && zoekPlek(nu.kanten, n.uri)) return nu
-  if (nu && !adres(nu.bron) && soort !== 'album' && soort !== 'playlist' && zoekPlek(nu.kanten, n.uri)) return nu
+  // Een speaker zegt er vaak niet bij waar het nummer uit komt, en bij een los nummer noemt Spotify soms het album
+  if (nu && zoekNummer(nu.kanten, n) && (!stand.uit || !adres(nu.bron) || adres(nu.bron) === stand.uit)) return nu
   try {
     const plaat = soort === 'album' && id ? await albumPlaat(id) : soort === 'playlist' && id ? await lijstPlaat(id) : null
-    if (plaat && zoekPlek(plaat.kanten, n.uri)) return plaat
+    if (plaat && zoekNummer(plaat.kanten, n)) return plaat
   } catch (fout) {
     // Lijsten van Spotify zelf mag een app niet inzien; het nummer draait dan als single
     if (!(fout instanceof SpotifyFout)) throw fout
   }
   return nu?.bron.id === n.uri ? nu : losPlaat(n)
+}
+
+let gemeld = ''
+/** Schrijft alleen op wat er anders is dan de vorige keer. */
+function meldStand(stand: Stand) {
+  const regel = { nummer: stand.nummer?.titel ?? null, id: stand.nummer?.uri.split(':').at(-1), uit: stand.uit?.split(':').slice(-2).join(':') ?? null, speelt: stand.speelt, door: stand.door, speaker: stand.apparaat?.naam ?? null, vast: stand.apparaat?.vast }
+  const nu = JSON.stringify(regel)
+  if (nu !== gemeld) record('Spotify meldt', regel)
+  gemeld = nu
 }
 
 /** Vraagt Spotify wat er speelt en legt dat op de draaitafel. */
@@ -343,24 +439,44 @@ export async function kijk() {
     const r = await vraag('GET', '/me/player')
     const nu = Date.now()
     const stand = naarStand(r)
+    meldStand(stand)
+    if (mijn !== opdracht) return
     const voor = speler.get()
+    let bleef = false
+    if (verwacht) {
+      const achter = looptAchter(stand, voor, verwacht)
+      if (achter && nu < verwacht.tot) {
+        record('loopt achter', { opdracht: mijn, op: achter, ms: nu - verwacht.sinds })
+        if (verwacht.tot !== Infinity) kijkOver(1000)
+        return
+      }
+      record(achter ? 'niet overgenomen' : 'overgenomen', { opdracht: mijn, op: achter ?? undefined, ms: nu - verwacht.sinds })
+      bleef = achter === 'nummer'
+      verwacht = null
+    }
     if (!stand.nummer) {
       // Niets meer actief, of een podcast: laat de plaat liggen, maar stil
-      if (mijn === opdracht && voor.speelt) zet({ speelt: false, ms: plekNu(voor), op: nu })
+      if (voor.speelt) zet({ speelt: false, ms: plekNu(voor), op: nu })
       return
     }
+    const gespeeld = inRij.indexOf(stand.nummer.uri)
+    if (gespeeld >= 0) inRij = inRij.slice(gespeeld + 1)
     const plaat = await plaatBij(stand, voor.plaat)
     if (mijn !== opdracht) return
-    const plek = zoekPlek(plaat.kanten, stand.nummer.uri, plaat === voor.plaat ? { kant: voor.kant, nr: voor.nr } : undefined) ?? { kant: 0, nr: 0 }
+    const plek = zoekNummer(plaat.kanten, stand.nummer, plaat === voor.plaat ? { kant: voor.kant, nr: voor.nr } : undefined) ?? { kant: 0, nr: 0 }
     const anders = !!voor.plaat && plaat.bron.id !== voor.plaat.bron.id
+    if (anders) record('andere plaat', { van: voor.plaat!.bron.titel, naar: plaat.bron.titel, soort: plaat.bron.soort })
     // Het antwoord was even onderweg; reken met het midden van de reis
     const ms = stand.ms + (stand.speelt ? (nu - toen) / 2 : 0)
     zet({ plaat, ...plek, ms, op: nu, speelt: stand.speelt, door: stand.door, herhaal: stand.herhaal === 'track', apparaat: stand.apparaat ?? voor.apparaat })
-    if (anders && plaat.bron.soort !== 'los' && voor.plaat!.bron.soort !== 'los') {
+    if (bleef) {
+      toast(`Spotify bleef bij ${stand.nummer.titel}.`, { label: 'Probeer opnieuw', run: () => void leg(voor.plaat!, voor.kant, voor.nr, voor.door) }, 7000)
+    } else if (anders && plaat.bron.soort !== 'los' && voor.plaat!.bron.soort !== 'los') {
       toast(`${plaat.bron.titel} is opgezet`, { label: 'Zet terug', run: () => void leg(voor.plaat!, voor.kant, voor.nr).then((ok) => ok && naar(voor.kant, voor.nr, plekNu(voor, toen))) }, 7000)
     }
-  } catch {
+  } catch (fout) {
     // Geen verbinding: de plaat blijft liggen zoals hij lag
+    record('meekijken lukt niet', String(fout))
   }
 }
 
@@ -389,6 +505,8 @@ export function kijkMee() {
 
 export function stopSpeler() {
   opdracht++
+  verwacht = null
+  inRij = []
   lokaal.los()
   speler.set(LEEG)
 }

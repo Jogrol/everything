@@ -9,20 +9,25 @@ vi.mock('expo-constants', () => ({ default: { deviceName: 'Mijn telefoon' } }))
 vi.mock('expo-crypto', () => ({}))
 vi.mock('expo-web-browser', () => ({}))
 vi.mock('expo-haptics', () => ({}))
-vi.mock('react-native', () => ({ Linking: { openURL: async () => {} } }))
+vi.mock('react-native', () => ({ Linking: { openURL: async () => {} }, AppState: { addEventListener: () => ({ remove: () => {} }) } }))
+vi.hoisted(() => {
+  const la = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => la.get(k) ?? null, setItem: (k: string, w: string) => void la.set(k, w), removeItem: (k: string) => void la.delete(k) })
+})
 vi.mock('../apps/muziek/src/spotify/kluis', () => ({
   kluis: { lees: async (n: string) => opslag.get(n) ?? null, zet: async (n: string, w: string) => void opslag.set(n, w), wis: async (n: string) => void opslag.delete(n) },
 }))
 const lokaal = vi.hoisted(() => ({ geinstalleerd: vi.fn(() => true), verbind: vi.fn(async () => {}), speel: vi.fn(async () => {}), doe: vi.fn(async () => {}), los: vi.fn() }))
 vi.mock('../apps/muziek/src/spotify/lokaal', () => ({ lokaal }))
 
+import { logText } from '../packages/shared/lib/log'
 import { currentToast } from '../packages/shared/lib/toast'
 import { albumKanten, armHoek, banden, lijstKanten, plekOp, speelduur, straalVan, tafelVoor, zoekPlek } from '../apps/muziek/src/muziek/kanten'
 import { contrast, kiesKleur, tintVan } from '../apps/muziek/src/muziek/kleur'
 import { uitleg, vraag } from '../apps/muziek/src/spotify/api'
 import { voegSamen } from '../apps/muziek/src/spotify/bieb'
 import { beginInlog, inlog, rondAf } from '../apps/muziek/src/spotify/inlog'
-import { buur, dezeTelefoon, kijk, leg, losPlaat, plekNu, speelHier, speler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
+import { buur, dezeTelefoon, kijk, leg, losPlaat, nummerNu, plekNu, speelHier, speler, stopSpeler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
 import { beeld, naarLijst, naarNummer, type Nummer } from '../apps/muziek/src/spotify/vormen'
 
 const nummer = (id: string, meer: Partial<Nummer> = {}): Nummer => ({ uri: `spotify:track:${id}`, titel: id, artiest: 'a', artiestId: null, album: '', albumId: null, hoes: null, hoesKlein: null, duur: 200_000, schijf: 1, speelbaar: true, ...meer })
@@ -120,8 +125,9 @@ beforeEach(async () => {
     const { status = 200, json, kop } = antwoord(wat)
     return new Response(json === undefined ? null : JSON.stringify(json), { status, headers: kop })
   })
-  opslag.set('sleutels', JSON.stringify({ toegang: 'oud', verloopt: Date.now() + 1e6, vernieuw: 'R1' }))
+  opslag.set('sleutels', JSON.stringify({ toegang: 'sleutel-1', verloopt: Date.now() + 1e6, vernieuw: 'R1' }))
   await beginInlog()
+  stopSpeler()
   speler.set((nu) => ({ ...nu, plaat: null, kant: 0, nr: 0, ms: 0, speelt: false, door: false, apparaat: null }))
   lokaal.verbind.mockClear()
   lokaal.speel.mockClear()
@@ -230,6 +236,94 @@ describe('spelen', () => {
     antwoord = () => stand(99, null)
     await kijk()
     expect(speler.get().plaat!.bron.soort).toBe('los')
+  })
+  const draait = (id: string, meer: Record<string, unknown> = {}) => ({ json: { item: { uri: `spotify:track:${id}`, name: id, artists: [{ name: 'a' }], duration_ms: 200_000 }, context: null, progress_ms: 1000, is_playing: true, ...meer } })
+  it('springt niet terug als Spotify nog even het vorige nummer meldt', async () => {
+    await leg(losPlaat(nummer('oud')))
+    antwoord = () => draait('oud')
+    await kijk()
+    antwoord = (wat) => (wat.startsWith('GET') ? draait('oud') : { status: 204 })
+    await leg(losPlaat(nummer('nieuw')))
+    await kijk()
+    await kijk()
+    expect(nummerNu(speler.get())!.titel).toBe('nieuw')
+    antwoord = () => draait('nieuw', { context: { uri: 'spotify:album:y' } })
+    await kijk()
+    expect(speler.get().plaat!.bron.soort).toBe('los')
+    // Daarna telt weer gewoon wat Spotify zegt
+    antwoord = () => draait('oud')
+    await kijk()
+    expect(nummerNu(speler.get())!.titel).toBe('oud')
+  })
+  it('springt ook niet terug terwijl de opdracht nog onderweg is', async () => {
+    speler.set((nu) => ({ ...nu, plaat: losPlaat(nummer('oud')), speelt: true, apparaat: sonos }))
+    let klaar = () => {}
+    lokaal.speel.mockImplementationOnce(() => new Promise<void>((k) => (klaar = k)))
+    antwoord = () => draait('oud')
+    const bezig = leg(losPlaat(nummer('nieuw')))
+    await kijk()
+    expect(nummerNu(speler.get())!.titel).toBe('nieuw')
+    klaar()
+    await bezig
+  })
+  it('zegt het als Spotify het nieuwe nummer echt niet overneemt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await leg(losPlaat(nummer('oud')))
+    await leg(losPlaat(nummer('nieuw')))
+    antwoord = () => draait('oud')
+    vi.setSystemTime(Date.now() + 30_000)
+    await kijk()
+    expect(nummerNu(speler.get())!.titel).toBe('oud')
+    expect(currentToast.get()).toMatchObject({ text: 'Spotify bleef bij oud.', action: { label: 'Probeer opnieuw' } })
+  })
+  it('volgt meteen als je intussen in Spotify zelf iets anders koos', async () => {
+    await leg(losPlaat(nummer('oud')))
+    await leg(losPlaat(nummer('nieuw')))
+    antwoord = () => draait('heel anders')
+    await kijk()
+    expect(nummerNu(speler.get())!.titel).toBe('heel anders')
+  })
+  it('draait pauze niet terug door een oud antwoord', async () => {
+    await leg(losPlaat(nummer('a')))
+    antwoord = () => draait('a')
+    await kijk()
+    await wissel()
+    await kijk()
+    expect(speler.get().speelt).toBe(false)
+  })
+  it('stuurt bij snel tikken alleen het laatste nummer, en in volgorde', async () => {
+    speler.set((nu) => ({ ...nu, apparaat: sonos }))
+    let klaar = () => {}
+    lokaal.speel.mockImplementationOnce(() => new Promise<void>((k) => (klaar = k)))
+    const drie = [leg(losPlaat(nummer('a'))), leg(losPlaat(nummer('b'))), leg(losPlaat(nummer('c')))]
+    await vi.waitFor(() => expect(lokaal.speel).toHaveBeenCalledOnce())
+    klaar()
+    await Promise.all(drie)
+    expect(lokaal.speel.mock.calls.map(([u]: unknown[]) => u)).toEqual(['spotify:track:a', 'spotify:track:c'])
+  })
+  it('zet niets dubbel in de wachtrij van de Spotify-app', async () => {
+    speler.set((nu) => ({ ...nu, apparaat: sonos }))
+    const rij = (van: number): Plaat => ({ bron: { soort: 'favorieten', id: 'f', titel: 'F', onder: '' }, kanten: [reeks(6).slice(van)] })
+    await leg(rij(0))
+    await vi.waitFor(() => expect(lokaal.doe).toHaveBeenCalledTimes(5))
+    await leg(rij(1))
+    await new Promise((k) => setTimeout(k, 20))
+    const erbij = lokaal.doe.mock.calls.map((c: unknown[]) => c[2])
+    expect(erbij).toHaveLength(new Set(erbij).size)
+  })
+  it('laat de plaat liggen als een speaker niet zegt waar het nummer uit komt', async () => {
+    await leg(plaat())
+    antwoord = () => draait('n0')
+    await kijk()
+    await kijk()
+    expect(speler.get().plaat!.bron.soort).toBe('album')
+  })
+  it('houdt een logboek bij zonder sleutels', async () => {
+    await leg(losPlaat(nummer('lied')))
+    await kijk()
+    expect(logText()).toContain('lied')
+    expect(logText()).toContain('/me/player/play')
+    expect(logText()).not.toMatch(/Bearer|sleutel-1|R1/)
   })
   it('kijkt precies als een nummer afloopt', () => {
     const s = { ...speler.get(), plaat: losPlaat(nummer('a')), speelt: true, ms: 198_000, op: 1000 }

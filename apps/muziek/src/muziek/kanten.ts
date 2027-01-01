@@ -30,6 +30,16 @@ export function zoekPlek(kanten: Nummer[][], uri: string, vanaf?: { kant: number
   return plekken.find((p) => p.kant > vanaf.kant || (p.kant === vanaf.kant && p.nr >= vanaf.nr)) ?? plekken[0] ?? null
 }
 
+/** Hetzelfde nummer, ook als Spotify een andere uitgave ervan speelt. */
+export const zelfdeNummer = (a: Nummer, b: Nummer) =>
+  a.uri === b.uri || a.anders === b.uri || b.anders === a.uri || (a.titel === b.titel && a.artiest === b.artiest)
+
+export function zoekNummer(kanten: Nummer[][], n: Nummer, vanaf?: { kant: number; nr: number }) {
+  const precies = zoekPlek(kanten, n.uri, vanaf) ?? (n.anders ? zoekPlek(kanten, n.anders, vanaf) : null)
+  const lijkt = precies ? undefined : kanten.flat().find((x) => zelfdeNummer(x, n))
+  return precies ?? (lijkt ? zoekPlek(kanten, lijkt.uri, vanaf) : null)
+}
+
 export const kantLetter = (kant: number) => (kant < 26 ? String.fromCharCode(65 + kant) : String(kant + 1))
 
 export interface Band {
