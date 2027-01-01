@@ -5,6 +5,7 @@ vi.hoisted(() => {
   process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID = 'proefnummer'
 })
 vi.mock('expo-sqlite/localStorage/install', () => ({}))
+vi.mock('../packages/samen', () => ({ samen: null }))
 vi.mock('expo-constants', () => ({ default: { deviceName: 'Mijn telefoon' } }))
 vi.mock('expo-crypto', () => ({}))
 vi.mock('expo-web-browser', () => ({}))
