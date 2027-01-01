@@ -32,6 +32,10 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
   - De link kopiëren en in de app plakken werkt altijd, en een code ook als de mail er een bevat (`packages/shared/lib/loginLink.ts`).
 - Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
 
+## Beweging
+
+Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `<Opening>` eromheen. Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
+
 ## Werken
 
 ```sh

@@ -59,9 +59,9 @@ export function Luister({ onStop }: { onStop: () => void }) {
         ground={k.ground}
         bar={
           <>
-            {s.fase === 'aan' && horen !== 'uit' && <Pill pale fill="transparent" label={s.gedempt ? 'Hoor' : 'Demp'} icon={s.gedempt ? 'luid' : 'demp'} onPress={() => demp(!s.gedempt)} />}
-            {s.fase === 'aan' && camera !== 'uit' && <Pill pale fill={s.kijk ? undefined : 'transparent'} label={s.kijk ? 'Sluit' : 'Kijk'} icon="oog" onPress={() => kijk(!s.kijk)} />}
-            <Pill label="Stop" icon="stop" onPress={onStop} />
+            {s.fase === 'aan' && horen !== 'uit' && <Pill style={smal} pale fill="transparent" label={s.gedempt ? 'Hoor' : 'Demp'} icon={s.gedempt ? 'luid' : 'demp'} onPress={() => demp(!s.gedempt)} />}
+            {s.fase === 'aan' && camera !== 'uit' && <Pill style={smal} pale fill={s.kijk ? undefined : 'transparent'} label={s.kijk ? 'Sluit' : 'Kijk'} icon="oog" onPress={() => kijk(!s.kijk)} />}
+            <Pill style={smal} label="Stop" icon="stop" onPress={onStop} />
           </>
         }
         sheets={<Instellingen open={open} onClose={() => bladOpen.set(false)} />}
@@ -100,6 +100,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
           {s.fase === 'aan' && (
             <View style={{ gap: 12 }}>
               {!s.mic && <Let tekst="De microfoon bij de baby geeft niets door. Ga even kijken en zet de babyfoon daar uit en weer aan." k={k} />}
+              {!s.mic && !s.alarmStil && <Pill label="Zet het alarm stil" pale wide onPress={alarmStil} />}
               {accuLaag && <Let tekst={`De telefoon bij de baby heeft nog ${s.accu}%. Leg hem aan de lader.`} k={k} />}
               {stil && !kijkt && (
                 <Txt size={15} color={k.soft} style={{ textAlign: 'center' }}>
@@ -129,6 +130,9 @@ export function Luister({ onStop }: { onStop: () => void }) {
     </ToneContext>
   )
 }
+
+/** Drie knoppen met tekst passen anders niet op een telefoon van 360 breed. */
+const smal = { paddingHorizontal: 6, gap: 7 }
 
 const Let = ({ tekst, k }: { tekst: string; k: Kleuren }) => (
   <View accessibilityLiveRegion="polite" style={{ borderRadius: radius.group, paddingVertical: 14, paddingHorizontal: 20, backgroundColor: k.dangerPale }}>
