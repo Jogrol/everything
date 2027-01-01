@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { versionLine } from '../lib/updates'
 import { Pill, Quiet } from './Buttons'
 import { Sheet } from './Sheet'
 import { Txt } from './Text'
@@ -17,6 +18,9 @@ export function useClaudeNote(text: string, children?: ReactNode) {
           {text}
         </Txt>
         {children}
+        <Txt size={14} color={faint}>
+          {versionLine()}
+        </Txt>
       </Sheet>
     ),
   }

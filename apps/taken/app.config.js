@@ -1,0 +1,21 @@
+const app = require('@mini/shared/app')
+
+module.exports = app({
+  id: 'taken',
+  name: 'Taken',
+  version: '1.2.0',
+  versionCode: 3,
+  project: '',
+  fill: '#2F4A73',
+  ground: '#F5F7FA',
+  plugins: ['expo-image'],
+  shortcuts: [
+    { id: 'toevoegen', label: 'Nieuwe taak', url: 'taken:///?start=toevoegen', path: 'M12,5v14M5,12h14' },
+    {
+      id: 'verras',
+      label: 'Verras me',
+      url: 'taken:///?start=verras',
+      path: 'M8.5,4h7a4.5,4.5 0 0,1 4.5,4.5v7a4.5,4.5 0 0,1 -4.500,4.500h-7a4.500,4.500 0 0,1 -4.500,-4.500v-7a4.500,4.500 0 0,1 4.500,-4.500zM8.700,8.700h0.010M15.300,8.700h0.010M12,12h0.010M8.700,15.300h0.010M15.300,15.300h0.010',
+    },
+  ],
+})
