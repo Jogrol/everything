@@ -1,0 +1,146 @@
+import { useStore } from '@mini/shared/lib/store'
+import { Pill } from '@mini/shared/ui/Buttons'
+import { Screen } from '@mini/shared/ui/Screen'
+import { Title, Txt } from '@mini/shared/ui/Text'
+import { aboveBar, color } from '@mini/shared/ui/theme'
+import { night, ToneContext } from '@mini/shared/ui/tone'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { blad, open } from '../blad'
+import { Balk } from '../components/Balk'
+import { Kaart } from '../components/Kaart'
+import { Speler } from '../components/Speler'
+import type { Kaart as K, Tab } from '../kaarten'
+import { bezig, kiesTab, meer, plek, spring, stroom, ververs, ziet } from '../stand'
+
+const TABS: [Tab, string][] = [
+  ['voorjou', 'Voor jou'],
+  ['trailers', 'Trailers'],
+  ['cabaret', 'Cabaret'],
+]
+/** Zo lang ligt een kaart stil voor hij als gezien telt en de trailer begint. */
+const RUST = 350
+
+export default function Ontdek() {
+  // Vanuit het snelmenu op het beginscherm
+  const { start } = useLocalSearchParams<{ start?: string }>()
+  useEffect(() => {
+    if (start !== 'trailers') return
+    kiesTab('trailers')
+    router.setParams({ start: undefined })
+  }, [start])
+  return (
+    <ToneContext value={night}>
+      <Screen ground={night.ground} bar={<Balk op="stroom" />} toast={false}>
+        <Stroom />
+      </Screen>
+    </ToneContext>
+  )
+}
+
+function Stroom() {
+  const { top } = useSafeAreaInsets()
+  const { tab, rij } = useStore(stroom)
+  const index = useStore(plek)
+  const doel = useStore(spring)
+  const haalt = useStore(bezig)
+  const paneel = useStore(blad)
+  const voor = useIsFocused()
+  const [maat, setMaat] = useState({ hoog: 0, breed: 0 })
+  const [stil, setStil] = useState(true)
+  const lijst = useRef<FlatList<K>>(null)
+  const boven = top + 62 + Math.max(0, (maat.hoog - 700) * 0.1)
+  const { hoog, breed } = maat
+
+  // Claude, een tabblad of een regel uit een andere lijst wil ergens heen
+  useEffect(() => {
+    if (!doel || !hoog) return
+    lijst.current?.scrollToOffset({ offset: doel.index * hoog, animated: doel.zacht })
+    if (!doel.zacht) setStil(true)
+    spring.set(null)
+  }, [doel, hoog])
+
+  const hier = rij[index]
+  useEffect(() => {
+    if (!hier || !stil || !voor) return
+    const klok = setTimeout(() => ziet(index), RUST)
+    return () => clearTimeout(klok)
+  }, [hier?.id, index, stil, voor])
+  useEffect(() => {
+    if (rij.length && index > rij.length - 6) meer()
+  }, [index, rij])
+
+  const klaar = (y: number) => {
+    if (!hoog) return
+    plek.set(Math.max(0, Math.min(Math.round(y / hoog), rij.length)))
+    setStil(true)
+  }
+  const onMeer = useCallback((kaart: K) => open({ soort: 'meer', kaart }), [])
+  const onDag = useCallback((kaart: K) => open({ soort: 'dag', kaart }), [])
+
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => setMaat({ hoog: e.nativeEvent.layout.height, breed: e.nativeEvent.layout.width })}>
+      {hoog > 0 && rij.length > 0 && (
+        <FlatList
+          key={`${tab} ${hoog}`}
+          ref={lijst}
+          data={rij}
+          keyExtractor={(k, i) => `${i} ${k.id}`}
+          renderItem={({ item }) => <Kaart kaart={item} hoog={hoog} breed={breed} boven={boven} onMeer={onMeer} onDag={onDag} />}
+          getItemLayout={(_, i) => ({ length: hoog, offset: hoog * i, index: i })}
+          initialScrollIndex={Math.min(index, rij.length - 1)}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          overScrollMode="never"
+          windowSize={5}
+          initialNumToRender={2}
+          maxToRenderPerBatch={2}
+          onScrollBeginDrag={() => setStil(false)}
+          onMomentumScrollEnd={(e) => klaar(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={(e) => !e.nativeEvent.velocity?.y && e.nativeEvent.contentOffset.y % hoog < 1 && klaar(e.nativeEvent.contentOffset.y)}
+          ListFooterComponent={
+            tab === 'cabaret' ? (
+              <Midden hoog={hoog} titel="Dat was al het cabaret" tekst="Trailers zijn er altijd nog meer.">
+                <Pill label="Naar de trailers" wide onPress={() => kiesTab('trailers')} />
+              </Midden>
+            ) : undefined
+          }
+        />
+      )}
+      {hoog > 0 && !rij.length && (
+        <Midden hoog={hoog} titel={haalt ? 'Even ophalen' : 'Geen verbinding'} tekst={haalt ? 'De eerste keer duurt dat een paar tellen.' : 'Doek kon niets ophalen. Kijk of je internet hebt.'}>
+          {haalt ? <ActivityIndicator color={color.doek} size="large" /> : <Pill label="Probeer opnieuw" wide onPress={() => void ververs(true)} />}
+        </Midden>
+      )}
+      <Speler video={hier?.soort === 'trailer' && stil && voor && !paneel ? hier.video : null} boven={boven} breed={breed} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tabs, { top: top + 4 }]} contentContainerStyle={{ paddingHorizontal: 10 }}>
+        {TABS.map(([id, naam]) => (
+          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === tab }} onPress={() => kiesTab(id)} style={[styles.tab, id === tab && styles.gekozen]}>
+            <Txt weight={550} color={id === tab ? color.white : '#FFFFFFC4'}>
+              {naam}
+            </Txt>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  )
+}
+
+function Midden({ hoog, titel, tekst, children }: { hoog: number; titel: string; tekst: string; children: React.ReactNode }) {
+  const { bottom } = useSafeAreaInsets()
+  return (
+    <View style={{ height: hoog, justifyContent: 'center', paddingHorizontal: 30, paddingBottom: aboveBar(bottom), gap: 12 }}>
+      <Title size={38}>{titel}</Title>
+      <Txt color={night.soft}>{tekst}</Txt>
+      <View style={{ marginTop: 14 }}>{children}</View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  tabs: { position: 'absolute', left: 0, right: 0, height: 50 },
+  tab: { height: 48, paddingHorizontal: 12, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  gekozen: { borderBottomColor: color.doek },
+})

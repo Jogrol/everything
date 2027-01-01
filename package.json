@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "doek": "npm start -w doek",
     "babyfoon": "npm start -w babyfoon",
     "boodschappen": "npm start -w boodschappen",
     "financien": "npm start -w financien",

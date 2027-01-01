@@ -10,6 +10,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Taken | `apps/taken` | `nl.jogrol.taken` | blauw |
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
+| Doek | `apps/doek` | `nl.jogrol.doek` | bijna zwart met gordijnroze |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
 
 ## Zo zit het in elkaar
@@ -38,7 +39,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, doek; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -136,9 +137,19 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 - **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
 - **Claude** leest alleen mee als je dat in de app aanzet (Verloop, "Claude in deze app"), en alleen terwijl de app open is. Ontkoppelen en de sleutel blijven bij jou.
 
+## Doek
+
+Ontdekken wat er te doen is: veeg door trailers en cabaret. Zonder inlog te gebruiken; de login van Thuis wordt overgenomen zodat Claude hem kan bedienen.
+
+- De telefoon haalt alles zelf op (`src/stand.ts`): trailers hooguit elke drie uur, elk theater één keer per dag. Alles staat alleen op de telefoon, er is geen server.
+- Er is één YouTube-speler boven de kaarten (`components/Speler.tsx`). De regels van YouTube: nooit iets op de speler, nooit twee tegelijk, en de app stuurt zijn pakketnaam mee als Referer. Geluid staat uit tot je het aanzet.
+- Zet in agenda schrijft in de agenda van de telefoon, bij voorkeur die van Google (`src/agenda.ts`). De theaters geven geen eindtijd, daarom rekent hij twee uur.
+- In de browser uitproberen: `npm run doek` en daarnaast `node scripts/doorgeef.mjs`. Theaters en YouTube staan rechtstreeks ophalen vanuit een webpagina niet toe; op de telefoon speelt dat niet.
+- Nog niet erin: bioscooptijden, premièredata, concerten en Spotify.
+
 ## Uitagenda
 
-`packages/shared/uit/` leest de cabaretagenda van de Verkadefabriek, Theater aan de Parade en Carré, zonder AI en hooguit één keer per dag per theater. Het is de basis voor de ontdekkingsapp; die app is er nog niet.
+`packages/shared/uit/` leest de cabaretagenda van de Verkadefabriek, Theater aan de Parade en Carré, zonder AI en hooguit één keer per dag per theater. De app Doek gebruikt dit.
 
 - `npm run cabaret` haalt alles op en schrijft `.uit/cabaret.json`. Dat bestand hoort niet in git: het is informatie van de theaters, voor eigen gebruik.
 - Een theater erbij is een blokje in `bronnen.ts`. Lukt het lezen van een theater niet, dan blijft zijn vorige lijst staan (`agenda.ts`).

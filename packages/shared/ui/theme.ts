@@ -50,6 +50,10 @@ export const color = {
   polsslagZacht: '#8DB9BE',
   polsslagLicht: '#BDD6D9',
   polsslagWakker: '#DFA66B',
+  doek: '#EEA3B4',
+  doekGrond: '#FBF6F7',
+  /** Leesbaar roze: tekst op een lichte grond. */
+  doekInkt: '#9A3352',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {
