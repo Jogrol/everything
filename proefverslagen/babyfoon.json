@@ -1,9 +1,9 @@
 {
- "datum": "2027-01-01T23:15",
- "code": "6953663e92194dedd8349c3fba7c054c78d10bd4",
- "schermen": "Luisteren op de emulator (ouder en baby) en in de browser op 360 breed: rustig, geluid, microfoon stuk met en zonder knop, geen contact, scherm uit",
+ "datum": "2027-01-01T23:55",
+ "code": "900b2858c36319e86e910a87330571ec39b95e34",
+ "schermen": "Luisteren bij een kapotte microfoon: browser op 360 breed (cirkel en camerabeeld) en emulator als ouder (scherm, melding, alarm, ook met het scherm uit, en herstel)",
  "koppeling": "Lokale kopie van de tussenserver; de echte server bij Cloudflare is op 1 januari los gecontroleerd, niet met deze versie",
- "nagekeken": "klein; de fout kwam uit de controle van een andere Claude, de bouwer liep die reparatie na en schreef tests die beide fouten vangen",
+ "nagekeken": "klein: alleen tekst en kleur op het luisterscherm en in de melding, door de bouwer zelf nagelopen",
  "niet": "echte telefoons, een hele nacht, 4G of 5G, camerabeeld van een echte telefoon, gevoeligheid van een echte microfoon",
- "bestand": "x86-versie van dezelfde code over 1.1.0 heen geinstalleerd op de emulator: opent, koppeling bewaard, luisteren start. Het arm64-bestand zelf: zelfde sleutel, versie 3, juiste serveradres"
+ "bestand": "zelfde sleutel als 1.1.1, versie 4, juiste serveradres, geen proefadres. De code is op de emulator geprobeerd in een proefbouw; het bestand zelf is niet geinstalleerd (arm64). Over de vorige heen installeren is bij 1.1.1 geprobeerd"
 }
