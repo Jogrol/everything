@@ -10,6 +10,7 @@ export const apps = {
   polsslag: { name: 'Polsslag', package: 'nl.jogrol.polsslag' },
   taken: { name: 'Taken', package: 'nl.jogrol.taken' },
   recepten: { name: 'Recepten', package: 'nl.jogrol.recepten' },
+  agenda: { name: 'Agenda', package: 'nl.jogrol.agenda' },
 }
 
 /** Apps met gegevens uit Thuis: die delen één login. */

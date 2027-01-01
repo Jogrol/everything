@@ -83,8 +83,8 @@ export function Suggestion({ label, fill, ...rest }: Base & { label: string; fil
   )
 }
 
-/** Keuze uit een rijtje losse knoppen. `fill` is de kleur van de app; `rest` is de vulling op een witte grond. */
-export function Chip({ label, on, fill, rest: calm, ...rest }: Base & { label: string; on: boolean; fill: string; rest?: string }) {
+/** Keuze uit een rijtje losse knoppen. `fill` is de kleur van de app, met `ink` erop; `rest` is de vulling op een witte grond. */
+export function Chip({ label, on, fill, ink = color.white, rest: calm, ...rest }: Base & { label: string; on: boolean; fill: string; ink?: string; rest?: string }) {
   const tone = useTone()
   return (
     <Pressable
@@ -93,7 +93,7 @@ export function Chip({ label, on, fill, rest: calm, ...rest }: Base & { label: s
       {...rest}
       style={[styles.chip, { backgroundColor: on ? fill : (calm ?? tone.card) }, !on && !calm && { boxShadow: `0 0 0 0.5px ${tone.edge}` }]}
     >
-      <Txt size={15} weight={550} color={on ? color.white : tone.ink}>
+      <Txt size={15} weight={550} color={on ? ink : tone.ink}>
         {label}
       </Txt>
     </Pressable>
