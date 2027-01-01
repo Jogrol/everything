@@ -1,11 +1,11 @@
 {
- "version": "1.1.0",
- "versionCode": 3,
+ "version": "1.1.1",
+ "versionCode": 4,
  "afdruk": {
   "assets/icon.png": "050f3317c116ae0e26ee333df7fc4c9a3bdda52e",
   "assets/icon-foreground.png": "4bb52396ea0577d3740347b270489de60ac5204f",
   "assets/splash.png": "0a760d9f6a54507ecddf3b41c0d51e376256bd9d",
-  "modules/spotifylokaal/android": "34199536f2865d2b1b956b13438d1c1672b901c4",
+  "modules/spotifylokaal/android": "fe4f8bc19b4b264a6d23e95fa23d86837e625fc6",
   "expoAutolinkingConfig:android": "9c6f5882f8979b172bcd41636a4d4271b935dcce",
   "expoConfig": "6b93251f0986d98cbd02ea9bf87789620f0189cd",
   "rncoreAutolinkingConfig:android": "248ac2668b306eea391a03932c8ddcd700470bf8",

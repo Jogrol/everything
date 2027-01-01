@@ -32,8 +32,8 @@ interface Props {
   t: Tafel
   tint: Tint
   k: Tone
-  /** Waar de hoes ligt als de plaat eruit schuift; zonder deze schuift hij niet. */
-  hoesPlek?: { x: number; y: number; maat: number }
+  /** De hoes blijft liggen; een nieuwe plaat komt erachter vandaan. Een los nummer ligt er meteen. */
+  hoes: { x: number; y: number; url: string | null }
   opSleep: (waar: Sleep | null) => void
   /** Of de rest van het scherm al zichtbaar mag zijn. */
   opGereed: (gereed: boolean) => void
@@ -45,13 +45,13 @@ const maten = (t: Tafel, los: boolean) => {
 }
 const sleutelVan = (s: Speler) => `${s.plaat?.bron.id}`
 
-export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props) {
+export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
   const stil = useReducedMotion()
   const voor = useIsFocused()
   // Wat er op het plateau ligt. Loopt even achter op de speler terwijl de plaat omdraait.
   const [ligt, zetLigt] = useState(() => ({ sleutel: sleutelVan(s), plaat: s.plaat!, kant: s.kant }))
   const ligtNu = useRef(ligt)
-  const nieuw = useRef(s.opgezet !== gelegd && !stil && !!hoesPlek)
+  const nieuw = useRef(s.opgezet !== gelegd && !stil && s.plaat!.bron.soort !== 'los')
   const klaar = ligt.sleutel === sleutelVan(s) && ligt.kant === s.kant
   const plaat = ligt.sleutel === sleutelVan(s) ? s.plaat! : ligt.plaat
   const nummers = plaat.kanten[ligt.kant] ?? plaat.kanten[0]!
@@ -110,7 +110,7 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
     const tikken: ReturnType<typeof setTimeout>[] = []
     const na = (ms: number, doe: () => void) => void tikken.push(setTimeout(doe, ms))
     const ligt = ligtNu.current
-    const vers = nieuw.current || (ligt.sleutel !== sleutel && !stil && !!hoesPlek)
+    const vers = nieuw.current || (ligt.sleutel !== sleutel && !stil && s.plaat!.bron.soort !== 'los')
     const leg = () => zetLigt((ligtNu.current = { sleutel, plaat: s.plaat!, kant: s.kant }))
     const armErop = () => zetArmNeer(speler.get().speelt)
     gelegd = s.opgezet
@@ -193,7 +193,7 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
       sleep.set(-1)
     })
 
-  const van = hoesPlek ? { x: hoesPlek.x + hoesPlek.maat * 0.893 - t.mx, y: hoesPlek.y + hoesPlek.maat / 2 - t.my, s: (hoesPlek.maat * 0.459) / t.r } : { x: 0, y: 0, s: 1 }
+  const van = { x: hoes.x + t.hoes / 2 - t.mx, y: hoes.y + t.hoes / 2 - t.my, s: (t.hoes * 0.47) / t.r }
   const vliegt = useAnimatedStyle(() => {
     const over = 1 - vlucht.get()
     return { transform: [{ translateX: van.x * over }, { translateY: van.y * over }, { scale: 1 + (van.s - 1) * over }] }
@@ -201,7 +201,6 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
   const kantelt = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${kantel.get()}deg` }, { scale: 1 + Math.abs(kantel.get()) / 2250 }] }))
   const draait = useAnimatedStyle(() => ({ transform: [{ rotate: `${draai.get()}deg` }] }))
   const zichtbaar = useAnimatedStyle(() => ({ opacity: rest.get() }))
-  const hoesStijl = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, rest.get() * 2) }))
   const begin = lijst[Math.min(nr, lijst.length - 1)]?.buiten ?? m.buiten
   const gespeeld = useAnimatedProps(() => {
     const dik = Math.max(0.1, begin - ring.get())
@@ -244,11 +243,9 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
           </Animated.View>
         </GestureDetector>
       </Animated.View>
-      {hoesPlek && (
-        <Animated.View pointerEvents="none" style={[styles.vast, { left: hoesPlek.x, top: hoesPlek.y }, hoesStijl]}>
-          <Hoes url={nummer?.hoes ?? null} maat={hoesPlek.maat} schaduw />
-        </Animated.View>
-      )}
+      <View pointerEvents="none" style={[styles.vast, { left: hoes.x, top: hoes.y }]}>
+        <Hoes url={hoes.url} maat={t.hoes} schaduw />
+      </View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, zichtbaar]}>
         <Arm t={t} hoek={hoek} neer={neer} />
       </Animated.View>
