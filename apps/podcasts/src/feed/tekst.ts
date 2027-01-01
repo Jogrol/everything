@@ -85,6 +85,28 @@ export function zinnen(stukken: Stuk[]): Regel[] {
   return uit
 }
 
+export interface Token {
+  t: string
+  s: number
+  e: number
+  w?: string
+}
+/** Van losse lettergrepen naar zinnen. */
+export function uitTokens(tokens: Token[]): Regel[] {
+  const stukken: Stuk[] = []
+  for (const k of tokens) {
+    const wie = k.w ? `Stem ${k.w}` : ''
+    const nu = stukken.at(-1)
+    // Een spatie vooraan is een nieuw woord; anders hoort het bij het vorige
+    if (!nu || /^\s/.test(k.t) || nu.wie !== wie) stukken.push({ van: k.s / 1000, tot: k.e / 1000, wie, z: k.t.trim() })
+    else {
+      nu.z += k.t.trim()
+      nu.tot = k.e / 1000
+    }
+  }
+  return zinnen(stukken.filter((s) => s.z))
+}
+
 export function leesTekst(ruw: string): Regel[] {
   const t = ruw.replace(/^\uFEFF/, '').trim()
   const lijst = zinnen(t.startsWith('{') ? uitJson(t) : ondertitels(t))

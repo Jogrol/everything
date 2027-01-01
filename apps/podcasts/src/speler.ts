@@ -397,6 +397,8 @@ export function useNu() {
 /** Springt, met een weg terug als het een grote sprong was. */
 export function gaMetTerug(naar: number, zin: string) {
   const was = stand.get().plek
+  const id = nu.get()!
   void ga(naar)
-  if (Math.abs(was - naar) > 60) toastUndo(zin, () => void ga(was))
+  // Intussen kan de volgende al op staan
+  if (Math.abs(was - naar) > 60) toastUndo(zin, () => void speel(id, was))
 }

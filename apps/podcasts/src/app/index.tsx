@@ -14,7 +14,7 @@ import { Balk, Hoes, Kaart, MAT, Rond } from '../components/Basis'
 import { toon } from '../components/bladStand'
 import { zinOp } from '../feed/tekst'
 import { bezigMet, mislukt, podcastVan, restVan, useNieuw, ververs, type vind } from '../kast'
-import { klok, minuten, over } from '../model'
+import { dag, klok, minuten, over } from '../model'
 import { opgehaald, volg } from '../opslag'
 import { snelheidNu, useNu, useStand, wissel } from '../speler'
 import { useHoofdstukken, useTekst, verschilVan } from '../tekst/teksten'
@@ -138,7 +138,8 @@ function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
   const tekst = useTekst(a)
   const hfd = useHoofdstukken(a)
   const regels = tekst.stand === 'klaar' ? tekst.regels : null
-  const zin = (regels && regels[zinOp(regels, s.plek - verschilVan(a, s.duur, tekst.stand === 'klaar' && tekst.gemaakt) + 0.4)]?.z) || a.titel
+  const gehoord = regels?.[zinOp(regels, s.plek - verschilVan(a, s.duur, tekst.stand === 'klaar' && tekst.gemaakt) + 0.4)]?.z
+  const zin = gehoord || a.titel
   const maat = zin.length < 70 ? 33 : zin.length < 110 ? 28 : 24
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Open ${a.titel}`} onPress={() => router.navigate('/speler')} style={({ pressed }) => [{ backgroundColor: diep, borderRadius: radius.card, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 20 }, pressed && { opacity: 0.92 }]}>
@@ -149,10 +150,10 @@ function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
         <Hoes url={a.hoes ?? p.hoes} naam={p.naam} maat={56} rond={12} />
         <View style={{ flex: 1 }}>
           <Txt weight={550} color={color.white} numberOfLines={1}>
-            {a.titel}
+            {gehoord ? a.titel : p.naam}
           </Txt>
           <Txt size={15} color={MAT} numberOfLines={1}>
-            {p.naam}
+            {gehoord ? p.naam : dag(a.om)}
           </Txt>
         </View>
       </View>

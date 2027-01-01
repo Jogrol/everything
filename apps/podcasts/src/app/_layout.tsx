@@ -58,7 +58,7 @@ export default function Layout() {
           <Stack.Screen name="podcast/[id]" dangerouslySingular />
           <Stack.Screen name="login" options={{ animation: 'none' }} />
         </Stack>
-        <ToastHost atTop={pad === '/speler' || pad === '/leesmee'} />
+        <ToastHost atTop={pad === '/speler' || pad === '/leesmee'} lift={pad === '/speler' || pad === '/leesmee' ? 58 : 0} />
         <Bladen />
       </View>
     </AppShell>

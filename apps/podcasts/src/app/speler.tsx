@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   pil: { flex: 1, height: 48, paddingHorizontal: 12, borderRadius: 24, backgroundColor: GLAS, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   rond48: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   rond50: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
-  tijd: { width: 92, fontVariant: ['tabular-nums'] },
+  tijd: { minWidth: 62, fontVariant: ['tabular-nums'] },
   hoofdstuk: { flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   knoppen: { height: 104, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sprong: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },

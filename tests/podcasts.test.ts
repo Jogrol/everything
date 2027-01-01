@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { leesFeed, leesHoofdstukken, plat, seconden } from '../apps/podcasts/src/feed/lees'
-import { gokVerschil, leesTekst, zinOp } from '../apps/podcasts/src/feed/tekst'
+import { gokVerschil, leesTekst, uitTokens, zinOp } from '../apps/podcasts/src/feed/tekst'
+import { alsTijd, brief, kaartje, leesGroepen, naamVan, vanTijd, veilig, veld } from '../apps/podcasts/src/sonos/taal'
+import { zelfde } from '../apps/podcasts/src/spotify/zelfde'
 import { dag, isNieuw, klok, minuten } from '../apps/podcasts/src/model'
 
 const item = (n: number, meer = '') => `<item><title><![CDATA[Nummer ${n} & meer]]></title><guid isPermaLink="false">g${n}</guid><pubDate>Mon, ${String(n).padStart(2, '0')} Dec 2026 16:31:51 +0000</pubDate>
@@ -68,5 +70,43 @@ describe('tijd', () => {
   it('kiest wat nieuw is', () => {
     const a = (d: number) => ({ om: nu - d * 86400e3 }) as never
     expect([isNieuw(a(90), 0, nu, false, nu), isNieuw(a(5), 1, nu, false, nu), isNieuw(a(9), 2, nu, false, nu), isNieuw(a(90), 9, nu, true, nu)]).toEqual([true, true, false, true])
+  })
+})
+
+describe('zelf uitgeschreven', () => {
+  it('plakt lettergrepen tot zinnen per stem', () => {
+    const t = (t: string, s: number, w: string) => ({ t, s, e: s + 200, w })
+    expect(uitTokens([t('Wel', 0, '1'), t('kom', 200, '1'), t(' terug', 400, '1'), t(' hier', 600, '1'), t('.', 800, '1'), t(' Dank', 1000, '2'), t(' je', 1200, '2'), t('.', 1300, '2')])).toEqual([
+      { s: 0, wie: 'Stem 1', z: 'Welkom terug hier.' },
+      { s: 1, wie: 'Stem 2', z: 'Dank je.' },
+    ])
+  })
+})
+
+describe('Sonos', () => {
+  const lid = (id: string, naam: string, ip: string, meer = '') => `<ZoneGroupMember UUID="${id}" Location="http://${ip}:1400/xml/device_description.xml" ZoneName="${naam}"${meer}/>`
+  const staat = `<ZoneGroupState><ZoneGroups><ZoneGroup Coordinator="R1" ID="R1:1">${lid('R2', 'Keuken &amp; hal', '192.168.1.6')}${lid('R1', 'Woonkamer', '192.168.1.5')}${lid('R9', 'Woonkamer', '192.168.1.9', ' Invisible="1"')}</ZoneGroup><ZoneGroup Coordinator="R3" ID="R3:1">${lid('R3', 'Bad', '192.168.1.7')}</ZoneGroup></ZoneGroups></ZoneGroupState>`
+  it('leest welke speakers samen spelen', () => {
+    const g = leesGroepen(`<u:Antwoord><ZoneGroupState>${veilig(staat)}</ZoneGroupState></u:Antwoord>`)
+    expect(g.map(naamVan)).toEqual(['Bad', 'Woonkamer en Keuken & hal'])
+    expect(g[1]!.baas).toEqual({ id: 'R1', naam: 'Woonkamer', adres: '192.168.1.5:1400' })
+  })
+  it('zet titels en adressen veilig in een bericht', () => {
+    const b = brief('AVTransport', 'SetAVTransportURI', { CurrentURI: 'https://x.nl/a?b=1&c=2', CurrentURIMetaData: kaartje({ url: 'https://x.nl/a?b=1&c=2', titel: 'Jan & "Piet"', podcast: '<P>', hoes: '' }) })
+    expect(veld(b, 'CurrentURI')).toBe('https://x.nl/a?b=1&c=2')
+    expect(veld(veld(b, 'CurrentURIMetaData'), 'dc:title')).toBe('Jan & "Piet"')
+  })
+  it('rekent met tijden van Sonos', () => {
+    expect([alsTijd(3725), alsTijd(-2), vanTijd('1:02:05'), vanTijd('NOT_IMPLEMENTED')]).toEqual(['1:02:05', '0:00:00', 3725, 0])
+  })
+})
+
+describe('overnemen uit Spotify', () => {
+  const g = (id: string, naam: string, maker: string) => ({ id, naam, maker, hoes: '' })
+  it('kiest de goede podcast, en bij twijfel geen', () => {
+    const lijst = [g('1', 'Vandaag', 'NRC'), g('2', 'Vandaag', 'KRO'), g('3', 'Van Bekhovens Britten | BNR', 'BNR Nieuwsradio')]
+    expect(zelfde({ naam: 'Vandaag', maker: 'KRO-NCRV' }, lijst)?.id).toBe('2')
+    expect(zelfde({ naam: 'Van Bekhovens Britten', maker: 'BNR' }, lijst)?.id).toBe('3')
+    expect(zelfde({ naam: 'Iets anders', maker: 'NRC' }, lijst)).toBeUndefined()
   })
 })

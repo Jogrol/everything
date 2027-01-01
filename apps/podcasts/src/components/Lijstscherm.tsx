@@ -10,7 +10,12 @@ import { Terug } from './Basis'
 export function Lijstscherm({ titel, rechts, voet, sheets, children }: { titel?: string; rechts?: ReactNode; voet?: ReactNode; sheets?: ReactNode; children: ReactNode }) {
   const insets = useSafeAreaInsets()
   return (
-    <Screen ground={color.podcastsGrond} fade={color.podcastsGrond} toast={false} sheets={sheets}>
+    <Screen ground={color.podcastsGrond} fade={color.podcastsGrond} toast={false} sheets={
+        <>
+          {voet && <View style={{ position: 'absolute', left: EDGE, right: EDGE, bottom: insets.bottom + 14 }}>{voet}</View>}
+          {sheets}
+        </>
+      }>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: EDGE, paddingBottom: insets.bottom + (voet ? 110 : 40), gap: 20 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Terug />
@@ -23,7 +28,6 @@ export function Lijstscherm({ titel, rechts, voet, sheets, children }: { titel?:
         )}
         {children}
       </ScrollView>
-      {voet && <View style={{ position: 'absolute', left: EDGE, right: EDGE, bottom: insets.bottom + 14 }}>{voet}</View>}
     </Screen>
   )
 }

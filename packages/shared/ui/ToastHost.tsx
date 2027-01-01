@@ -9,7 +9,7 @@ import { useTone } from './tone'
 
 export const TOAST_HEIGHT = 70
 
-/** `atTop` voor een scherm met de bediening onderaan. */
+/** `atTop` voor een scherm met de bediening onderaan; `lift` schuift hem dan omlaag, onder de kop. */
 export function ToastHost({ lift = 0, atTop: high }: { lift?: number; atTop?: boolean }) {
   const tone = useTone()
   const toast = useStore(currentToast)
@@ -24,7 +24,7 @@ export function ToastHost({ lift = 0, atTop: high }: { lift?: number; atTop?: bo
       entering={(atTop ? FadeInUp : FadeInDown).duration(250)}
       exiting={(atTop ? FadeOutUp : FadeOutDown).duration(180)}
       accessibilityLiveRegion="polite"
-      style={[styles.toast, atTop ? { top: top + 8 } : { bottom: aboveBar(bottom) + lift }, { backgroundColor: list ? color.boodschappen : tone.dark ? tone.bar : color.white, boxShadow: tone.toastShadow }]}
+      style={[styles.toast, atTop ? { top: top + 8 + (high ? lift : 0) } : { bottom: aboveBar(bottom) + lift }, { backgroundColor: list ? color.boodschappen : tone.dark ? tone.bar : color.white, boxShadow: tone.toastShadow }]}
     >
       <Txt size={16} weight={550} color={ink} style={{ flex: 1, lineHeight: 20 }}>
         {toast.text}

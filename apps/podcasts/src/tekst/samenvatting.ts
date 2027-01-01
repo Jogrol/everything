@@ -6,7 +6,7 @@ import { toast } from '@mini/shared/lib/toast'
 import { vind } from '../kast'
 import type { Kort, Regel } from '../model'
 import { korten, maakt } from '../opslag'
-import { zinnen } from '../feed/tekst'
+import { uitTokens, type Token } from '../feed/tekst'
 import { haalTekst, zetGemaakt } from './teksten'
 
 /** Tekst en samenvatting laten maken. De sleutels staan op de server van Thuis; de app vraagt het alleen. */
@@ -41,28 +41,6 @@ export async function kijkWatKan() {
 
 /** Zoveel kost het ongeveer, in centen. Uitschrijven is tien dollarcent per uur, samenvatten hangt af van de lengte. */
 export const prijs = (sec: number, metTekst: boolean) => Math.max(1, Math.round((sec / 3600) * (metTekst ? 9 : 0) + Math.max(1, (sec / 3600) * 9)))
-
-interface Token {
-  t: string
-  s: number
-  e: number
-  w?: string
-}
-/** Van losse lettergrepen naar zinnen. */
-export function uitTokens(tokens: Token[]): Regel[] {
-  const stukken: { van: number; tot: number; wie: string; z: string }[] = []
-  for (const k of tokens) {
-    const wie = k.w ? `Stem ${k.w}` : ''
-    const nu = stukken.at(-1)
-    // Een spatie vooraan is een nieuw woord; anders hoort het bij het vorige
-    if (!nu || /^\s/.test(k.t) || nu.wie !== wie) stukken.push({ van: k.s / 1000, tot: k.e / 1000, wie, z: k.t.trim() })
-    else {
-      nu.z += k.t.trim()
-      nu.tot = k.e / 1000
-    }
-  }
-  return zinnen(stukken.filter((s) => s.z))
-}
 
 /** Begint met uitschrijven. Daarna kijkt `kijkOfKlaar` tot het er is. */
 export async function maakTekst(id: string) {

@@ -36,6 +36,7 @@ export default function LeesMee() {
   const tonen = useMemo(() => (regels ?? []).flatMap((r, i) => (!woord || plain(r.z).includes(woord) ? [i] : [])), [regels, woord])
   useEffect(() => () => zoekwoord.set(''), [])
 
+  useEffect(() => void (woord && lijst.current?.scrollToOffset({ offset: 0, animated: false })), [woord])
   // Loopt mee, behalve als je zelf net aan het lezen bent
   useEffect(() => {
     if (woord || gelijk || !regels || Date.now() - raakt.current < 6000) return

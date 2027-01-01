@@ -1,12 +1,12 @@
 import { record } from '@mini/shared/lib/log'
 import { createStore } from '@mini/shared/lib/store'
-import { plain } from '@mini/shared/agent/find'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as WebBrowser from 'expo-web-browser'
 import { Platform } from 'react-native'
 import { topGids, zoekFeeds, zoekGids, type Gids } from '../feed/apple'
 import { haal } from '../net'
+import { zelfde } from './zelfde'
 
 /**
  * Eén keer overnemen welke podcasts je in Spotify volgt. We vragen alleen die lijst en bewaren geen sleutel:
@@ -75,15 +75,6 @@ async function haalShows(sleutel: string) {
     url = d.next
   }
   return uit
-}
-
-const kaal = (naam: string) => plain(naam.replace(/\s*[|(–—].*$/, '')) || plain(naam)
-/** Dezelfde podcast heet soms net anders. Bij twijfel liever niets dan de verkeerde. */
-export function zelfde(show: Pick<Show, 'naam' | 'maker'>, lijst: Gids[]) {
-  const precies = lijst.filter((g) => plain(g.naam) === plain(show.naam))
-  const bijna = lijst.filter((g) => kaal(g.naam) === kaal(show.naam))
-  const maker = (g: Gids) => !!show.maker && !!g.maker && (plain(g.maker).includes(plain(show.maker)) || plain(show.maker).includes(plain(g.maker)))
-  return precies.find(maker) ?? precies[0] ?? bijna.find(maker) ?? (bijna.length === 1 ? bijna[0] : undefined)
 }
 
 /** Zoekt bij elke show het open adres. Apple laat maar ongeveer twintig vragen per minuut toe, dus rustig aan. */
