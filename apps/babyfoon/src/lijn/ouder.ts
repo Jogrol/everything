@@ -217,7 +217,8 @@ function maakOuder(geheim: string) {
       camera: h.camera,
       beeldLoopt: h.beeld,
       lampAan: h.lamp,
-      alarmStil: false,
+      // Blijft staan zolang de microfoon stuk is, anders komt de knop om het stil te zetten meteen terug
+      alarmStil: !h.mic && !terug && vorige.alarmStil,
       uitgezet: false,
     })
     if (om || terug) regelVolume()
@@ -237,7 +238,7 @@ function maakOuder(geheim: string) {
   }
 
   function kwijt(uitgezet: boolean) {
-    zet({ fase: 'weg', sinds: uitgezet ? Date.now() : hartOp, geluid: false, niveau: 0, uitgezet, beeld: null })
+    zet({ fase: 'weg', sinds: uitgezet ? Date.now() : hartOp, geluid: false, niveau: 0, uitgezet, beeld: null, alarmStil: false })
     toestel.melding(null, '')
     toestel.alarm(true, uitgezet ? 'De babyfoon is uitgezet' : 'Geen contact', uitgezet ? 'Op de telefoon bij de baby' : 'Je hoort de baby nu niet')
   }
