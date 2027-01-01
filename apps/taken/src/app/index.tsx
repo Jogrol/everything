@@ -1,8 +1,9 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { dismissToast } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useMembers } from '@mini/shared/todos/members'
-import { byPosition, listTitle, lists, type ListId, type Todo } from '@mini/shared/todos/model'
+import { byPosition, lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import { useTodoNotices, useTodos } from '@mini/shared/todos/store'
 import { Check, Pill, Quiet } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
@@ -124,6 +125,10 @@ export default function TasksScreen() {
   const due = open.filter((t) => t.due_date === today).length
   const summary = [late && `${words[late] ?? late} te laat`, due && `${words[due] ?? due} voor vandaag`].filter(Boolean).join(', ').replace(/^één/, 'eén')
 
+  const tick = useStable(toggle)
+  const openTask = useStable((t: Todo) => void (drag.tapped() && show({ todo: t })))
+  const expand = useStable((t: Todo) => void (drag.tapped() && setExpanded((now) => (now.includes(t.id) ? now.filter((id) => id !== t.id) : [...now, t.id]))))
+  const move = useStable(nudge)
   const row = (t: Todo, live: boolean) => (
     <TaskRow
       todo={t}
@@ -131,21 +136,10 @@ export default function TasksScreen() {
       today={today}
       who={shared && t.assignee ? nameOf(t.assignee) : undefined}
       expanded={live && expanded.includes(t.id)}
-      onToggle={toggle}
-      onOpen={() => drag.tapped() && show({ todo: t })}
-      onExpand={live ? () => drag.tapped() && setExpanded((now) => (now.includes(t.id) ? now.filter((id) => id !== t.id) : [...now, t.id])) : undefined}
-      actions={
-        live
-          ? {
-              accessibilityActions: [
-                { name: 'up', label: 'Omhoog' },
-                { name: 'down', label: 'Omlaag' },
-                { name: 'other', label: `Naar ${listTitle(t.list === 'soon' ? 'later' : 'soon')}` },
-              ],
-              onAccessibilityAction: (e) => nudge(t, e.nativeEvent.actionName),
-            }
-          : undefined
-      }
+      onToggle={tick}
+      onOpen={openTask}
+      onExpand={live ? expand : undefined}
+      onNudge={live ? move : undefined}
     />
   )
 
@@ -215,7 +209,7 @@ export default function TasksScreen() {
               <View style={styles.shade} onLayout={drag.onInner(id)}>
                 <View style={styles.group}>
                   {shown[id].map((t, i) => (
-                    <GestureDetector key={t.id} gesture={drag.gesture(t).enabled(!t.done)}>
+                    <GestureDetector key={t.id} gesture={drag.gesture(t)}>
                       <Animated.View
                         collapsable={false}
                         layout={LinearTransition.duration(220).easing(ease)}

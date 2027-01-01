@@ -1,3 +1,4 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipeNotices, useRecipes, type Recipe } from '@mini/shared/recipes/store'
@@ -7,7 +8,7 @@ import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Dish, Photo, usePhoto } from '../components/DishImage'
@@ -45,6 +46,9 @@ export default function DeckScreen() {
     deck.current?.scrollToOffset({ offset: next * width, animated: Math.abs(next - latest.current) === 1 })
   }
 
+  const open = useStable((r: Recipe) => router.push(`/r/${r.id}`))
+  const step = useStable(go)
+
   return (
     <Screen
       ground={color.receptenGrond}
@@ -77,7 +81,7 @@ export default function DeckScreen() {
         }}
         renderItem={({ item, index }) => (
           <View style={{ width, alignItems: 'center' }}>
-            <Card recipe={item} {...card} place={`${index + 1} van ${all.length}`} onPress={() => router.push(`/r/${item.id}`)} onGo={all.length > 1 ? go : null} />
+            <Card recipe={item} {...card} place={`${index + 1} van ${all.length}`} onPress={open} onGo={all.length > 1 ? step : null} />
           </View>
         )}
       />
@@ -91,17 +95,17 @@ interface CardProps {
   width: number
   height: number
   place: string
-  onPress: () => void
+  onPress: (recipe: Recipe) => void
   onGo: ((by: 1 | -1) => void) | null
 }
 
-function Card({ recipe, width, height, place, onPress, onGo }: CardProps) {
+const Card = memo(function Card({ recipe, width, height, place, onPress, onGo }: CardProps) {
   const { photo, onBroken } = usePhoto(recipe)
   const room = height - FOOT
   const dish = Math.min(width + 2, room - 54)
   return (
     <View style={[styles.card, { width, height, backgroundColor: groundOf(recipe) }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} onPress={onPress} style={StyleSheet.absoluteFill}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} onPress={() => onPress(recipe)} style={StyleSheet.absoluteFill}>
         {photo ? (
           <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ width, height: room - 22 }} />
         ) : (
@@ -135,7 +139,7 @@ function Card({ recipe, width, height, place, onPress, onGo }: CardProps) {
       )}
     </View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, overflow: 'hidden' },

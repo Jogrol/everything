@@ -42,10 +42,10 @@ export default function RecipeScreen() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
-  async function remove(gone: Recipe) {
+  function remove(gone: Recipe) {
     setEditing(false)
     close()
-    const undo = await recipes.removeWithUndo(gone)
+    const undo = recipes.removeWithUndo(gone)
     toastUndo(`${gone.title} is verwijderd`, undo)
   }
 

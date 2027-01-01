@@ -1,5 +1,6 @@
 import { openApp } from '@mini/shared/lib/apps'
 import { haptic } from '@mini/shared/lib/platform'
+import { useStable } from '@mini/shared/lib/stable'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
@@ -80,7 +81,9 @@ export default function ListScreen() {
     router.push('/jumbo')
   }
 
-  const row = (i: ShoppingItem) => <ItemRow key={i.id} item={i} atJumbo={started ? !!basket[i.id] : undefined} onToggle={() => toggle(i)} onHold={() => openMenu(i)} />
+  const tick = useStable(toggle)
+  const hold = useStable(openMenu)
+  const row = (i: ShoppingItem) => <ItemRow key={i.id} item={i} atJumbo={started ? !!basket[i.id] : undefined} onToggle={tick} onHold={hold} />
 
   const suggestions = shop.suggestions()
   const empty = !listed.length && !shop.loading

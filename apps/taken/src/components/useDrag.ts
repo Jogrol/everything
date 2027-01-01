@@ -86,32 +86,51 @@ export function useDrag({ scroll, screen, shown, onDrop }: { scroll: RefObject<S
   }
   useEffect(() => () => cancelAnimationFrame(live.current.frame), [])
 
+  /** Eén gebaar per taak, dat blijft. Een nieuw gebaar bij elke keer tekenen kost op Android per regel een rondje langs het toestel. */
+  const gestures = useRef(new Map<string, { done: boolean; pan: ReturnType<typeof Gesture.Pan> }>())
+  function gesture({ id, list, done }: Todo) {
+    // Per lijst een eigen: dezelfde op twee plekken tegelijk kan niet, en bij het verhuizen is dat even zo
+    const key = `${list} ${id}`
+    const known = gestures.current.get(key)
+    if (known?.done === done) return known.pan
+    const pan = Gesture.Pan()
+      .runOnJS(true)
+      .enabled(!done)
+      .activateAfterLongPress(HOLD)
+      .onStart((e) => act.current.start(id, e.absoluteY))
+      .onUpdate((e) => act.current.move(e.absoluteY))
+      .onFinalize((_e, ok) => act.current.finish(ok))
+    gestures.current.set(key, { done, pan })
+    return pan
+  }
+  function start(id: string, at: number) {
+    const l = live.current
+    const todo = [...latest.current.soon, ...latest.current.later].find((t) => t.id === id)
+    if (!todo) return
+    const list = latest.current[todo.list]
+    l.y = at
+    l.from = at
+    y.set(at)
+    l.dragging = { todo, list: todo.list, beforeId: list[list.findIndex((t) => t.id === id) + 1]?.id ?? null }
+    setDragging(l.dragging)
+    haptic('success')
+    l.frame = requestAnimationFrame(follow)
+  }
+  function move(at: number) {
+    live.current.y = at
+    y.set(at)
+    locate()
+  }
+  /** De gebaren blijven staan, dus die vragen hier steeds naar de laatste versie. */
+  const act = useRef({ start, move, finish })
+  act.current = { start, move, finish }
+
   return {
     dragging,
     y,
     /** Loslaten na slepen is geen tik. */
     tapped: () => !live.current.dragging && Date.now() - live.current.ended > 250,
-    gesture: (todo: Todo) =>
-      Gesture.Pan()
-        .runOnJS(true)
-        .activateAfterLongPress(HOLD)
-        .onStart((e) => {
-          const l = live.current
-          const list = latest.current[todo.list]
-          l.y = e.absoluteY
-          l.from = e.absoluteY
-          y.set(e.absoluteY)
-          l.dragging = { todo, list: todo.list, beforeId: list[list.findIndex((t) => t.id === todo.id) + 1]?.id ?? null }
-          setDragging(l.dragging)
-          haptic('success')
-          l.frame = requestAnimationFrame(follow)
-        })
-        .onUpdate((e) => {
-          live.current.y = e.absoluteY
-          y.set(e.absoluteY)
-          locate()
-        })
-        .onFinalize((_e, ok) => finish(ok)),
+    gesture,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
       live.current.offset = contentOffset.y
