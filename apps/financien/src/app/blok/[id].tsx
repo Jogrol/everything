@@ -26,7 +26,7 @@ export default function BlockScreen() {
   const router = useRouter()
   const { width } = useFrame()
   const insets = useSafeAreaInsets()
-  const { sheet, edit, add } = useEditing()
+  const { sheet, edit, add } = useEditing(`soort: ${id}`)
 
   const all = blocks(costs, period)
   // Een soort die te klein werd zit in Rest

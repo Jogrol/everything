@@ -1,10 +1,12 @@
 import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { dismissToast } from '@mini/shared/lib/toast'
+import { useViewing } from '@mini/shared/lib/viewing'
 import { useMembers } from '@mini/shared/todos/members'
 import { byPosition, listTitle, lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import { useTodoNotices, useTodos } from '@mini/shared/todos/store'
 import { Pill, Quiet } from '@mini/shared/ui/Buttons'
+import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
@@ -48,6 +50,11 @@ export default function TasksScreen() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [sheet, setSheet] = useState<'task' | 'surprise' | null>(null)
   const [pick, setPick] = useState<{ id: string | null; roll: number }>({ id: null, roll: 0 })
+
+  const picked = todos.todos.find((t) => t.id === pick.id) ?? null
+  const opened = sheet === 'surprise' ? picked : sheet === 'task' && editing && 'todo' in editing ? editing.todo : null
+  const { claudeButton, claudeSheet } = useClaudeSheet()
+  useViewing(opened ? 'taak' : 'lijst', opened?.id)
 
   // Valt het huishouden terug tot één, dan mag een oud filter niets verstoppen
   const who = shared ? filter : 'all'
@@ -134,7 +141,6 @@ export default function TasksScreen() {
     />
   )
 
-  const picked = todos.todos.find((t) => t.id === pick.id) ?? null
   return (
     <Screen
       ground={color.takenGrond}
@@ -168,6 +174,7 @@ export default function TasksScreen() {
               todos.promote(t)
             }}
           />
+          {claudeSheet}
         </>
       }
     >
@@ -258,7 +265,10 @@ export default function TasksScreen() {
           </View>
         )}
 
-        {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
+        <View>
+          {claudeButton}
+          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
+        </View>
       </ScrollView>
       {dragging && <Lifted todo={dragging.todo} steps={todos.stepsOf(dragging.todo.id)} y={drag.y} />}
     </Screen>

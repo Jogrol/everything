@@ -2,6 +2,7 @@ import { resetCollections } from './collection'
 import type { LoginInput } from './loginLink'
 import { createStore, useStore } from './store'
 import { supabase } from './supabase'
+import { forgetViewing } from './viewing'
 
 export interface Household {
   id: string
@@ -124,6 +125,7 @@ export async function finishLogin(input: LoginInput) {
 
 export async function signOut() {
   if (!supabase) return
+  await forgetViewing()
   await supabase.auth.signOut({ scope: 'local' })
   resetCollections()
   patch({ userId: null, household: null })

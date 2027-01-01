@@ -1,4 +1,5 @@
 import { toast, toastUndo } from '@mini/shared/lib/toast'
+import { useViewing } from '@mini/shared/lib/viewing'
 import { ingredientQuantity, stepParts } from '@mini/shared/recipes/model'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
@@ -32,6 +33,7 @@ export default function RecipeScreen() {
   const router = useRouter()
   const recipes = useRecipes()
   const recipe = recipes.byId(id)
+  useViewing('recept', id)
   const insets = useSafeAreaInsets()
   const { width, height } = useFrame()
   const [shopping, setShopping] = useState(false)

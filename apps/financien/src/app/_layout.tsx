@@ -16,7 +16,7 @@ export const unstable_settings = { initialRouteName: 'index' }
 
 export default function Layout() {
   return (
-    <AppRoot look={look}>
+    <AppRoot app="financien" look={look}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: color.financienGrond } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="blok/[id]" />

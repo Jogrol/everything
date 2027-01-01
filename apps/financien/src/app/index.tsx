@@ -35,7 +35,7 @@ export default function WallScreen() {
   const { start } = useLocalSearchParams<{ start?: string }>()
   const { width, height } = useFrame()
   const insets = useSafeAreaInsets()
-  const { sheet, add } = useEditing()
+  const { sheet, add } = useEditing('overzicht')
 
   useEffect(() => {
     if (!start) return

@@ -1,4 +1,5 @@
 import { useStore } from '@mini/shared/lib/store'
+import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipeNotices, useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
@@ -30,6 +31,7 @@ export default function DeckScreen() {
   useRecipeNotices((added) => frontId.set(added.id))
 
   const front = byId(useStore(frontId)) ?? all[0] ?? null
+  useViewing('kaart', front?.id)
   const card = { width: width - 2 * EDGE, height: height - insets.top - 14 - aboveBar(insets.bottom) }
   const place = Math.max(0, all.findIndex((r) => r.id === front?.id))
   const latest = useRef(place)

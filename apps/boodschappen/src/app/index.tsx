@@ -3,10 +3,12 @@ import { haptic } from '@mini/shared/lib/platform'
 import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
+import { useViewing } from '@mini/shared/lib/viewing'
 import { outdated, waiting } from '@mini/shared/shopping/basket'
 import { useShopping, useShoppingNotices, type ShoppingItem } from '@mini/shared/shopping/store'
 import { useTicking } from '@mini/shared/shopping/ticking'
 import { Group, Pill, Quiet, Round, Suggestion } from '@mini/shared/ui/Buttons'
+import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
@@ -39,6 +41,8 @@ export default function ListScreen() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuId, setMenuId] = useState<string | null>(null)
   const menuItem = shop.items.find((i) => i.id === menuId) ?? null
+  const { claudeButton, claudeSheet } = useClaudeSheet()
+  useViewing(menuOpen && menuItem ? 'boodschap' : 'lijst', menuOpen ? menuItem?.id : null)
 
   // Vanuit het snelmenu op het beginscherm; de parameter gaat weg zodat het een volgende keer weer werkt
   useEffect(() => {
@@ -103,6 +107,7 @@ export default function ListScreen() {
           <ItemSheet open={menuOpen && !!menuItem} onClose={() => setMenuOpen(false)} item={menuItem} shop={shop} onRemove={remove} />
           <OrderSheet open={ordering} onClose={() => setOrdering(false)} />
           <ShareSheet open={sharing} onClose={() => setSharing(false)} shop={shop} />
+          {claudeSheet}
         </>
       }
     >
@@ -168,7 +173,8 @@ export default function ListScreen() {
             <Quiet label="Volgorde afdelingen" onPress={() => setOrdering(true)} />
             {shop.open.length > 0 && <Quiet label="Deel lijst" icon="deel" onPress={() => setSharing(true)} />}
           </View>
-          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => (forgetBasket(), signOut())} style={{ alignSelf: 'center', marginTop: 14 }} />}
+          <View style={{ marginTop: 14 }}>{claudeButton}</View>
+          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => (forgetBasket(), signOut())} style={{ alignSelf: 'center' }} />}
         </View>
       </ScrollView>
     </Screen>

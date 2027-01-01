@@ -4,6 +4,7 @@ import { isDemo } from '@mini/shared/lib/supabase'
 import { signOut } from '@mini/shared/lib/session'
 import { useStore } from '@mini/shared/lib/store'
 import { Group, Quiet, Segment } from '@mini/shared/ui/Buttons'
+import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
@@ -24,7 +25,9 @@ export default function AllScreen() {
   const [filter, setFilter] = useState<Filter>('all')
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { sheet, edit, add } = useEditing()
+  const { sheet, edit, add } = useEditing('alle posten')
+
+  const { claudeButton, claudeSheet } = useClaudeSheet()
 
   const shown = costs
     .filter((c) => filter === 'all' || (filter === 'varies') === !!c.variable)
@@ -35,7 +38,12 @@ export default function AllScreen() {
       ground={color.financienGrond}
       fade={color.financienGrond}
       bar={<Bar label="Terug naar de muur" icon="muur" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} onAdd={() => add()} />}
-      sheets={<CostSheet {...sheet} />}
+      sheets={
+        <>
+          <CostSheet {...sheet} />
+          {claudeSheet}
+        </>
+      }
     >
       <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 18, gap: 14 }}>
         <Title size={38}>Alle posten</Title>
@@ -54,7 +62,8 @@ export default function AllScreen() {
             {costs.length ? 'Hier staat nog niets.' : 'Nog geen kosten.'}
           </Txt>
         )}
-        {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center', marginTop: 14 }} />}
+        <View style={{ marginTop: 14 }}>{claudeButton}</View>
+        {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
       </ScrollView>
     </Screen>
   )

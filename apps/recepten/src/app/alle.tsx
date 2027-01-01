@@ -1,7 +1,9 @@
 import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
+import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Chip, Quiet, Round } from '@mini/shared/ui/Buttons'
+import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
@@ -29,6 +31,8 @@ export default function AllScreen() {
   const [tag, setTag] = useState<string | null>(null)
   const field = useRef<FieldRef>(null)
   const shown = recipes.search(query, tag)
+  const { claudeButton, claudeSheet } = useClaudeSheet()
+  useViewing('alle recepten')
 
   // Vanaf het snelmenu op het beginscherm
   useEffect(() => {
@@ -51,6 +55,7 @@ export default function AllScreen() {
     <Screen
       ground={color.receptenGrond}
       fade={color.receptenGrond}
+      sheets={claudeSheet}
       bar={
         <Animated.View style={[styles.bar, lift]}>
           <Round label="Terug naar de kaarten" icon="kaart" onPress={close} />
@@ -122,7 +127,8 @@ export default function AllScreen() {
                 )}
               </View>
             )}
-            {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center', marginTop: 14 }} />}
+            <View style={{ marginTop: 14 }}>{claudeButton}</View>
+            {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
           </>
         }
       />

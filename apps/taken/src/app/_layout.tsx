@@ -14,7 +14,7 @@ const look: LoginLook = {
 
 export default function Layout() {
   return (
-    <AppRoot look={look}>
+    <AppRoot app="taken" look={look}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.takenGrond } }} />
     </AppRoot>
   )

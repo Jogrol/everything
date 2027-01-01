@@ -2,6 +2,7 @@ import { haptic } from '@mini/shared/lib/platform'
 import { useStore } from '@mini/shared/lib/store'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { toast } from '@mini/shared/lib/toast'
+import { useViewing } from '@mini/shared/lib/viewing'
 import { total, type Placed } from '@mini/shared/shopping/basket'
 import { useShopping } from '@mini/shared/shopping/store'
 import { Group, Pill, Quiet, Round } from '@mini/shared/ui/Buttons'
@@ -34,6 +35,8 @@ export default function JumboScreen() {
   const [target, setTarget] = useState<Target | null>(null)
   const [choosing, setChoosing] = useState(false)
   const [asking, setAsking] = useState(false)
+
+  useViewing('Jumbo-mandje')
 
   const start = () => void fill(shop.stored())
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
