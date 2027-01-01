@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto'
 import { useEffect } from 'react'
 import { getCollection, type Collection } from '../lib/collection'
 import { haptic } from '../lib/platform'
@@ -14,11 +15,11 @@ const kept = [...watched, 'done_at', 'position'] as const
 
 const valuesOf = (t: Todo) => Object.fromEntries(kept.map((f) => [f, t[f]])) as Partial<Todo>
 
-/** Zet taken neer met hun stappen; een stap kan pas bestaan als zijn taak bewaard is. */
+/** Zet taken neer met hun stappen. De lijst zelf zorgt dat een stap pas na zijn taak naar Thuis gaat. */
 async function putBack(col: Collection<Todo>, rows: Todo[]) {
-  await Promise.all(rows.filter((r) => !r.parent_id).map((r) => col.insert(r)))
+  const parents = Promise.all(rows.filter((r) => !r.parent_id).map((r) => col.insert(r)))
   const known = new Set(col.items.get().map((t) => t.id))
-  await Promise.all(rows.filter((r) => r.parent_id && known.has(r.parent_id)).map((r) => col.insert(r)))
+  await Promise.all([parents, ...rows.filter((r) => r.parent_id && known.has(r.parent_id)).map((r) => col.insert(r))])
 }
 
 /** Zet precies deze verschillen terug. */
@@ -79,8 +80,9 @@ export function useTodos() {
 
     async create(values: TodoValues, steps: StepDraft[]) {
       haptic()
-      const row = await col.insert({ ...blank, ...values, position: positionLast(inList(now(), values.list)) })
-      if (steps.length && now().some((t) => t.id === row.id)) await addSteps(row.id, steps)
+      // De stappen gaan vanzelf na hun taak de deur uit
+      const id = randomUUID()
+      await Promise.all([col.insert({ ...blank, ...values, id, position: positionLast(inList(now(), values.list)) }), addSteps(id, steps)])
     },
 
     /** Bewaart alleen wat veranderd is, met een weg terug. */
