@@ -46,6 +46,32 @@ Zonder `.env.local` draaien de apps met verzonnen voorbeelden (Babyfoon niet, di
 
 De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.config.js`, in `packages/shared/app.js` (wat voor elke app geldt) of in de plugin, nooit in die map.
 
+## Live proberen op een echte telefoon
+
+De proefversie staat met een eigen icoon ("Muziek proef") naast de gewone app. De code komt rechtstreeks van je computer, dus een wijziging zie je meteen, zonder installatiebestand.
+
+1. Eén keer: koppel de telefoon met `adb pair` (Opties voor ontwikkelaars, Draadloze foutopsporing) en zet `muziek-proef.apk` in de map `installatie`. Dat bestand maakt `npm run bouw -- --proef muziek`.
+2. `npm run live -- muziek`. Installeert de proefversie als die ontbreekt, opent hem en start de ontwikkelserver. Met `--opnieuw` zet hij het bestand er nog eens op.
+
+De proefversie moet alleen opnieuw gebouwd worden als er iets diep in Android verandert. Hij heeft dezelfde handtekening als de gewone apps en neemt dus de login van Thuis over. Een echt installatiebestand zet je erop met `adb install -r bestand.apk`; je gegevens blijven staan.
+
+## Controle voor elke levering
+
+Niets gaat naar de telefoon zonder proefverslag. Zet de wijziging in git, loop de stappen na en schrijf op wat je zag:
+
+```sh
+npm run verslag -- muziek --schermen "platenbak: leeg, vol en zonder internet, naast het ontwerp gelegd" \
+  --koppeling "Spotify op de telefoon: afspelen en Sonos" --nagekeken "klein" --niet "lang achter elkaar luisteren"
+```
+
+- `schermen`: welke gewijzigde schermen je hebt doorgeklikt, en in welke staat.
+- `koppeling`: wat je met de echte dienst probeerde, of `geen` als de wijziging die niet raakt.
+- `nagekeken`: wie met frisse blik meekeek, of `klein`. Bij een nieuwe app of grote wijziging kijkt een andere Claude dan de bouwer.
+- `niet`: wat niet op een echte telefoon is getest. Dit hoort ook in het bericht bij de levering.
+- `bestand`: alleen bij een installatiebestand. Hoe het over de vorige versie heen installeerde, opende en de login hield.
+
+De opdracht draait eerst types en tests en bewaart het verslag in `proefverslagen/`. Het geldt voor precies die code: verandert de app of `packages/`, dan is een nieuw verslag nodig. `npm run stuur` weigert zonder geldig verslag. Voor een installatiebestand kijk je met `npm run controle -- --bestand muziek` of het de deur uit mag.
+
 ## Op je telefoon zetten
 
 Apps halen hun updates zelf op bij [Expo](https://expo.dev/accounts/jogrol), elk uit een eigen project. Installeren met de hand hoeft alleen als er iets diep in Android verandert.
@@ -57,7 +83,7 @@ npx eas-cli@latest login             # één keer per computer; met --device keu
 npm run stuur -- taken "Kalender begint op maandag"    # of meer namen, of: alle
 ```
 
-De opdracht controleert eerst types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
+De opdracht controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
 
 **Een installatiebestand maken**, bij een nieuwe app, een ander icoon, een nieuw pakket met Android-code of een nieuwe versie van Expo:
 
@@ -119,8 +145,8 @@ Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is he
 
 Eénmalig een eigen app aanmaken op [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), met Web API en Android aan:
 
-- Redirect URI `muziek://login`
-- Android-pakket `nl.jogrol.muziek` met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
+- Redirect URI `muziek://login`, en `muziekproef://login` voor de proefversie
+- Android-pakket `nl.jogrol.muziek`, en `nl.jogrol.muziek.proef` voor de proefversie, met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
 
 Zet de Client ID in `apps/muziek/.env.local`, zie `.env.example`. Het Client Secret is niet nodig en hoort nergens in deze repo. Zonder Client ID draait de app met verzonnen platen en zonder geluid.
 

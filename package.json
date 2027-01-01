@@ -18,7 +18,10 @@
     "test": "vitest run",
     "nieuw": "node scripts/nieuw.mjs",
     "bouw": "node scripts/bouw.mjs",
-    "stuur": "node scripts/stuur.mjs"
+    "stuur": "node scripts/stuur.mjs",
+    "live": "node scripts/live.mjs",
+    "verslag": "node scripts/verslag.mjs",
+    "controle": "node scripts/controle.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
