@@ -62,3 +62,21 @@ export function missingEnv(app) {
 
 export const markOf = (app) => join(dirOf(app), 'installatie.json')
 export const readMark = (app) => (existsSync(markOf(app)) ? JSON.parse(readFileSync(markOf(app), 'utf8')) : null)
+
+/** Kenmerk van de code van een app in git, met alles wat hij deelt. Alleen `installatie.json` telt niet mee: die schrijft het bouwen zelf. */
+export function codeOf(app) {
+  const files = execFileSync('git', ['ls-tree', '-r', 'HEAD', `apps/${app}`, 'packages', 'package-lock.json'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 })
+  const kept = files.split('\n').filter((line) => line && !line.endsWith(`\tapps/${app}/installatie.json`))
+  return createHash('sha1').update(kept.join('\n')).digest('hex')
+}
+
+export const reportOf = (app) => join(root, 'proefverslagen', `${app}.json`)
+
+/** Waarom deze app de deur nog niet uit mag, of `null`. `file`: het gaat om een installatiebestand. */
+export function unproven(app, file = false) {
+  if (!existsSync(reportOf(app))) return `${app} heeft nog geen proefverslag. Zie README, "Controle voor elke levering".`
+  const report = JSON.parse(readFileSync(reportOf(app), 'utf8'))
+  if (report.code !== codeOf(app)) return `${app}: het proefverslag van ${report.datum} hoort bij andere code. Controleer opnieuw en maak een nieuw verslag.`
+  if (file && !report.bestand) return `${app}: in het verslag staat niet hoe het installatiebestand is geprobeerd (--bestand).`
+  return null
+}

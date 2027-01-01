@@ -1,4 +1,5 @@
 import { createStore, useStore } from '@mini/shared/lib/store'
+import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
 import * as WebBrowser from 'expo-web-browser'
 import { kluis } from './kluis'
@@ -6,7 +7,8 @@ import { kluis } from './kluis'
 /** Zonder Client ID draait de app met verzonnen platen, handig om aan het ontwerp te werken. */
 export const clientId = process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID ?? ''
 export const isProef = !clientId
-export const TERUG = 'muziek://login'
+/** De proefversie heeft een eigen adres, anders weet Android niet welke van de twee het inloggen moet afmaken. */
+export const TERUG = `${Constants.expoConfig?.scheme ?? 'muziek'}://login`
 const TOKEN = 'https://accounts.spotify.com/api/token'
 const MAG = [
   'user-read-playback-state',

@@ -2,9 +2,12 @@
  * De vaste instellingen van elke app, voor `app.config.js`. Een app geeft alleen op wat hem anders maakt.
  *
  * - `version` verhoog je alleen bij een nieuw installatiebestand: een update komt alleen aan bij dezelfde versie.
+ * - Met `PROEF=1` wordt het de proefversie: een eigen icoon naast de gewone app, met de code rechtstreeks van je computer
+ *   (`npm run live`). Die haalt nooit updates op en heeft een eigen `scheme`, zodat links bij de goede app uitkomen.
  * - `project` is het project in Expo waar updates naartoe gaan. Zonder project werkt de app, maar zonder updates.
  */
 const KANAAL = 'telefoon'
+const proef = process.env.PROEF === '1'
 
 module.exports = function app({
   id,
@@ -28,21 +31,21 @@ module.exports = function app({
   dark = false,
 }) {
   return {
-    name,
+    name: proef ? `${name} proef` : name,
     slug: id,
     version,
-    scheme: id,
+    scheme: proef ? `${id}proef` : id,
     orientation,
     userInterfaceStyle: dark ? 'automatic' : 'light',
     icon: './assets/icon.png',
     backgroundColor: ground,
     runtimeVersion: version,
-    updates: project
+    updates: project && !proef
       ? { url: `https://u.expo.dev/${project}`, requestHeaders: { 'expo-channel-name': KANAAL }, fallbackToCacheTimeout: 0 }
       : { enabled: false },
     extra: project ? { eas: { projectId: project } } : undefined,
     android: {
-      package: `nl.jogrol.${id}`,
+      package: `nl.jogrol.${id}${proef ? '.proef' : ''}`,
       versionCode,
       adaptiveIcon: {
         backgroundColor: fill,
