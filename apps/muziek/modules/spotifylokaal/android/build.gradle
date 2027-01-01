@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'nl.jogrol.spotifylokaal'
+version = '1.0.0'
+
+android {
+  namespace "nl.jogrol.spotifylokaal"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  implementation project(':spotify-app-remote')
+  implementation 'com.google.code.gson:gson:2.11.0'
+}

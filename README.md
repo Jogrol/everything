@@ -9,6 +9,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Financiën | `apps/financien` | `nl.jogrol.financien` | donkergroen, elke soort kosten een eigen tint |
 | Taken | `apps/taken` | `nl.jogrol.taken` | blauw |
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
+| Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
 
 ## Zo zit het in elkaar
 
@@ -31,7 +32,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -78,6 +79,24 @@ npx wrangler secret put TURN_TOKEN
 Zet daarna het adres en `LIJN_SLEUTEL` in `apps/babyfoon/.env.local`, zie `.env.example`. Zonder TURN-sleutel werkt het alleen als de telefoons elkaar rechtstreeks kunnen bereiken, zoals op dezelfde wifi.
 
 Nog niet: een iPhone-versie (daarvoor moet `modules/toestel` ook in Swift) en instellingen wijzigen via de Thuis-connector.
+
+## Muziek
+
+Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is het scherm. Staat los van Thuis.
+
+- **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
+- **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
+- **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.
+- **Hoezen** blijven heel, stil en zonder iets eroverheen, en er staat overal een weg terug naar Spotify. Dat zijn hun regels; alleen de getekende plaat draait.
+- **Ontkoppelen** kan onderaan de bibliotheek en wist alles wat de app van Spotify onthield.
+- **Via een AI-agent** gaat alles met de Spotify-connector van Claude. Zet die iets op terwijl de app open is, dan wisselt de plaat mee en kun je terug.
+
+Eénmalig een eigen app aanmaken op [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), met Web API en Android aan:
+
+- Redirect URI `muziek://login`
+- Android-pakket `nl.jogrol.muziek` met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
+
+Zet de Client ID in `apps/muziek/.env.local`, zie `.env.example`. Het Client Secret is niet nodig en hoort nergens in deze repo. Zonder Client ID draait de app met verzonnen platen en zonder geluid.
 
 ## Een app erbij
 
