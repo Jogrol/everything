@@ -190,6 +190,8 @@ function maakOuder(geheim: string) {
     const om = geluid !== vorige.geluid
     if (terug && vorige.fase === 'weg') {
       toestel.alarm(false, '', '')
+      // Doet de microfoon het nog steeds niet, dan moet dat alarm opnieuw klinken
+      micGemeld = false
       toast('Er is weer contact.')
     }
 
