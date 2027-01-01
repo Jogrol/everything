@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Taken',
   version: '1.2.0',
   versionCode: 3,
-  project: '',
+  project: 'e2b83bbe-ab4d-404d-8960-93286d453829',
   fill: '#2F4A73',
   ground: '#F5F7FA',
   plugins: ['expo-image'],

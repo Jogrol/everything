@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Babyfoon',
   version: '1.0.0',
   versionCode: 1,
-  project: '',
+  project: '406372fc-7a8b-4781-adb2-aaff6f88c70b',
   fill: '#6B4263',
   ground: '#F8F5F7',
   secret: true,

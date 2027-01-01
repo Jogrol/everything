@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Financiën',
   version: '1.2.0',
   versionCode: 3,
-  project: '',
+  project: 'b92c361e-d4a8-4c7c-bd05-aae688945604',
   fill: '#1D4A3C',
   ground: '#F8F9F8',
   plugins: ['expo-image'],

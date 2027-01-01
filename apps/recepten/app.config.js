@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Recepten',
   version: '1.3.0',
   versionCode: 5,
-  project: '',
+  project: 'b01029b9-d7b0-48f1-9631-dd3d69bd9f5e',
   fill: '#A63D29',
   ground: '#FFFFFF',
   plugins: ['expo-image'],

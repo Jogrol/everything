@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Boodschappen',
   version: '1.5.0',
   versionCode: 9,
-  project: '',
+  project: '18069b22-bc90-4ae9-a669-5a72b11d94ac',
   fill: '#F0C552',
   mark: '#17191B',
   ground: '#FBF8EF',

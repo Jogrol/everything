@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Muziek',
   version: '1.1.0',
   versionCode: 3,
-  project: '',
+  project: 'c98e18cf-9f7e-4962-aa5d-243431fd32c6',
   fill: '#17191B',
   ground: '#F6F7F6',
   orientation: 'default',

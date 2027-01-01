@@ -3,9 +3,9 @@ const app = require('@mini/shared/app')
 module.exports = app({
   id: 'polsslag',
   name: 'Polsslag',
-  version: '1.0.0',
-  versionCode: 1,
-  project: '',
+  version: '1.1.0',
+  versionCode: 2,
+  project: '19eb2f9d-685a-48c5-8597-a15ca623d910',
   fill: '#0B6E78',
   ground: '#F4F7F7',
   secret: true,
