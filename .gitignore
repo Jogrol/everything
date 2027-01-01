@@ -5,6 +5,7 @@ expo-env.d.ts
 # Gegenereerd door `expo prebuild`, nooit met de hand aanpassen
 /apps/*/android
 /apps/*/ios
+/apps/*/modules/*/android/build
 *.apk
 *.aab
 *.jks
