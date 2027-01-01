@@ -14,6 +14,7 @@ import { candidates, loadPrefs, prefFor, prefs, productFor, products, setPrefCat
 export type { ShoppingItem }
 export type Shopping = ReturnType<typeof useShopping>
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const known = new Set<string>(categories.map((c) => c.id))
 
 export function useShopping() {
@@ -72,10 +73,14 @@ export function useShopping() {
     autofill: (text: string) =>
       suggest(parseItem(text).name, candidates(), listed()).map((c) => ({ name: c.name, product: productFor(c.name) })),
     addFromText: (text: string) => put([parseItem(text)]),
-    /** Vanuit een recept: eerst verse gegevens, zodat niets dubbel op de lijst komt. */
+    /**
+     * Vanuit een recept: eerst verse gegevens, zodat niets dubbel op de lijst komt, maar niet eindeloos wachten.
+     * `later`: er is geen bereik, dus het gaat pas straks naar de lijst.
+     */
     async addMany(entries: Entry[]) {
-      await Promise.all([loadPrefs(hid), col.refresh()])
-      return put(entries)
+      await Promise.race([Promise.all([loadPrefs(hid), col.refresh()]), pause(3000)])
+      await Promise.race([put(entries), pause(3000)])
+      return { count: new Set(entries.map((e) => e.name.toLowerCase())).size, later: col.waiting.get() > 0 }
     },
     setChecked: (id: string, value: boolean) => col.update(id, { checked: value, checked_at: value ? new Date().toISOString() : null }),
     async setCategory(item: ShoppingItem, category: CategoryId) {

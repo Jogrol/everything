@@ -30,18 +30,15 @@ export function itemKey(name: string) {
   return name.trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
+/** Alle trefwoorden, het langste eerst: dan is de eerste die past de beste. */
+let keywords: { id: CategoryId; word: string }[] | null = null
+const sortedKeywords = () =>
+  (keywords ??= categories.flatMap((c) => c.words.map((w) => ({ id: c.id, word: normalize(w) }))).sort((a, b) => b.word.length - a.word.length))
+
 /** Zoekt de beste categorie: langste trefwoord dat als (begin van een) woord voorkomt. */
 export function categorize(name: string): CategoryId {
-  const n = normalize(name)
-  let best: { id: CategoryId; len: number } | null = null
-  for (const c of categories) {
-    for (const w of c.words) {
-      const nw = normalize(w)
-      const re = new RegExp(`(^|[\\s-])${nw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
-      if (re.test(n) && (!best || nw.length > best.len)) best = { id: c.id, len: nw.length }
-    }
-  }
-  return best?.id ?? 'overig'
+  const n = ` ${normalize(name).replace(/[\s-]/g, ' ')}`
+  return sortedKeywords().find(({ word }) => n.includes(` ${word.replace(/[\s-]/g, ' ')}`))?.id ?? 'overig'
 }
 
 const JUMBO_DEPARTMENTS: [RegExp, CategoryId][] = [
