@@ -1,17 +1,20 @@
 {
- "version": "1.1.1",
- "versionCode": 4,
+ "version": "1.2.0",
+ "versionCode": 5,
  "afdruk": {
   "assets/icon.png": "050f3317c116ae0e26ee333df7fc4c9a3bdda52e",
   "assets/icon-foreground.png": "4bb52396ea0577d3740347b270489de60ac5204f",
   "assets/splash.png": "0a760d9f6a54507ecddf3b41c0d51e376256bd9d",
+  "../../packages/samen/android": "37f1b8f033bf90bf807a128e603e86088d06f454",
   "modules/spotifylokaal/android": "fe4f8bc19b4b264a6d23e95fa23d86837e625fc6",
-  "expoAutolinkingConfig:android": "9c6f5882f8979b172bcd41636a4d4271b935dcce",
-  "expoConfig": "6b93251f0986d98cbd02ea9bf87789620f0189cd",
+  "expoAutolinkingConfig:android": "8f08e61f457de3502cf6c46567582a8e99cd21d4",
+  "expoConfig": "850e5992af37e071f8e4da7f2f0e795d0c8fb497",
   "rncoreAutolinkingConfig:android": "248ac2668b306eea391a03932c8ddcd700470bf8",
   "../../node_modules/@expo/dom-webview/package.json": "592df346659d7102a9998e7b5c8508f6dab74bf3",
   "../../node_modules/@expo/log-box/package.json": "a4963c75013b61b6abc0f40200d829e98e5a303d",
+  "../../node_modules/@expo/ui/package.json": "52e947ca2a8ce84cef1278f9f95effb0285b7724",
   "../../node_modules/expo-asset/package.json": "87dc8d2a7475d7485c7da4b879ee5420760efa85",
+  "../../node_modules/expo-background-task/package.json": "f7236ed3d1ba3acb6133fd0794d958e00f74209a",
   "../../node_modules/expo-constants/package.json": "d97d29e7c6722b7dbb7c1804b06d8cdf10066a69",
   "../../node_modules/expo-crypto/package.json": "0c2de5f17f836e265f72d7fd2b5883db5fcd1514",
   "../../node_modules/expo-eas-client/package.json": "0a9781e2f05ca950813f070aac5b4bedbac36bb3",
@@ -33,9 +36,11 @@
   "../../node_modules/expo-status-bar/package.json": "c65e5815242ad625d53a3dc96d9b5febd6f46193",
   "../../node_modules/expo-structured-headers/package.json": "2cbf07e4fc95cb1459b8ad6fa75d9b99b77ac219",
   "../../node_modules/expo-system-ui/package.json": "b3fbf861f27538535f77d6a6b12bff291062fa86",
+  "../../node_modules/expo-task-manager/package.json": "19f6ec029efd0b6ed4550588fb23c2e000f47cfd",
   "../../node_modules/expo-updates-interface/package.json": "d94095e0f741e49d5c1a7c15ecc9aa3c0f6c3661",
   "../../node_modules/expo-updates/package.json": "f6be67a3bdab5fd8e8e795ac021fc0628defcd90",
   "../../node_modules/expo-web-browser/package.json": "79de70412b0157897287619197a5c70d2f1649b5",
+  "../../node_modules/expo-widgets/package.json": "775e4807dec6ecf76745f84c9a2b548112aadc45",
   "../../node_modules/expo/package.json": "55a2be19abbf32ca65fd031925e083dc8934f07e",
   "../../node_modules/react-native-gesture-handler/package.json": "7e8ac2342d83d65910b561867457a6d7f8dffe94",
   "../../node_modules/react-native-keyboard-controller/package.json": "5009676f5d18a9185b61f3c7a4755fca62174d68",
@@ -44,6 +49,7 @@
   "../../node_modules/react-native-screens/package.json": "0844f1ddfbbceacc4d5f122c4ab5bff5341623d5",
   "../../node_modules/react-native-svg/package.json": "cfc51f5633731580cb19384a4e0dfef6483d149f",
   "../../node_modules/react-native-worklets/package.json": "22796433bfbbd0cfb454778ab51a35cd925dec76",
-  "../../node_modules/react-native/package.json": "7e85a862c64b8cfd223b2d26d5c9d2b092bab389"
+  "../../node_modules/react-native/package.json": "7e85a862c64b8cfd223b2d26d5c9d2b092bab389",
+  "../../node_modules/unimodules-app-loader/package.json": "c5c0283fd62fe191a27f8c91a80e8be54f1c52d6"
  }
 }
