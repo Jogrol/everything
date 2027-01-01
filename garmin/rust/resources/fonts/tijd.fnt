@@ -9,7 +9,7 @@ char id=51 x=154 y=1 width=55 height=66 xoffset=0 yoffset=24 xadvance=55 page=0 
 char id=52 x=1 y=68 width=55 height=63 xoffset=0 yoffset=26 xadvance=55 page=0 chnl=15
 char id=53 x=57 y=68 width=56 height=64 xoffset=0 yoffset=26 xadvance=56 page=0 chnl=15
 char id=54 x=114 y=68 width=53 height=66 xoffset=0 yoffset=24 xadvance=53 page=0 chnl=15
-char id=55 x=168 y=68 width=47 height=63 xoffset=0 yoffset=26 xadvance=48 page=0 chnl=15
+char id=55 x=168 y=68 width=47 height=63 xoffset=0 yoffset=26 xadvance=47 page=0 chnl=15
 char id=56 x=1 y=135 width=55 height=66 xoffset=0 yoffset=24 xadvance=55 page=0 chnl=15
 char id=57 x=57 y=135 width=53 height=66 xoffset=0 yoffset=24 xadvance=53 page=0 chnl=15
 char id=58 x=111 y=135 width=27 height=45 xoffset=0 yoffset=44 xadvance=27 page=0 chnl=15

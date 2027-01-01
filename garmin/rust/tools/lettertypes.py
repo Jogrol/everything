@@ -1,48 +1,17 @@
 """Maakt de bitmap-lettertypes en het app-icoon. Gebruik: python3 lettertypes.py <map met Geist 500.ttf>"""
 import json, pathlib, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 UIT = pathlib.Path(__file__).resolve().parent.parent / 'resources'
 TTF = str(pathlib.Path(sys.argv[1]) / '500.ttf')
-
-
-def bewaar(naam, hoogte, basis, tekens):
-    """tekens: (code, beeld, xoffset, yoffset, xadvance). Wit op zwart, zoals Connect IQ het leest."""
-    breed, x, y, rij, plek = 256, 1, 1, 0, []
-    for c, im, *_ in tekens:
-        if x + im.width + 1 > breed:
-            x, y, rij = 1, y + rij + 1, 0
-        plek.append((x, y)); x += im.width + 1; rij = max(rij, im.height)
-    hoog = y + rij + 1
-    vel = Image.new('L', (breed, hoog), 0)
-    regels = [f'info face="{naam}" size={hoogte} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0',
-              f'common lineHeight={hoogte} base={basis} scaleW={breed} scaleH={hoog} pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0',
-              f'page id=0 file="{naam}.png"', f'chars count={len(tekens)}']
-    for (c, im, xo, yo, adv), (x, y) in zip(tekens, plek):
-        vel.paste(im, (x, y))
-        regels.append(f'char id={c} x={x} y={y} width={im.width} height={im.height} xoffset={xo} yoffset={yo} xadvance={adv} page=0 chnl=15')
-    vel.save(UIT / 'fonts' / f'{naam}.png')
-    (UIT / 'fonts' / f'{naam}.fnt').write_text('\n'.join(regels) + '\n')
-
-
-def letters(naam, maat, spatiering, tekens):
-    font = ImageFont.truetype(TTF, maat)
-    basis, onder = font.getmetrics()
-    lijst = []
-    for c in sorted(set(tekens)):
-        l, t, r, b = font.getbbox(c)
-        im = Image.new('L', (max(1, r - l), max(1, b - t)), 0)
-        ImageDraw.Draw(im).text((-l, -t), c, font=font, fill=255)
-        # Het horloge kapt het laatste teken af op zijn eigen breedte: nooit smaller dan de inkt.
-        inkt = im.getbbox()
-        lijst.append((ord(c), im, l, t, max(round(font.getlength(c) + spatiering * maat), l + inkt[2] + 1 if inkt else 0)))
-    bewaar(naam, basis + onder, basis, lijst)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools'))
+from bitmapfont import bewaar, letters
 
 
 KLEIN = ''.join(map(chr, range(97, 123)))
-letters('tijd', 88, 0, '0123456789:')  # Plaat.tijd schuift de cijfers zelf tegen elkaar
-letters('waarde', 23, -.03, '0123456789.-° dm')
-letters('tekst', 21, -.02, KLEIN + 'AGKLUWZ0123456789:+-° ')
+letters(UIT, TTF, 'tijd', 88, 0, '0123456789:')  # Plaat.tijd schuift de cijfers zelf tegen elkaar
+letters(UIT, TTF, 'waarde', 23, -.03, '0123456789.-° dm')
+letters(UIT, TTF, 'tekst', 21, -.02, KLEIN + 'AGKLUWZ0123456789:+-° ')
 
 ICONEN = [  # volgorde: Keuzes, dan hart vol, vink, bericht, wekker, maan, telefoon weg
     '<path d="M12 20S3.500 14.800 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2C20.500 14.800 12 20 12 20z"/>',
@@ -68,5 +37,5 @@ for(const[h,w,hh,f]of[[a,20,%d,'/_iconen.png'],[b,40,40,'/drawables/launcher.png
 await br.close()})()''' % (20 * len(ICONEN))
 subprocess.run(['node', '-e', js, json.dumps([blad, ster, str(UIT)])], check=True)
 vel = Image.open(UIT / '_iconen.png').convert('L')
-bewaar('icoon', 20, 20, [(97 + i, vel.crop((0, 20 * i, 20, 20 * i + 20)), 0, 0, 20) for i in range(len(ICONEN))])
+bewaar(UIT, 'icoon', 20, 20, [(97 + i, vel.crop((0, 20 * i, 20, 20 * i + 20)), 0, 0, 20) for i in range(len(ICONEN))])
 (UIT / '_iconen.png').unlink()

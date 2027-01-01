@@ -9,7 +9,7 @@ class Plaat {
     private const GEEL = 0xFFAA00;
     // Zoveel pixels schuiven de cijfers van de tijd in elkaar.
     private const TIJD_DICHT = 5;
-    private const GRONDLIJN = { :tijd => 140, :datum => 62, :waarde => 199, :onder => 228 };
+    private const GRONDLIJN = { :tijd => 140, :datum => 62, :waarde => 199, :onder => 223 };
     private const VAK_X = [58, 130, 202] as Array<Number>;
     // Tekens in het icoonlettertype, in de volgorde van Keuzes.
     private const ICOON = ["a", "b", "c", "d", "e", "f", "g"] as Array<String>;
@@ -71,7 +71,7 @@ class Plaat {
             datum = Gegevens.datum(true);
         }
         tekst(dc, 130, GRONDLIJN[:datum], datum, kiest ? zacht : inkt);
-        tijd(dc, Gegevens.tijd(), kiest ? zacht : inkt);
+        tekenTijd(dc, Gegevens.tijd(), kiest ? zacht : inkt);
 
         var kleuren = [rood, teal, inkt, inkt, blauw, rood, teal] as Array<Number>;
         for (var i = 0; i < 3; i++) {
@@ -110,7 +110,7 @@ class Plaat {
             onder = Keuzes.onder == Keuzes.ZON ? "Zon" : "Leeg";
         }
         if (kies >= 3) {
-            keuzevlak(dc, 46, 210, 168, 26, inkt);
+            keuzevlak(dc, 46, 204, 168, 27, inkt);
             onderKleur = 0x000000;
         }
         tekst(dc, 130, GRONDLIJN[:onder], onder, onderKleur);
@@ -149,7 +149,7 @@ class Plaat {
     }
 
     //! Per cijfer, want met een krappe letterafstand kapt het horloge het laatste cijfer af.
-    private function tijd(dc as Dc, s as String, kleur as Number) as Void {
+    private function tekenTijd(dc as Dc, s as String, kleur as Number) as Void {
         var tekens = s.toCharArray();
         var breed = -TIJD_DICHT * (tekens.size() - 1);
         for (var i = 0; i < tekens.size(); i++) {
