@@ -3,7 +3,7 @@ import { forgetLog } from './log'
 import type { LoginInput } from './loginLink'
 import { onActive } from './platform'
 import { createStore, useStore } from './store'
-import { shared, supabase } from './supabase'
+import { shared, storageKey, supabase } from './supabase'
 import { toast } from './toast'
 import { forgetViewing } from './viewing'
 
@@ -28,10 +28,11 @@ const patch = (values: Partial<Session>) => session.set((now) => ({ ...now, ...v
 const CACHE = 'mini:household'
 const DEMO_ORDER = 'mini:demo-order'
 
-function cachedHousehold(userId: string): Household | null {
+/** Wie hier het laatst was, met het huishouden. */
+function cached(): { userId: string; household: Household } | null {
   try {
-    const cached = JSON.parse(localStorage.getItem(CACHE) ?? 'null')
-    return cached?.userId === userId ? cached.household : null
+    const last = JSON.parse(localStorage.getItem(CACHE) ?? 'null')
+    return last?.userId && last.household ? last : null
   } catch {
     return null
   }
@@ -42,12 +43,20 @@ function remember() {
   localStorage.setItem(CACHE, JSON.stringify({ userId, household }))
 }
 
+/** Het huishouden komt uit Thuis en niet alleen uit wat we nog wisten. */
+let fresh = false
+
 export async function loadHousehold() {
   const { userId } = session.get()
   if (!supabase || !userId) return patch({ failed: false, household: null })
   // Meteen openen met wat we al weten, ook zonder bereik in de winkel
-  const known = cachedHousehold(userId)
+  const last = cached()
+  const known = last?.userId === userId ? last.household : null
   patch(known ? { failed: false, household: known, ready: true } : { failed: false, household: null })
+  // Zonder geldige login antwoordt Supabase met niets, en dat zou lijken op geen huishouden
+  const { data: auth } = await supabase.auth.getSession()
+  if (session.get().userId !== userId) return
+  if (!auth.session) return patch({ failed: !known })
   const { data, error } = await supabase
     .from('household_members')
     .select('households(id, name, category_order)')
@@ -56,8 +65,19 @@ export async function loadHousehold() {
     .maybeSingle()
   if (session.get().userId !== userId) return
   if (error) return patch({ failed: !known })
-  patch({ household: (data?.households ?? null) as unknown as Household | null })
+  patch({ failed: false, household: (data?.households ?? null) as unknown as Household | null })
+  fresh = true
   remember()
+}
+
+/** Van wie de bewaarde login is, ook als die verlopen is. */
+async function keptUser(): Promise<string | null> {
+  try {
+    const kept = await (shared?.storage ?? localStorage).getItem(storageKey)
+    return JSON.parse(kept ?? 'null')?.user?.id ?? null
+  } catch {
+    return null
+  }
 }
 
 let started: Promise<void> | null = null
@@ -70,17 +90,30 @@ async function begin() {
     patch({ ready: true, userId: 'demo', household: { id: 'demo', name: 'Thuis', category_order: order ? JSON.parse(order) : null } })
     return
   }
-  const { data } = await supabase.auth.getSession()
-  patch({ userId: data.session?.user.id ?? null })
-  await loadHousehold()
-  patch({ ready: true })
-  supabase.auth.onAuthStateChange((_event, now) => {
+  supabase.auth.onAuthStateChange((event, now) => {
     const userId = now?.user.id ?? null
-    if (userId === session.get().userId) return
-    patch({ userId, household: null })
+    // Zonder bereik is een verlopen login niet te vernieuwen. Dat is geen uitloggen: dat zegt Supabase apart.
+    if (!userId && event !== 'SIGNED_OUT') return
+    const same = userId === session.get().userId
+    if (same && (fresh || event === 'INITIAL_SESSION')) return
+    if (!same) {
+      fresh = false
+      patch({ userId, household: null })
+    }
     // Niet binnen de callback wachten op Supabase: dat blokkeert de auth-client
     setTimeout(loadHousehold)
   })
+  // Was je hier al, dan opent de app meteen; of de login nog klopt blijkt daarna
+  const last = cached()
+  if (last && (await keptUser()) === last.userId) {
+    patch({ userId: last.userId, household: last.household, ready: true })
+    void loadHousehold()
+  } else {
+    const { data } = await supabase.auth.getSession()
+    patch({ userId: data.session?.user.id ?? null })
+    await loadHousehold()
+    patch({ ready: true })
+  }
   if (shared) onActive(() => void followLogin())
 }
 
