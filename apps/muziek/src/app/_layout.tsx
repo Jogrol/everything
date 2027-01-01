@@ -1,19 +1,19 @@
 import { onActive } from '@mini/shared/lib/platform'
 import { AppShell } from '@mini/shared/ui/AppShell'
 import { ToastHost } from '@mini/shared/ui/ToastHost'
+import { day, night, ToneContext } from '@mini/shared/ui/tone'
 import { Stack, usePathname } from 'expo-router'
 import { useEffect } from 'react'
-import { AppState, View } from 'react-native'
+import { AppState, useColorScheme, View } from 'react-native'
 import { Bladen } from '../components/Bladen'
-import { usePalet } from '../components/kleur'
 import { laadBieb } from '../spotify/bieb'
 import { beginInlog, useInlog } from '../spotify/inlog'
 import { lokaal } from '../spotify/lokaal'
 import { kijkMee } from '../spotify/speler'
 
 export default function Layout() {
+  const tone = useColorScheme() === 'dark' ? night : day
   const { klaar, binnen } = useInlog()
-  const { grond } = usePalet()
   const pad = usePathname()
   useEffect(() => void beginInlog(), [])
   useEffect(() => {
@@ -39,8 +39,9 @@ export default function Layout() {
   }, [binnen])
   return (
     <AppShell ready={klaar}>
-      <View style={{ flex: 1, backgroundColor: grond }}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: grond } }}>
+      <ToneContext value={tone}>
+      <View style={{ flex: 1, backgroundColor: tone.ground }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tone.ground } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
           <Stack.Protected guard={binnen}>
@@ -54,6 +55,7 @@ export default function Layout() {
         <ToastHost atTop={pad === '/draaitafel'} />
         <Bladen />
       </View>
+      </ToneContext>
     </AppShell>
   )
 }

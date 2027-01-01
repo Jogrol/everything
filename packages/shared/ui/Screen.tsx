@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ToastHost } from './ToastHost'
-import { BAR_HEIGHT, barBottom, shadow } from './theme'
+import { BAR_HEIGHT, barBottom } from './theme'
+import { useTone } from './tone'
 
 interface Props {
   children: ReactNode
@@ -16,19 +17,20 @@ interface Props {
   sheets?: ReactNode
   /** Hoeveel hoger de melding moet staan om niets te bedekken. */
   toastLift?: number
-  /** Donkere grond: lichte tekens in de statusbalk en een donkere zwevende balk. */
-  dark?: string
+  /** Uit als de app de melding al boven alle schermen toont. */
+  toast?: boolean
 }
 
-export function Screen({ children, ground, bar, fade, sheets, toastLift, dark }: Props) {
+export function Screen({ children, ground, bar, fade, sheets, toastLift, toast = true }: Props) {
+  const tone = useTone()
   const { bottom } = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: ground }}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={tone.dark ? 'light' : 'dark'} />
       {children}
       {fade && <LinearGradient pointerEvents="none" colors={[`${fade}00`, fade]} locations={[0, 0.8]} style={[styles.fade, { height: barBottom(bottom) + 80 }]} />}
-      {bar && <View style={[styles.bar, { bottom: barBottom(bottom) }, dark ? { backgroundColor: dark } : null]}>{bar}</View>}
-      <ToastHost lift={toastLift} />
+      {bar && <View style={[styles.bar, { bottom: barBottom(bottom), backgroundColor: tone.bar, boxShadow: tone.barShadow }]}>{bar}</View>}
+      {toast && <ToastHost lift={toastLift} />}
       {sheets}
     </View>
   )
@@ -43,8 +45,6 @@ const styles = StyleSheet.create({
     height: BAR_HEIGHT,
     padding: 7,
     borderRadius: BAR_HEIGHT / 2,
-    backgroundColor: '#FFFFFFF2',
-    boxShadow: shadow.bar,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

@@ -5,28 +5,26 @@ import { useViewing } from '@mini/shared/lib/viewing'
 import { useMembers } from '@mini/shared/todos/members'
 import { byPosition, listTitle, lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import { useTodoNotices, useTodos } from '@mini/shared/todos/store'
-import { Pill, Quiet } from '@mini/shared/ui/Buttons'
+import { Check, Pill, Quiet } from '@mini/shared/ui/Buttons'
+import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
-import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, ease, radius, shadow } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { FadeIn, LinearTransition, useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Choice } from '../components/Choice'
-import { Ring } from '../components/Ring'
 import { SurpriseSheet } from '../components/SurpriseSheet'
 import { TaskRow } from '../components/TaskRow'
 import { TaskSheet, type Editing } from '../components/TaskSheet'
 import { useDrag } from '../components/useDrag'
 import { useToday } from '../components/useToday'
 
-const HEAD = '#45556F'
 /** Zo lang blijft een afgevinkte taak nog even staan. */
 const LINGER = 450
 const hints: Record<ListId, string> = { soon: 'Niets op de planning. Lekker.', later: 'Houd een taak vast en sleep hem hierheen.' }
@@ -148,12 +146,7 @@ export default function TasksScreen() {
       bar={
         <>
           {later.length > 0 && (
-            <Pressable accessibilityRole="button" onPress={surprise} style={({ pressed }) => [styles.surprise, pressed && { opacity: 0.6 }]}>
-              <Icon name="dobbel" color={color.taken} />
-              <Txt weight={550} color={color.taken}>
-                Verras me
-              </Txt>
-            </Pressable>
+            <Pill label="Verras me" icon="dobbel" fill="transparent" ink={color.taken} onPress={surprise} />
           )}
           <Pill label="Toevoegen" icon="plus" onPress={add} />
         </>
@@ -199,20 +192,16 @@ export default function TasksScreen() {
         {shared && <Choice options={[['all', 'Alles'], ...people, ['together', 'Samen']]} value={filter} onChange={setFilter} />}
 
         {empty && !todos.loading && (
-          <View style={styles.empty}>
-            <Title size={40}>{done.length ? 'Alles is gedaan' : 'Nog geen taken'}</Title>
-            <Txt color={color.soft} style={{ marginTop: 12, lineHeight: 24 }}>
-              {done.length ? 'Er staat niets meer open.' : 'Zet hier neer wat er in huis moet gebeuren. Wat kan wachten, gaat naar Later.'}
-            </Txt>
-          </View>
+          <EmptyCard
+            title={done.length ? 'Alles is gedaan' : 'Nog geen taken'}
+            text={done.length ? 'Er staat niets meer open.' : 'Zet hier neer wat er in huis moet gebeuren. Wat kan wachten, gaat naar Later.'}
+          />
         )}
 
         {!empty &&
           lists.map(([id, title]) => (
             <View key={id} onLayout={drag.onSection(id)}>
-              <View style={styles.head}>
-                <Heading title={title} count={shown[id].filter((t) => !t.done).length} />
-              </View>
+              <SectionHead title={title} count={shown[id].filter((t) => !t.done).length} ink={color.takenKop} />
               <View style={styles.shade} onLayout={drag.onInner(id)}>
                 <View style={styles.group}>
                   {shown[id].map((t, i) => (
@@ -242,15 +231,9 @@ export default function TasksScreen() {
 
         {done.length > 0 && (
           <View>
-            <View style={[styles.head, { minHeight: 48, marginBottom: 2 }]}>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDone }} onPress={() => setShowDone(!showDone)} style={styles.fold}>
-                <Heading title="Afgerond" count={done.length} />
-                <View style={showDone && { transform: [{ rotate: '180deg' }] }}>
-                  <Icon name="neer" size={18} color={color.soft} />
-                </View>
-              </Pressable>
+            <SectionHead title="Afgerond" count={done.length} ink={color.takenKop} open={showDone} onToggle={() => setShowDone(!showDone)}>
               {showDone && <Quiet label="Wis" onPress={todos.clearDone} />}
-            </View>
+            </SectionHead>
             {showDone && (
               <View style={styles.shade}>
                 <View style={styles.group}>
@@ -275,24 +258,12 @@ export default function TasksScreen() {
   )
 }
 
-function Heading({ title, count }: { title: string; count: number }) {
-  return (
-    <Txt size={15} weight={550} color={HEAD} accessibilityRole="header">
-      {title}
-      <Txt size={15} color={color.soft}>
-        {'  '}
-        {count}
-      </Txt>
-    </Txt>
-  )
-}
-
 /** De taak onder je vinger. */
 function Lifted({ todo, steps, y }: { todo: Todo; steps: Todo[]; y: ReturnType<typeof useDrag>['y'] }) {
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() - 33 }] }))
   return (
     <Animated.View pointerEvents="none" style={[styles.lifted, place]}>
-      <Ring on={false} share={steps.length ? steps.filter((s) => s.done).length / steps.length : undefined} />
+      <Check on={false} fill={color.taken} edge={color.takenRand} share={steps.length ? steps.filter((s) => s.done).length / steps.length : undefined} />
       <Txt weight={550} numberOfLines={1} style={{ flex: 1 }}>
         {todo.title}
       </Txt>
@@ -301,10 +272,6 @@ function Lifted({ todo, steps, y }: { todo: Todo; steps: Todo[]; y: ReturnType<t
 }
 
 const styles = StyleSheet.create({
-  surprise: { flexGrow: 1, flexBasis: 0, height: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  empty: { paddingTop: 28, paddingHorizontal: 22, paddingBottom: 24, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card },
-  head: { minHeight: 30, marginHorizontal: 6, marginBottom: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  fold: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
   shade: { borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card },
   group: { borderRadius: radius.group, overflow: 'hidden' },
   hair: { borderTopWidth: 1, borderTopColor: color.line },
@@ -316,7 +283,7 @@ const styles = StyleSheet.create({
     right: 10,
     height: 66,
     paddingHorizontal: 14,
-    borderRadius: 22,
+    borderRadius: radius.group,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,

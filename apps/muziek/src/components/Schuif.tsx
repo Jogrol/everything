@@ -1,16 +1,16 @@
 import { Txt } from '@mini/shared/ui/Text'
+import { useTone } from '@mini/shared/ui/tone'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { usePalet } from './kleur'
 
 const KNOP = 26
 
 /** Volume, van 0 tot 100. Geeft pas door als je loslaat. */
 export function Schuif({ waarde, zet }: { waarde: number; zet: (v: number) => void }) {
-  const k = usePalet()
+  const k = useTone()
   const breed = useSharedValue(1)
   const nu = useSharedValue(waarde)
   useEffect(() => nu.set(waarde), [waarde, nu])
@@ -27,7 +27,7 @@ export function Schuif({ waarde, zet }: { waarde: number; zet: (v: number) => vo
   const vol = useAnimatedStyle(() => ({ width: (nu.get() / 100) * (breed.get() - KNOP) + KNOP / 2 }))
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 12 }}>
-      <Txt size={16} color={k.sub}>
+      <Txt size={16} color={k.soft}>
         Volume
       </Txt>
       <GestureDetector gesture={sleep}>

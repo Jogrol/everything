@@ -3,12 +3,13 @@ import { isDemo } from '@mini/shared/lib/supabase'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Chip, Quiet, Round } from '@mini/shared/ui/Buttons'
+import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
-import { aboveBar, barBottom, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
+import { aboveBar, BAR_HEIGHT, barBottom, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -66,7 +67,7 @@ export default function AllScreen() {
               value={query}
               onChangeText={setQuery}
               placeholder="Zoek recept"
-              placeholderTextColor="#FFFFFFB8"
+              placeholderTextColor={color.glass}
               selectionColor={color.boodschappen}
               cursorColor={color.white}
               accessibilityLabel="Zoek op recept of ingrediënt"
@@ -108,7 +109,7 @@ export default function AllScreen() {
                 contentContainerStyle={{ paddingHorizontal: EDGE, gap: 9 }}
               >
                 {[null, ...recipes.tags].map((t) => (
-                  <Chip key={t ?? ''} label={t ?? 'Alles'} on={tag === t} rest="#F1F2F1" onPress={() => setTag(t === tag ? null : t)} />
+                  <Chip key={t ?? ''} label={t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Alles'} on={tag === t} fill={color.recepten} rest={color.field} onPress={() => setTag(t === tag ? null : t)} />
                 ))}
               </ScrollView>
             )}
@@ -118,14 +119,7 @@ export default function AllScreen() {
         ListFooterComponent={
           <>
             {recipes.all.length > 0 && !shown.length && (
-              <View style={styles.nothing}>
-                <Title size={36}>Niets gevonden</Title>
-                {!!query.trim() && (
-                  <Txt size={19} weight={500} style={{ marginTop: 12 }}>
-                    Je hebt geen recept met “{query.trim()}”. Geef Claude een link naar een recept, dan staat het hier.
-                  </Txt>
-                )}
-              </View>
+              <EmptyCard title="Niets gevonden" text={query.trim() ? `Je hebt geen recept met “${query.trim()}”. Geef Claude een link naar een recept, dan staat het hier.` : undefined} />
             )}
             <View style={{ marginTop: 14 }}>{claudeButton}</View>
             {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
@@ -171,8 +165,8 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     padding: 7,
-    borderRadius: 37,
-    backgroundColor: '#FFFFFF',
+    borderRadius: BAR_HEIGHT / 2,
+    backgroundColor: color.white,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -181,13 +175,12 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 60,
     paddingHorizontal: 18,
-    borderRadius: 30,
+    borderRadius: radius.button,
     backgroundColor: color.ink,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
   },
   input: { flex: 1, minWidth: 0, height: 60, padding: 0, color: color.white, fontFamily: font(550), fontSize: 17 },
-  tile: { height: 236, paddingTop: 16, paddingLeft: 14, paddingRight: 10, borderRadius: 26, overflow: 'hidden' },
-  nothing: { marginTop: 6, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 26, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card },
+  tile: { height: 236, paddingTop: 16, paddingLeft: 14, paddingRight: 10, borderRadius: radius.group, overflow: 'hidden' },
 })

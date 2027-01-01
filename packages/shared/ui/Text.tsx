@@ -1,5 +1,5 @@
 import { Text as RNText, type TextProps } from 'react-native'
-import { color } from './theme'
+import { useTone } from './tone'
 
 /** Geist in de vier diktes van het ontwerp. Elke dikte is een eigen bestand, want Android kiest zelf geen tussenmaat. */
 export const fonts = {
@@ -17,22 +17,24 @@ interface Props extends TextProps {
   color?: string
 }
 
-export function Txt({ size = 17, weight = 400, color: ink = color.ink, style, ...rest }: Props) {
+export function Txt({ size = 17, weight = 400, color, style, ...rest }: Props) {
+  const tone = useTone()
   return (
     <RNText
       {...rest}
-      style={[{ fontFamily: font(weight), fontSize: size, lineHeight: Math.round(size * 1.32), letterSpacing: size * -0.012, color: ink }, style]}
+      style={[{ fontFamily: font(weight), fontSize: size, lineHeight: Math.round(size * 1.32), letterSpacing: size * -0.012, color: color ?? tone.ink }, style]}
     />
   )
 }
 
 /** Titels en bedragen: groot, strak en dicht op elkaar. */
-export function Title({ size = 32, color: ink = color.ink, style, ...rest }: Omit<Props, 'weight'>) {
+export function Title({ size = 32, color, style, ...rest }: Omit<Props, 'weight'>) {
+  const tone = useTone()
   return (
     <RNText
       accessibilityRole="header"
       {...rest}
-      style={[{ fontFamily: font(500), fontSize: size, lineHeight: Math.round(size * 1.06), letterSpacing: size * -0.05, color: ink }, style]}
+      style={[{ fontFamily: font(500), fontSize: size, lineHeight: Math.round(size * 1.06), letterSpacing: size * -0.05, color: color ?? tone.ink }, style]}
     />
   )
 }

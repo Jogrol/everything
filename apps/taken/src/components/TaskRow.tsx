@@ -1,12 +1,11 @@
 import { deadline } from '@mini/shared/todos/dates'
 import type { Todo } from '@mini/shared/todos/model'
+import { Check } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native'
-import { Ring } from './Ring'
 
-const DONE = '#63696E'
 const urgencyInk = { late: color.danger, today: color.taken, calm: color.soft }
 
 interface Props {
@@ -32,7 +31,7 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
       <View style={styles.row}>
         <Tick todo={todo} share={steps.length ? ready / steps.length : undefined} onToggle={onToggle} style={styles.tick} />
         <Pressable accessibilityRole="button" accessibilityHint={actions && 'Houd vast om te verslepen'} onPress={onOpen} {...actions} style={styles.main}>
-          <Txt weight={550} color={todo.done ? DONE : color.ink} style={[{ lineHeight: 21 }, todo.done && styles.struck]}>
+          <Txt weight={550} color={todo.done ? color.faint : color.ink} style={[{ lineHeight: 21 }, todo.done && styles.struck]}>
             {todo.title}
           </Txt>
           {(due || steps.length > 0 || who || todo.notes) && (
@@ -76,7 +75,7 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
           {steps.map((s) => (
             <View key={s.id} style={styles.step}>
               <Tick todo={s} onToggle={onToggle} style={{ width: 50 }} />
-              <Txt size={16} color={s.done ? DONE : color.ink} style={[{ flex: 1, paddingVertical: 8, paddingLeft: 4 }, s.done && styles.struck]}>
+              <Txt size={16} color={s.done ? color.faint : color.ink} style={[{ flex: 1, paddingVertical: 8, paddingLeft: 4 }, s.done && styles.struck]}>
                 {s.title}
               </Txt>
             </View>
@@ -90,7 +89,7 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
 function Tick({ todo, share, onToggle, style }: { todo: Todo; share?: number; onToggle: (t: Todo) => void; style: object }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={todo.title} accessibilityState={{ checked: todo.done }} onPress={() => onToggle(todo)} style={[styles.press, style]}>
-      <Ring on={todo.done} share={share} />
+      <Check on={todo.done} fill={color.taken} mark={color.white} edge={color.takenRand} share={share} />
     </Pressable>
   )
 }

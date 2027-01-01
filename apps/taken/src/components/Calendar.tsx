@@ -27,7 +27,7 @@ export function Calendar({ year, month, today, value, onPick }: { year: number; 
                   onPress={() => onPick(day.iso)}
                   style={[styles.day, day.iso === today && styles.today, day.iso === value && styles.chosen]}
                 >
-                  <Txt size={16} weight={500} color={day.iso === value ? color.white : day.iso < today ? '#6B7075' : color.ink}>
+                  <Txt size={16} weight={500} color={day.iso === value ? color.white : day.iso < today ? color.faint : color.ink}>
                     {day.day}
                   </Txt>
                 </Pressable>

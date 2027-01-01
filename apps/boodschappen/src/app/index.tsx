@@ -8,12 +8,13 @@ import { outdated, waiting } from '@mini/shared/shopping/basket'
 import { useShopping, useShoppingNotices, type ShoppingItem } from '@mini/shared/shopping/store'
 import { useTicking } from '@mini/shared/shopping/ticking'
 import { Group, Pill, Quiet, Round, Suggestion } from '@mini/shared/ui/Buttons'
+import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
-import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
+import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AddSheet } from '../components/AddSheet'
@@ -127,43 +128,34 @@ export default function ListScreen() {
         </View>
 
         {empty && done.length > 0 && (
-          <View style={styles.card}>
-            <Title size={40} style={{ marginTop: 4, marginBottom: 24 }}>
-              Alles ligt in het mandje
-            </Title>
-            <View style={{ flexDirection: 'row' }}>
-              <Pill pale label="Wis de lijst" onPress={clearBasket} />
-            </View>
-          </View>
+          <EmptyCard title="Alles ligt in het mandje">
+            <Pill pale wide label="Wis de lijst" onPress={clearBasket} />
+          </EmptyCard>
         )}
         {empty && !done.length && (
-          <View style={styles.card}>
-            <Title size={38}>De lijst is leeg</Title>
+          <EmptyCard title="De lijst is leeg" text={suggestions.length > 0 ? 'Dit haal je vaak:' : undefined}>
             {suggestions.length > 0 && (
-              <>
-                <Txt size={19} weight={500} style={{ marginTop: 12, marginBottom: 20 }}>
-                  Dit haal je vaak:
-                </Txt>
-                <View style={styles.chips}>
-                  {suggestions.map((s) => (
-                    <Suggestion key={s} label={s} fill="#F3F1E8" onPress={() => shop.addFromText(s)} />
-                  ))}
-                </View>
-              </>
+              <View style={styles.chips}>
+                {suggestions.map((s) => (
+                  <Suggestion key={s} label={s} fill={color.boodschappenPale} onPress={() => shop.addFromText(s)} />
+                ))}
+              </View>
             )}
-          </View>
+          </EmptyCard>
         )}
 
         {shop.groupItems(listed).map((g) => (
           <View key={g.id}>
-            <Head title={g.title} />
+            <SectionHead title={g.title} ink={color.boodschappenKop} />
             <Group>{g.items.map(row)}</Group>
           </View>
         ))}
 
         {done.length > 0 && (
           <View>
-            <Head title="In het mandje">{!empty && <Quiet label="Wis" onPress={clearBasket} />}</Head>
+            <SectionHead title="In het mandje" ink={color.boodschappenKop}>
+              {!empty && <Quiet label="Wis" onPress={clearBasket} />}
+            </SectionHead>
             <Group>{done.map(row)}</Group>
           </View>
         )}
@@ -181,23 +173,10 @@ export default function ListScreen() {
   )
 }
 
-function Head({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Txt size={15} weight={550} color="#6A5B2C" accessibilityRole="header" style={{ flex: 1 }}>
-        {title}
-      </Txt>
-      {children}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   count: { minWidth: 50, height: 50, paddingHorizontal: 12, borderRadius: 25, backgroundColor: color.boodschappen, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 5, right: 5, minWidth: 21, height: 21, paddingHorizontal: 5, borderRadius: 11, backgroundColor: color.boodschappen, alignItems: 'center' },
-  card: { paddingTop: 24, paddingHorizontal: 20, paddingBottom: 24, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 9 },
-  section: { minHeight: 30, marginHorizontal: 6, marginBottom: 7, flexDirection: 'row', alignItems: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
 })

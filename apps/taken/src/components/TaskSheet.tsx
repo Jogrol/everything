@@ -3,11 +3,11 @@ import type { Member } from '@mini/shared/todos/members'
 import { lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import type { Todos } from '@mini/shared/todos/store'
 import { Chip, Pill, Remove, Round, Segment } from '@mini/shared/ui/Buttons'
-import { Field, type FieldRef } from '@mini/shared/ui/Field'
+import { Field, Labeled, type FieldRef } from '@mini/shared/ui/Field'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Calendar } from './Calendar'
 import { Choice } from './Choice'
@@ -92,8 +92,8 @@ export function TaskSheet({ open, onClose, editing, todos, today, people }: Prop
             <Title style={{ flex: 1 }}>
               {upper(monthName(shown.getMonth()))} {shown.getFullYear()}
             </Title>
-            {month > 0 && <Round label="Vorige maand" icon="terug" size={21} style={styles.arrow} onPress={() => setMonth(month - 1)} />}
-            <Round label="Volgende maand" icon="door" size={21} style={styles.arrow} onPress={() => setMonth(month + 1)} />
+            {month > 0 && <Round label="Vorige maand" icon="terug" size={21} box={48} fill={color.pale} onPress={() => setMonth(month - 1)} />}
+            <Round label="Volgende maand" icon="door" size={21} box={48} fill={color.pale} onPress={() => setMonth(month + 1)} />
           </View>
         }
         footer={<Pill pale label="Terug" onPress={() => setMonth(null)} />}
@@ -140,7 +140,7 @@ export function TaskSheet({ open, onClose, editing, todos, today, people }: Prop
           placeholder="Wat moet er gebeuren?"
           autoComplete="off"
           returnKeyType="done"
-          style={{ minHeight: 60, borderRadius: 20, fontFamily: font(550), fontSize: 18 }}
+          style={{ minHeight: 60, fontFamily: font(550), fontSize: 18 }}
         />
       }
       footer={
@@ -160,44 +160,32 @@ export function TaskSheet({ open, onClose, editing, todos, today, people }: Prop
       }
     >
       {more && (
-        <Part label="Stappen">
+        <Labeled label="Stappen">
           <StepsField steps={steps} onChange={setSteps} typed={typed} onType={setTyped} onAdd={addStep} />
-        </Part>
+        </Labeled>
       )}
-      {more && <Field value={notes} onChangeText={setNotes} accessibilityLabel="Notitie" placeholder="Notitie" multiline style={{ minHeight: 74, borderRadius: 20, fontSize: 16 }} />}
-      <Part label="Lijst">
+      {more && <Field value={notes} onChangeText={setNotes} accessibilityLabel="Notitie" placeholder="Notitie" multiline style={{ minHeight: 74, fontSize: 16 }} />}
+      <Labeled label="Lijst">
         <Segment tall options={lists} value={list} onChange={setList} />
-      </Part>
-      <Part label="Deadline">
+      </Labeled>
+      <Labeled label="Deadline">
         <View style={styles.chips}>
           {quick.map(([iso, label], i) => (
             <Chip key={label} label={label} on={i === chosen} fill={color.taken} onPress={() => setDue(iso)} />
           ))}
           <Chip label={chosen < 0 && due ? upper(shortDate(due)) : 'Datum'} on={chosen < 0} fill={color.taken} onPress={openCalendar} />
         </View>
-      </Part>
+      </Labeled>
       {people.length > 0 && (
-        <Part label="Voor wie">
+        <Labeled label="Voor wie">
           <Choice max={3} options={[['', 'Samen'], ...people]} value={assignee ?? ''} onChange={(id) => setAssignee(id || null)} />
-        </Part>
+        </Labeled>
       )}
     </Sheet>
-  )
-}
-
-function Part({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: 7 }}>
-      <Txt size={15} weight={550} color={color.soft} style={{ marginHorizontal: 4 }}>
-        {label}
-      </Txt>
-      {children}
-    </View>
   )
 }
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   month: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  arrow: { width: 48, height: 48, backgroundColor: color.pale },
 })

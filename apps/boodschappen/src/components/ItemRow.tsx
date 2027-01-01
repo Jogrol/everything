@@ -19,9 +19,9 @@ export function ItemRow({ item, atJumbo, onToggle, onHold }: { item: ShoppingIte
         onLongPress={onHold}
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.paper }]}
       >
-        <Check on={item.checked} fill={color.boodschappen} edge="#A8934A" />
+        <Check on={item.checked} fill={color.boodschappen} edge={color.boodschappenRand} />
         <View style={{ flex: 1 }}>
-          <Txt size={18} weight={550} color={item.checked ? '#6B7075' : color.ink} style={item.checked && { textDecorationLine: 'line-through' }}>
+          <Txt size={18} weight={550} color={item.checked ? color.faint : color.ink} style={item.checked && { textDecorationLine: 'line-through' }}>
             {item.name}
           </Txt>
           {item.not_at_jumbo && (
@@ -37,7 +37,7 @@ export function ItemRow({ item, atJumbo, onToggle, onHold }: { item: ShoppingIte
         )}
         {atJumbo !== undefined && (
           <View accessible={atJumbo} accessibilityLabel={atJumbo ? 'In je Jumbo-mandje' : undefined} style={{ width: 20 }}>
-            {atJumbo && <Icon name="kar" size={20} color="#8A7430" />}
+            {atJumbo && <Icon name="kar" size={20} color={color.boodschappenInkt} />}
           </View>
         )}
       </Pressable>

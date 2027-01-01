@@ -3,7 +3,7 @@ import type { Shopping } from '@mini/shared/shopping/store'
 import { Pill } from '@mini/shared/ui/Buttons'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Txt } from '@mini/shared/ui/Text'
-import { color, shadow } from '@mini/shared/ui/theme'
+import { color, radius, shadow } from '@mini/shared/ui/theme'
 import * as Clipboard from 'expo-clipboard'
 import { Share, View } from 'react-native'
 
@@ -38,7 +38,7 @@ export function ShareSheet({ open, onClose, shop }: { open: boolean; onClose: ()
         </>
       }
     >
-      <View style={{ paddingVertical: 16, paddingHorizontal: 18, gap: 14, borderRadius: 25, backgroundColor: color.white, boxShadow: shadow.card }}>
+      <View style={{ paddingVertical: 16, paddingHorizontal: 18, gap: 14, borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card }}>
         {groups.map((g) => (
           <View key={g.id} style={{ gap: 3 }}>
             <Txt size={18} weight={650}>

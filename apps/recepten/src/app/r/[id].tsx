@@ -91,7 +91,7 @@ export default function RecipeScreen() {
             <Title size={titleSize(recipe.title, 38, width - 96)} style={{ flex: 1, marginTop: 6 }}>
               {recipe.title}
             </Title>
-            <Round label="Bewerk recept" icon="pen" size={21} style={styles.edit} onPress={() => setEditing(true)} />
+            <Round label="Bewerk recept" icon="pen" size={21} box={48} fill={color.glass} onPress={() => setEditing(true)} />
           </View>
           {photo ? (
             <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={styles.photo} />
@@ -181,11 +181,10 @@ function Fact({ icon, text, underline }: { icon?: IconName; text: string; underl
 const styles = StyleSheet.create({
   header: { overflow: 'hidden' },
   titleRow: { minHeight: 112, paddingLeft: 20, paddingRight: 16, flexDirection: 'row', alignItems: 'flex-start' },
-  edit: { width: 48, height: 48, backgroundColor: '#FFFFFFB8' },
-  photo: { flexGrow: 1, minHeight: 290, marginTop: 14, marginHorizontal: 16, marginBottom: -40, borderRadius: 20 },
+  photo: { flexGrow: 1, minHeight: 290, marginTop: 14, marginHorizontal: 16, marginBottom: -40, borderRadius: radius.group },
   article: { paddingTop: 26, paddingHorizontal: 22, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.white },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 8 },
   ingredient: { flexDirection: 'row', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: color.line },
   number: { width: 30, fontFamily: font(500), fontSize: 24, lineHeight: 29, letterSpacing: -1.2, color: color.receptenInkt },
-  notes: { marginTop: 28, paddingVertical: 20, paddingHorizontal: 22, borderRadius: 25, backgroundColor: color.field },
+  notes: { marginTop: 28, paddingVertical: 20, paddingHorizontal: 22, borderRadius: radius.group, backgroundColor: color.field },
 })

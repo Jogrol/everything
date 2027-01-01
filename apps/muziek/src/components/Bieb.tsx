@@ -1,6 +1,10 @@
 import { useStore } from '@mini/shared/lib/store'
+import { Round, Segment } from '@mini/shared/ui/Buttons'
+import { useClaudeNote } from '@mini/shared/ui/ClaudeSheet'
+import { Icon } from '@mini/shared/ui/Icon'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
+import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactElement } from 'react'
@@ -10,11 +14,9 @@ import { useTint } from '../muziek/tinten'
 import { uitleg } from '../spotify/api'
 import { albums as albumStore, alleArtiesten, FAVORIETEN, favorieten, gevolgd, laadBieb, laadFout, lijsten as lijstStore, MAX_FAVORIETEN } from '../spotify/bieb'
 import { favorietenPlaat, leg, nummerNu, useSpeler } from '../spotify/speler'
-import { Melding, Rond, styles, Wachten } from './Basis'
+import { Melding, styles, Wachten } from './Basis'
 import { toon } from './bladStand'
-import { usePalet } from './kleur'
 import { AlbumTegel, LijstRij, NummerRij } from './Rijen'
-import { Teken } from './Teken'
 import { Vlak } from './Vlak'
 
 const TABS = [
@@ -24,12 +26,16 @@ const TABS = [
   ['nummers', 'Nummers'],
 ] as const
 type Tab = (typeof TABS)[number][0]
+/** Kop en uitleg als er niets staat. */
+type Niets = [kop: string, tekst?: string]
+const CLAUDE =
+  'Claude bedient je muziek via Spotify. Koppel Spotify in de Claude-app en vraag om een plaat op te zetten, iets in de wachtrij te zetten of een lijst te maken. Wat Claude verandert, zie je hier terug.'
 /** Blijft staan als je tussendoor de app verlaat, niet na opnieuw opstarten. */
 let laatsteTab: Tab = 'lijsten'
 
 /** Je muziek uit Spotify, gewoon op een rij. */
 export function Bieb() {
-  const k = usePalet()
+  const k = useTone()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { width } = useFrame()
@@ -46,54 +52,39 @@ export function Bieb() {
   const artiesten = useMemo(() => volg && albums && alleArtiesten(volg, albums), [volg, albums])
   const kolommen = Math.max(2, Math.floor((width - 24) / 200))
   const tegel = Math.floor((width - 40 - 16 * (kolommen - 1)) / kolommen)
+  const { claudeButton, claudeSheet } = useClaudeNote(CLAUDE)
   const kies = (t: Tab) => zetTab((laatsteTab = t))
 
   const kop = (
     <View style={{ paddingBottom: tab === 'albums' ? 22 : 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <Title size={38} color={k.ink}>
+        <Title size={38}>
           Muziek
         </Title>
-        <Rond naam="zoek" label="Zoek muziek" doe={() => router.push('/zoek')} />
+        <Round icon="zoek" label="Zoek muziek" box={48} size={24} fill={k.pale} onPress={() => router.push('/zoek')} />
       </View>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', padding: 4, borderRadius: 25, backgroundColor: k.pale }}>
-        {TABS.map(([id, naam]) => {
-          const aan = id === tab
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: aan }}
-              onPress={() => kies(id)}
-              style={[styles.midden, { flexGrow: 1, height: 44, paddingHorizontal: 6, borderRadius: 22 }, aan && { backgroundColor: k.donker ? '#FFFFFF24' : k.vlak, boxShadow: k.donker ? undefined : '0 0 0 0.5px #17191B14, 0 6px 14px -8px #17191B59' }]}
-            >
-              <Txt size={15} weight={550} numberOfLines={1} color={aan ? k.ink : k.sub} style={{ letterSpacing: -0.35 }}>
-                {naam}
-              </Txt>
-            </Pressable>
-          )
-        })}
-      </View>
+      <Segment tabs tall uneven options={TABS} value={tab} onChange={kies} />
     </View>
   )
   const voet = (
     <View style={{ alignItems: 'center', paddingTop: 20 }}>
       {tab === 'nummers' && fav?.length === MAX_FAVORIETEN && (
-        <Txt size={15} color={k.sub} style={{ marginBottom: 8 }}>
+        <Txt size={15} color={k.soft} style={{ marginBottom: 8 }}>
           Dit zijn je nieuwste {MAX_FAVORIETEN}.
         </Txt>
       )}
       <Pressable accessibilityRole="button" accessibilityLabel="Je Spotify, openen of ontkoppelen" onPress={() => toon('spotify')} style={({ pressed }) => [styles.regel, { gap: 9, minHeight: 48, paddingHorizontal: 12 }, pressed && { opacity: 0.6 }]}>
-        <Teken naam="spotify" maat={24} kleur={k.ink} />
-        <Txt size={15} color={k.sub}>
+        <Icon name="spotify" />
+        <Txt size={15} color={k.soft}>
           Uit je Spotify
         </Txt>
       </Pressable>
+      {claudeButton}
     </View>
   )
-  const leeg = (er: unknown[] | null, tekst: string) => (er ? <Melding tekst={tekst} /> : fout ? <Melding tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => void laadBieb(true)} /> : <Wachten />)
+  const leeg = (er: unknown[] | null, [kop, tekst]: Niets) => (er ? <Melding kop={kop} tekst={tekst} /> : fout ? <Melding kop="Je muziek laadt niet" tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => void laadBieb(true)} /> : <Wachten />)
 
-  function rij<T>(data: T[] | null, sleutel: (x: T, i: number) => string, teken: (x: T, i: number) => ReactElement, niets: string, extra?: { kolommen: number }) {
+  function rij<T>(data: T[] | null, sleutel: (x: T, i: number) => string, teken: (x: T, i: number) => ReactElement, niets: Niets, extra?: { kolommen: number }) {
     return (
       <FlatList
         // Een andere indeling is een andere lijst
@@ -116,21 +107,21 @@ export function Bieb() {
   const mijnLijsten = lijsten && [{ id: FAVORIETEN, titel: 'Favoriete nummers', hoesKlein: null, aantal: fav?.length ?? 0, hart: true }, ...lijsten, null]
   return (
     <Vlak>
-      {tab === 'lijsten' && rij(mijnLijsten, (l) => l?.id ?? 'nieuw', (l) => (l ? <LijstRij l={l} /> : <NieuweLijst />), '')}
-      {tab === 'albums' && rij(albums, (a) => a.id, (a) => <AlbumTegel a={a} breed={tegel} sub={a.artiest} />, 'Nog geen albums. Zoek er een en bewaar hem met het plusje.', { kolommen })}
+      {tab === 'lijsten' && rij(mijnLijsten, (l) => l?.id ?? 'nieuw', (l) => (l ? <LijstRij l={l} /> : <NieuweLijst />), ['Nog geen lijsten'])}
+      {tab === 'albums' && rij(albums, (a) => a.id, (a) => <AlbumTegel a={a} breed={tegel} sub={a.artiest} />, ['Nog geen albums', 'Zoek er een en bewaar hem met het plusje.'], { kolommen })}
       {tab === 'artiesten' &&
         rij(
           artiesten,
           (a) => a.id,
           (a) => (
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/artiest/${a.id}`)} style={({ pressed }) => [styles.regel, { minHeight: 62, borderBottomWidth: 1, borderColor: k.lijn }, pressed && { opacity: 0.6 }]}>
-              <Txt size={19} weight={550} numberOfLines={1} color={k.ink} style={{ flex: 1 }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/artiest/${a.id}`)} style={({ pressed }) => [styles.regel, { minHeight: 62, borderBottomWidth: 1, borderColor: k.line }, pressed && { opacity: 0.6 }]}>
+              <Txt size={19} weight={550} numberOfLines={1} style={{ flex: 1 }}>
                 {a.naam}
               </Txt>
-              <Teken naam="door" maat={20} kleur={k.sub} />
+              <Icon name="door" size={20} color={k.soft} />
             </Pressable>
           ),
-          'Nog geen artiesten. Ze komen hier vanzelf als je albums bewaart.',
+          ['Nog geen artiesten', 'Ze komen hier vanzelf als je albums bewaart.'],
         )}
       {tab === 'nummers' &&
         rij(
@@ -140,7 +131,7 @@ export function Bieb() {
             <NummerRij
               n={n}
               aan={nu?.uri === n.uri}
-              accent={k.donker ? tint.tekstDonker : tint.tekst}
+              accent={k.dark ? tint.tekstDonker : tint.tekst}
               lijstId={FAVORIETEN}
               speel={() => {
                 router.push('/draaitafel')
@@ -148,8 +139,9 @@ export function Bieb() {
               }}
             />
           ),
-          'Nog geen favorieten. Tik bij een nummer op de drie puntjes.',
+          ['Nog geen favorieten', 'Tik bij een nummer op de drie puntjes.'],
         )}
+      {claudeSheet}
     </Vlak>
   )
 }
@@ -158,13 +150,13 @@ export function Bieb() {
 export const speelbaarVoor = (lijst: { speelbaar: boolean }[], i: number) => lijst.slice(0, i).filter((n) => n.speelbaar).length
 
 function NieuweLijst() {
-  const k = usePalet()
+  const k = useTone()
   return (
     <Pressable accessibilityRole="button" onPress={() => toon('nieuw', { nummer: null })} style={({ pressed }) => [styles.regel, { minHeight: 78 }, pressed && { opacity: 0.6 }]}>
       <View style={[styles.midden, { width: 62, height: 62, borderRadius: 4, backgroundColor: k.pale }]}>
-        <Teken naam="plus" kleur={k.ink} />
+        <Icon name="plus" />
       </View>
-      <Txt weight={550} color={k.ink}>
+      <Txt weight={550}>
         Nieuwe lijst
       </Txt>
     </Pressable>

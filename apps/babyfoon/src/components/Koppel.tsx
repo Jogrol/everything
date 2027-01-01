@@ -1,4 +1,4 @@
-import { Pill } from '@mini/shared/ui/Buttons'
+import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
@@ -9,18 +9,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { licht } from '../kleuren'
 import { nieuwGeheim } from '../lijn/geheim'
 import { koppelMet, wachtOpKoppeling, type KoppelFout } from '../lijn/koppelen'
-import { RondeKnop } from './Knop'
 
 function Vel({ kop, uitleg, onTerug, children }: { kop: string; uitleg: string; onTerug: () => void; children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets()
   return (
-    <Screen ground={licht.grond}>
+    <Screen ground={licht.ground}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: top + 16, paddingBottom: bottom + 24, paddingHorizontal: 22 }}>
-        <RondeKnop label="Terug" icon="terug" inkt={color.ink} vlak={licht.knop} style={{ marginLeft: -6 }} onPress={onTerug} />
+        <Round label="Terug" icon="terug" size={22} box={48} fill={licht.pale} style={{ marginLeft: -6 }} onPress={onTerug} />
         <Title size={38} style={{ marginTop: 24 }}>
           {kop}
         </Title>
-        <Txt color={licht.grijs} style={{ marginTop: 12, marginBottom: 32 }}>
+        <Txt color={licht.soft} style={{ marginTop: 12, marginBottom: 32 }}>
           {uitleg}
         </Txt>
         {children}
@@ -52,9 +51,9 @@ export function ToonCode({ onKlaar, onTerug }: { onKlaar: (geheim: string) => vo
           </Text>
         )}
       </View>
-      {code === null && <Pill label="Maak een nieuwe code" style={{ flexGrow: 0, flexBasis: 60, marginTop: 16 }} onPress={() => setRonde(ronde + 1)} />}
+      {code === null && <Pill wide label="Maak een nieuwe code" style={{ marginTop: 16 }} onPress={() => setRonde(ronde + 1)} />}
       <View style={{ flex: 1, minHeight: 24 }} />
-      <Txt size={16} color={licht.grijs}>
+      <Txt size={16} color={licht.soft}>
         Beide telefoons hebben internet nodig, via wifi of mobiel. Koppelen hoeft maar één keer.
       </Txt>
     </Vel>
@@ -88,7 +87,7 @@ export function TypCode({ onKlaar, onTerug }: { onKlaar: (geheim: string) => voi
     <Vel kop="Typ de code" uitleg="Hij staat op de telefoon bij de baby." onTerug={onTerug}>
       <View accessible accessibilityLabel={`${code.length} van 6 cijfers ingevuld`} style={{ flexDirection: 'row', gap: 8 }}>
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <View key={i} style={{ flex: 1, height: 76, borderRadius: 18, backgroundColor: color.white, borderWidth: i === code.length ? 2 : 1, borderColor: i === code.length ? color.babyfoon : color.edge, alignItems: 'center', justifyContent: 'center' }}>
+          <View key={i} style={{ flex: 1, height: 76, borderRadius: radius.field, backgroundColor: color.white, borderWidth: i === code.length ? 2 : 1, borderColor: i === code.length ? color.babyfoon : color.edge, alignItems: 'center', justifyContent: 'center' }}>
             <Txt size={36} weight={500} style={{ lineHeight: 42 }}>
               {code[i] ?? ''}
             </Txt>
@@ -112,7 +111,7 @@ export function TypCode({ onKlaar, onTerug }: { onKlaar: (geheim: string) => voi
                   accessibilityLabel={c === 'wis' ? 'Wis laatste cijfer' : c}
                   disabled={bezig}
                   onPress={() => (c === 'wis' ? setCode((nu) => nu.slice(0, -1)) : typ(c))}
-                  style={({ pressed }) => [{ flex: 1, height: 64, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, c !== 'wis' && { backgroundColor: color.white, boxShadow: '0 0 0 0.5px #17191B12' }, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [{ flex: 1, height: 64, borderRadius: radius.group, alignItems: 'center', justifyContent: 'center' }, c !== 'wis' && { backgroundColor: color.white, boxShadow: '0 0 0 0.5px #17191B12' }, pressed && { opacity: 0.6 }]}
                 >
                   {c === 'wis' ? <Icon name="wis" size={27} /> : <Txt size={26} weight={500}>{c}</Txt>}
                 </Pressable>

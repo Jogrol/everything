@@ -14,7 +14,7 @@ export function EmptyState() {
       <Title size={40} style={{ maxWidth: 260 }}>
         Nog geen recepten
       </Title>
-      <Txt size={20} weight={500} style={{ marginTop: 16 }}>
+      <Txt color={color.soft} style={{ marginTop: 12, lineHeight: 24 }}>
         Geef Claude een link naar een recept en vraag om het in Thuis te bewaren.
       </Txt>
     </View>

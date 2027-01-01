@@ -49,7 +49,7 @@ export function AddSheet({ open, onClose, shop }: { open: boolean; onClose: () =
             autoComplete="off"
             style={{ flex: 1, height: 60, borderRadius: 30, paddingHorizontal: 20 }}
           />
-          <Round label="Zet op de lijst" icon="vink" ink={color.white} disabled={!typed} style={[{ width: 60, backgroundColor: color.ink }, !typed && { opacity: 0.35 }]} onPress={() => add(text)} />
+          <Round label="Zet op de lijst" icon="vink" ink={color.white} disabled={!typed} box={60} fill={color.ink} onPress={() => add(text)} />
         </>
       }
     >

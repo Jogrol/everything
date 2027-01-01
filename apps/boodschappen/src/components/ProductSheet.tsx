@@ -108,7 +108,7 @@ export function ProductSheet({ target: current, open, onClose }: { target: Targe
                   {euro(p.cents)}
                 </Txt>
               )}
-              <Check on={p.sku === placed?.sku} fill={color.boodschappen} edge="#A8934A" />
+              <Check on={p.sku === placed?.sku} fill={color.boodschappen} edge={color.boodschappenRand} />
             </Pressable>
           ))}
         </Group>

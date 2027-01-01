@@ -1,8 +1,9 @@
 import { Title, Txt } from '@mini/shared/ui/Text'
+import { color } from '@mini/shared/ui/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
-import { ALARM, type Kleuren } from '../kleuren'
+import type { Kleuren } from '../kleuren'
 
 const MAAT = 236
 
@@ -19,12 +20,12 @@ export function Schijf({ kop, sub, stand, niveau, k }: { kop: string; sub: strin
     <View style={{ width: MAAT, height: MAAT, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={[ring, { opacity: 0.16 }, buiten]} />
       <Animated.View style={[ring, { opacity: 0.26 }, binnen]} />
-      <View style={[styles.rond, { backgroundColor: stand === 'weg' ? ALARM : stand === 'geluid' ? k.accent : k.zacht }]} />
+      <View style={[styles.rond, { backgroundColor: stand === 'weg' ? color.danger : stand === 'geluid' ? k.accent : k.zacht }]} />
       <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${kop.replace('\n', ' ')}, ${sub}`} style={{ alignItems: 'center', gap: 10, paddingHorizontal: 20 }}>
-        <Title size={kop.length > 8 ? 42 : 56} color={vol ? '#FFFFFF' : k.inkt} style={{ textAlign: 'center' }}>
+        <Title size={kop.length > 8 ? 42 : 56} color={vol ? color.white : k.ink} style={{ textAlign: 'center' }}>
           {kop}
         </Title>
-        <Txt size={16} color={vol ? '#FFFFFF' : k.grijs} style={{ textAlign: 'center' }}>
+        <Txt size={16} color={vol ? color.white : k.soft} style={{ textAlign: 'center' }}>
           {sub}
         </Txt>
       </View>

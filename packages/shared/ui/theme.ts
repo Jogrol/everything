@@ -13,17 +13,31 @@ export const color = {
   danger: '#A5341F',
   dangerPale: '#F7E9E5',
   white: '#FFFFFF',
+  /** Rand van een leeg vakje en een schakelaar die uit staat: 3 op 1 op wit. */
+  off: '#8A8F93',
+  /** Waar je typt. */
+  focus: '#6B9C88',
+  /** Knop die op een gekleurde kaart ligt. */
+  glass: '#FFFFFFB8',
+  /** Het scherm achter een paneel. */
+  veil: '#17191B52',
   boodschappen: '#F0C552',
   boodschappenGrond: '#FBF8EF',
   /** Leesbaar geel: lijnen en tekst op een lichte grond. */
   boodschappenInkt: '#8A6500',
+  boodschappenKop: '#6A5B2C',
+  boodschappenRand: '#A8934A',
+  boodschappenPale: '#F1ECDB',
   recepten: '#A63D29',
   receptenGrond: '#FFFFFF',
   receptenInkt: '#98402D',
   financien: '#1D4A3C',
   financienGrond: '#F8F9F8',
+  financienPale: '#E6ECE9',
   taken: '#2F4A73',
   takenGrond: '#F5F7FA',
+  takenKop: '#45556F',
+  takenRand: '#7A8CAB',
   babyfoon: '#6B4263',
   babyfoonGrond: '#F8F5F7',
 }

@@ -47,9 +47,6 @@
       [
         "@mini/shared/plugin/withHomeScreen",
         {
-          "opens": [
-            "nl.jogrol.boodschappen"
-          ],
           "shortcuts": [
             {
               "id": "toevoegen",

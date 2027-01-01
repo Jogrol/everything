@@ -109,7 +109,7 @@ export function Login({ look }: { look: LoginLook }) {
         contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ width: 104, height: 98, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: look.fill }}>
+        <View style={{ width: 104, height: 98, borderRadius: radius.group, alignItems: 'center', justifyContent: 'center', backgroundColor: look.fill }}>
           <Icon name={look.icon} size={48} color={look.mark} />
         </View>
         <Title size={44} style={{ marginHorizontal: 4, marginTop: 36, marginBottom: 26 }}>

@@ -73,7 +73,7 @@ export default function Babyfoon() {
 
   if (!ingesteld)
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 30, backgroundColor: licht.grond }}>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 30, backgroundColor: licht.ground }}>
         <Txt>Deze versie is gemaakt zonder tussenserver. Vul .env.local in en bouw de app opnieuw.</Txt>
       </View>
     )

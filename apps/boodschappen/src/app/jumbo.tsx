@@ -74,7 +74,7 @@ export default function JumboScreen() {
     back()
   }
 
-  const top = <Round label="Terug naar de lijst" icon="terug" size={22} style={styles.back} onPress={back} />
+  const top = <Round label="Terug naar de lijst" icon="terug" size={22} box={48} fill={color.boodschappenPale} style={{ marginLeft: -4 }} onPress={back} />
   const page = { flexGrow: 1, paddingTop: insets.top + 12, paddingHorizontal: 22, paddingBottom: insets.bottom + 24 }
 
   if (login) {
@@ -91,9 +91,8 @@ export default function JumboScreen() {
           <Txt color={color.faint} style={{ marginTop: 16, marginBottom: 24 }}>
             Daarna zet één tik je hele lijst in je mandje. Je logt in op de site van Jumbo zelf; deze app bewaart je wachtwoord niet.
           </Txt>
-          <View style={styles.push}>
-            <Pill label="Naar inloggen bij Jumbo" onPress={startLogin} />
-          </View>
+          <View style={{ flexGrow: 1 }} />
+          <Pill wide label="Naar inloggen bij Jumbo" onPress={startLogin} />
         </ScrollView>
       </Screen>
     )
@@ -115,12 +114,12 @@ export default function JumboScreen() {
             Melding: {wrong.detail}
           </Txt>
           <View style={{ gap: 10 }}>
-            <View style={styles.line}>
-              <Pill label="Probeer opnieuw" onPress={start} />
-            </View>
-            <View style={styles.line}>
-              {wrong.half ? <Pill pale fill="#F1ECDB" label="Bekijk mandje bij Jumbo" onPress={() => show('bestellen', '/mandje')} /> : <Pill pale fill="#F1ECDB" label="Terug naar de lijst" onPress={back} />}
-            </View>
+            <Pill wide label="Probeer opnieuw" onPress={start} />
+            {wrong.half ? (
+              <Pill pale wide fill={color.boodschappenPale} label="Bekijk mandje bij Jumbo" onPress={() => show('bestellen', '/mandje')} />
+            ) : (
+              <Pill pale wide fill={color.boodschappenPale} label="Terug naar de lijst" onPress={back} />
+            )}
             <Quiet label="Deel logboek" icon="deel" ink={color.faint} onPress={() => void Share.share({ message: logText() })} style={{ alignSelf: 'center' }} />
           </View>
         </ScrollView>
@@ -155,7 +154,7 @@ export default function JumboScreen() {
             title="Heb je besteld?"
             footer={
               <>
-                <Pill pale label="Nog niet" fill="#E6EAE8" onPress={() => setAsking(false)} />
+                <Pill pale label="Nog niet" onPress={() => setAsking(false)} />
                 <Pill label="Ja, vink af" icon="vink" onPress={ordered} />
               </>
             }
@@ -177,7 +176,7 @@ export default function JumboScreen() {
         {missing.length > 0 && (
           <Group>
             {missing.map((i) => (
-              <Row key={i.id} image={<ProductImage icon="zoek" fill="#FBEFC9" />} title={i.name} sub="Niet in je mandje, kies zelf" end={<Icon name="door" size={20} />} disabled={!!now || changing} onPress={() => open(targetOf(i.id, i.name), null)} />
+              <Row key={i.id} image={<ProductImage icon="zoek" />} title={i.name} sub="Niet in je mandje, kies zelf" end={<Icon name="door" size={20} />} disabled={!!now || changing} onPress={() => open(targetOf(i.id, i.name), null)} />
             ))}
           </Group>
         )}
@@ -238,9 +237,6 @@ function Row({ image, title, sub, end, ink, disabled, onPress }: { image: ReactN
 }
 
 const styles = StyleSheet.create({
-  back: { width: 48, height: 48, marginLeft: -4, backgroundColor: '#F1ECDB' },
   round: { alignSelf: 'center', marginTop: 44, width: 176, height: 176, borderRadius: 88, alignItems: 'center', justifyContent: 'center', backgroundColor: color.boodschappen },
-  push: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end' },
-  line: { flexDirection: 'row' },
   row: { minHeight: 76, paddingVertical: 10, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 13 },
 })

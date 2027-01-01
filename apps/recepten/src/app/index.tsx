@@ -2,10 +2,9 @@ import { useStore } from '@mini/shared/lib/store'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipeNotices, useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
-import { Icon } from '@mini/shared/ui/Icon'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
-import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
+import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
@@ -130,27 +129,18 @@ function Card({ recipe, width, height, place, onPress, onGo }: CardProps) {
           <Txt size={15} color={color.soft} style={{ marginRight: 8 }}>
             {place}
           </Txt>
-          <Arrow label="Vorig recept" icon="terug" onPress={() => onGo(-1)} />
-          <Arrow label="Volgend recept" icon="door" onPress={() => onGo(1)} />
+          <Round label="Vorig recept" icon="terug" size={22} box={48} fill={color.glass} onPress={() => onGo(-1)} />
+          <Round label="Volgend recept" icon="door" size={22} box={48} fill={color.glass} onPress={() => onGo(1)} />
         </View>
       )}
     </View>
   )
 }
 
-function Arrow({ label, icon, onPress }: { label: string; icon: 'terug' | 'door'; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.arrow, pressed && { opacity: 0.6 }]}>
-      <Icon name={icon} size={22} />
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
-  card: { borderRadius: 36, overflow: 'hidden' },
+  card: { borderRadius: radius.card, overflow: 'hidden' },
   under: { position: 'absolute', borderRadius: 999, boxShadow: '0 26px 26px #3A2A1833' },
   text: { position: 'absolute', left: 24, right: 20, bottom: 26 + 48, height: FOOT - 26 - 48 - 6, justifyContent: 'flex-start' },
   time: { position: 'absolute', left: 24, bottom: 26 + 13 },
   steps: { position: 'absolute', right: 20, bottom: 26, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  arrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFFB8' },
 })

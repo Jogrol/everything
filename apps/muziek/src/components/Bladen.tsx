@@ -1,23 +1,25 @@
+import { useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
+import { Check, Group, Option, Pill } from '@mini/shared/ui/Buttons'
 import { Field } from '@mini/shared/ui/Field'
+import { Icon } from '@mini/shared/ui/Icon'
+import type { IconName } from '@mini/shared/ui/icons'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Title, Txt } from '@mini/shared/ui/Text'
-import { useStore } from '@mini/shared/lib/store'
+import { useTone } from '@mini/shared/ui/tone'
 import { useRouter } from 'expo-router'
 import { useEffect, useState, type ComponentProps } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { aantalNummers, klok } from '../muziek/kanten'
 import { uitleg } from '../spotify/api'
 import { bekendeLijsten, bewaarNummer, FAVORIETEN, favorieten, haalUitLijst, lijsten, maakLijst, zetInLijst, vergeetAlles } from '../spotify/bieb'
 import { logUit } from '../spotify/inlog'
 import { apparaten, nummerNu, speelHierna, speelOp, springNaar, stopSpeler, useSpeler, wachtrij, zetVolume } from '../spotify/speler'
 import type { Apparaat, Nummer } from '../spotify/vormen'
-import { GroteKnop, Hoes, MenuRegel, naarSpotify, Namen, styles } from './Basis'
+import { Hoes, naarSpotify, Namen, styles } from './Basis'
 import { sluit, toon, useBlad } from './bladStand'
-import { usePalet } from './kleur'
 import { HartVlak } from './Rijen'
 import { Schuif } from './Schuif'
-import { Teken } from './Teken'
 
 const mis = (fout: unknown) => toast(uitleg(fout))
 
@@ -36,10 +38,7 @@ export function Bladen() {
   )
 }
 
-function Blad(props: Pick<ComponentProps<typeof Sheet>, 'open' | 'title' | 'top' | 'footer' | 'children'>) {
-  const k = usePalet()
-  return <Sheet {...props} onClose={sluit} fill={k.donker ? k.vlak : '#FFFFFF'} ink={k.ink} />
-}
+const Blad = (props: Omit<ComponentProps<typeof Sheet>, 'onClose'>) => <Sheet {...props} onClose={sluit} />
 
 const Kop = ({ n }: { n: Nummer }) => (
   <View style={styles.regel}>
@@ -49,7 +48,7 @@ const Kop = ({ n }: { n: Nummer }) => (
 )
 
 function Hierna({ open }: { open: boolean }) {
-  const k = usePalet()
+  const k = useTone()
   const s = useSpeler()
   const [rij, zetRij] = useState<Nummer[] | null>(null)
   const nu = nummerNu(s)?.uri
@@ -64,39 +63,36 @@ function Hierna({ open }: { open: boolean }) {
       open={open}
       title={
         <View>
-          <Title color={k.ink}>Hierna</Title>
+          <Title>Hierna</Title>
           {s.plaat && (
-            <Txt size={16} color={k.sub} style={{ marginTop: 6 }}>
+            <Txt size={16} color={k.soft} style={{ marginTop: 6 }}>
               Uit {s.plaat.bron.titel}
             </Txt>
           )}
         </View>
       }
     >
-      <View>
-        {rij?.map((n, i) => (
-          <Pressable
-            key={`${n.uri}-${i}`}
-            accessibilityRole="button"
-            onPress={() => {
-              sluit()
-              void springNaar(n, i)
-            }}
-            style={({ pressed }) => [styles.regel, { minHeight: 62 }, pressed && { opacity: 0.6 }]}
-          >
-            <Hoes url={n.hoesKlein} maat={46} />
-            <Namen boven={n.titel} onder={n.artiest} />
-            <Txt size={15} color={k.sub} style={{ fontVariant: ['tabular-nums'] }}>
-              {klok(n.duur)}
-            </Txt>
-          </Pressable>
-        ))}
-        {!rij?.length && (
-          <Txt color={k.ink} style={{ paddingVertical: 12 }}>
-            {rij ? 'Dit is het laatste nummer.' : 'Even kijken bij Spotify.'}
-          </Txt>
-        )}
-      </View>
+      {rij?.length ? (
+        <Group>
+          {rij.map((n, i) => (
+            <Option
+              key={`${n.uri}-${i}`}
+              label={n.titel}
+              sub={n.artiest}
+              lines={1}
+              height={62}
+              left={<Hoes url={n.hoesKlein} maat={46} />}
+              right={klok(n.duur)}
+              onPress={() => {
+                sluit()
+                void springNaar(n, i)
+              }}
+            />
+          ))}
+        </Group>
+      ) : (
+        <Txt style={{ paddingVertical: 12 }}>{rij ? 'Dit is het laatste nummer.' : 'Even kijken bij Spotify.'}</Txt>
+      )}
     </Blad>
   )
 }
@@ -121,20 +117,20 @@ function Menu({ open, n, lijstId }: { open: boolean; n: Nummer | null; lijstId?:
   }
   return (
     <Blad open={open} title={<Kop n={n} />}>
-      <View>
-        {speelt && <MenuRegel naam="rij" tekst="Speel hierna" doe={ga(async () => (await speelHierna(n)) && toast(`${n.titel} speelt hierna`))} />}
-        <MenuRegel naam="plus" tekst="Zet in een afspeellijst" doe={() => toon('erbij')} />
-        {(lijstId === FAVORIETEN || lijst?.vanMij) && <MenuRegel naam="kruis" tekst="Haal uit deze lijst" doe={ga(uitLijst)} />}
-        {n.albumId && <MenuRegel naam="album" tekst="Naar het album" doe={ga(() => router.push(`/album/${n.albumId!}`))} />}
-        {n.artiestId && <MenuRegel naam="artiest" tekst="Naar de artiest" doe={ga(() => router.push(`/artiest/${n.artiestId!}`))} />}
-        <MenuRegel naam="spotify" tekst="Open in Spotify" doe={ga(() => naarSpotify(n.uri))} />
-      </View>
+      <Group>
+        {speelt && <MenuRegel icon="posten" label="Speel hierna" onPress={ga(async () => (await speelHierna(n)) && toast(`${n.titel} speelt hierna`))} />}
+        <MenuRegel icon="plus" label="Zet in een afspeellijst" onPress={() => toon('erbij')} />
+        {(lijstId === FAVORIETEN || lijst?.vanMij) && <MenuRegel icon="kruis" label="Haal uit deze lijst" onPress={ga(uitLijst)} />}
+        {n.albumId && <MenuRegel icon="album" label="Naar het album" onPress={ga(() => router.push(`/album/${n.albumId!}`))} />}
+        {n.artiestId && <MenuRegel icon="pers" label="Naar de artiest" onPress={ga(() => router.push(`/artiest/${n.artiestId!}`))} />}
+        <MenuRegel icon="spotify" label="Open in Spotify" onPress={ga(() => naarSpotify(n.uri))} />
+      </Group>
     </Blad>
   )
 }
 
 function Erbij({ open, n }: { open: boolean; n: Nummer | null }) {
-  const k = usePalet()
+  const k = useTone()
   const mijn = (useStore(lijsten) ?? []).filter((l) => l.vanMij)
   const bekend = useStore(bekendeLijsten)
   const fav = useStore(favorieten) ?? []
@@ -157,40 +153,51 @@ function Erbij({ open, n }: { open: boolean; n: Nummer | null }) {
 
   const rijen = [{ id: FAVORIETEN, titel: 'Favoriete nummers', aantal: fav.length, hoesKlein: null, erin: fav.some((x) => x.uri === n.uri) }, ...mijn.map((l) => ({ ...l, erin: !!bekend[l.id]?.includes(n.uri) }))]
   return (
-    <Blad open={open} title={<Kop n={n} />} footer={<GroteKnop tekst="Klaar" doe={sluit} stijl={{ flex: 1 }} />}>
-      <View>
+    <Blad open={open} title={<Kop n={n} />} footer={<Pill label="Klaar" onPress={sluit} />}>
+      <Group>
         {rijen.map((l) => (
-          <Pressable
+          <Option
             key={l.id}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: l.erin, busy: bezig === l.id }}
             accessibilityLabel={l.titel}
+            label={l.titel}
+            sub={aantalNummers(l.aantal)}
+            lines={1}
+            height={66}
+            style={bezig === l.id && { opacity: 0.55 }}
+            left={l.id === FAVORIETEN ? <HartVlak maat={50} /> : <Hoes url={l.hoesKlein} maat={50} />}
+            right={<Vinkje aan={l.erin} />}
             onPress={() => void tik(l.id, l.titel, l.erin)}
-            style={({ pressed }) => [styles.regel, { minHeight: 66 }, (pressed || bezig === l.id) && { opacity: 0.55 }]}
-          >
-            {l.id === FAVORIETEN ? <HartVlak maat={50} /> : <Hoes url={l.hoesKlein} maat={50} />}
-            <Namen boven={l.titel} onder={aantalNummers(l.aantal)} />
-            <Vinkje aan={l.erin} />
-          </Pressable>
+          />
         ))}
-        <Pressable accessibilityRole="button" onPress={() => toon('nieuw')} style={({ pressed }) => [styles.regel, { minHeight: 66 }, pressed && { opacity: 0.6 }]}>
-          <View style={[styles.midden, { width: 50, height: 50, borderRadius: 4, backgroundColor: k.pale }]}>
-            <Teken naam="plus" maat={22} kleur={k.ink} />
-          </View>
-          <Namen boven="Nieuwe lijst" />
-        </Pressable>
-      </View>
+        <Option
+          key="nieuw"
+          label="Nieuwe lijst"
+          height={66}
+          left={
+            <View style={[styles.midden, { width: 50, height: 50, borderRadius: 4, backgroundColor: k.pale }]}>
+              <Icon name="plus" size={22} />
+            </View>
+          }
+          onPress={() => toon('nieuw')}
+        />
+      </Group>
     </Blad>
   )
 }
 
-export function Vinkje({ aan, maat = 28 }: { aan: boolean; maat?: number }) {
-  const k = usePalet()
-  return <View style={[styles.midden, { width: maat, height: maat, borderRadius: maat / 2 }, aan ? { backgroundColor: k.hoofd } : { borderWidth: 1.6, borderColor: '#8A8F93' }]}>{aan && <Teken naam="vink" maat={maat * 0.64} dikte={2.2} kleur={k.hoofdT} />}</View>
+/** In deze app is zwart de accentkleur, en in het donker wit. */
+export function Vinkje({ aan, maat }: { aan: boolean; maat?: number }) {
+  const k = useTone()
+  return <Check on={aan} fill={k.main} mark={k.mainInk} size={maat} />
+}
+
+function MenuRegel({ icon, ...rest }: { icon: IconName; label: string; onPress: () => void }) {
+  return <Option {...rest} left={<Icon name={icon} />} />
 }
 
 function NieuweLijst({ open, n }: { open: boolean; n: Nummer | null }) {
-  const k = usePalet()
   const router = useRouter()
   const [naam, zetNaam] = useState('')
   const [bezig, zetBezig] = useState(false)
@@ -211,19 +218,13 @@ function NieuweLijst({ open, n }: { open: boolean; n: Nummer | null }) {
     }
   }
   return (
-    <Blad open={open} title="Nieuwe lijst" footer={<GroteKnop tekst="Maak lijst" doe={() => void maak()} uit={!naam.trim() || bezig} stijl={{ flex: 1 }} />}>
-      <View style={{ gap: 7 }}>
-        <Txt size={15} color={k.sub}>
-          Naam
-        </Txt>
-        <Field autoFocus accessibilityLabel="Naam" value={naam} onChangeText={zetNaam} maxLength={100} returnKeyType="done" onSubmitEditing={() => void maak()} style={{ backgroundColor: k.pale, color: k.ink, fontSize: 19 }} />
-      </View>
+    <Blad open={open} title="Nieuwe lijst" footer={<Pill label="Maak lijst" disabled={!naam.trim() || bezig} onPress={() => void maak()} />}>
+      <Field label="Naam" autoFocus value={naam} onChangeText={zetNaam} maxLength={100} returnKeyType="done" onSubmitEditing={() => void maak()} />
     </Blad>
   )
 }
 
 function Waar({ open }: { open: boolean }) {
-  const k = usePalet()
   const nu = useSpeler().apparaat
   const [lijst, zetLijst] = useState<Apparaat[] | null>(null)
   useEffect(() => {
@@ -234,37 +235,23 @@ function Waar({ open }: { open: boolean }) {
   }, [open])
   return (
     <Blad open={open} title="Waar klinkt het?">
-      <View>
-        {lijst?.map((a) => {
-          const aan = a.id === nu?.id
-          return (
-            <Pressable
-              key={a.id ?? a.naam}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: aan }}
-              onPress={() => !aan && void speelOp(a)}
-              style={({ pressed }) => [styles.regel, { minHeight: 62, borderBottomWidth: 1, borderColor: k.lijn }, pressed && { opacity: 0.6 }]}
-            >
-              <Txt size={18} weight={550} color={k.ink} style={{ flex: 1 }}>
-                {a.naam}
-              </Txt>
-              {aan && <Vinkje aan maat={30} />}
-            </Pressable>
-          )
-        })}
-        {!lijst?.length && (
-          <Txt color={k.ink} style={{ paddingVertical: 12 }}>
-            {lijst ? 'Spotify staat nergens aan. Zet een plaat op, dan begint deze telefoon.' : 'Even zoeken.'}
-          </Txt>
-        )}
-      </View>
+      {lijst?.length ? (
+        <Group>
+          {lijst.map((a) => {
+            const aan = a.id === nu?.id
+            return <Option key={a.id ?? a.naam} accessibilityRole="radio" accessibilityState={{ checked: aan }} label={a.naam} right={<Vinkje aan={aan} />} onPress={() => !aan && void speelOp(a)} />
+          })}
+        </Group>
+      ) : (
+        <Txt style={{ paddingVertical: 12 }}>{lijst ? 'Spotify staat nergens aan. Zet een plaat op, dan begint deze telefoon.' : 'Even zoeken.'}</Txt>
+      )}
       {nu?.volume != null && <Schuif waarde={nu.volume} zet={(v) => void zetVolume(v)} />}
     </Blad>
   )
 }
 
 function Koppeling({ open }: { open: boolean }) {
-  const k = usePalet()
+  const k = useTone()
   const weg = async () => {
     sluit()
     stopSpeler()
@@ -273,11 +260,11 @@ function Koppeling({ open }: { open: boolean }) {
   }
   return (
     <Blad open={open} title="Je Spotify">
-      <Txt color={k.sub}>Je muziek komt uit Spotify, en de Spotify-app speelt die af. Als je ontkoppelt, wist deze app alles wat hij van je Spotify onthield. In Spotify zelf verandert niets.</Txt>
-      <View>
-        <MenuRegel naam="spotify" tekst="Open Spotify" doe={() => naarSpotify('')} />
-        <MenuRegel naam="kruis" tekst="Ontkoppel Spotify" doe={() => void weg()} />
-      </View>
+      <Txt color={k.soft}>Je muziek komt uit Spotify, en de Spotify-app speelt die af. Als je ontkoppelt, wist deze app alles wat hij van je Spotify onthield. In Spotify zelf verandert niets.</Txt>
+      <Group>
+        <MenuRegel icon="spotify" label="Open Spotify" onPress={() => naarSpotify('')} />
+        <MenuRegel icon="kruis" label="Ontkoppel Spotify" onPress={() => void weg()} />
+      </Group>
     </Blad>
   )
 }

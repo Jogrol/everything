@@ -1,13 +1,27 @@
 import { color } from '@mini/shared/ui/theme'
+import { day, night, type Tone } from '@mini/shared/ui/tone'
 
-/** Het scherm van de ouder kan donker, voor op het nachtkastje. */
-export const licht = {
-  grond: color.babyfoonGrond, inkt: color.ink, grijs: '#625B60', kaart: color.white, knop: '#EFE8ED', zacht: '#EBDFE8',
-  accent: color.babyfoon, stil: '#CDBFCA', balk: '#FFFFFFF2', rand: '#17191B17', vast: color.ink, vastInkt: color.white, let: '#A63D29',
+/** De huisstijl met wat Babyfoon er zelf bij heeft: de kleuren van de schijf en het verloop. */
+export interface Kleuren extends Tone {
+  accent: string
+  /** Rustig: de schijf en de stille balkjes. */
+  zacht: string
+  stil: string
 }
+export const licht: Kleuren = { ...day, ground: color.babyfoonGrond, pale: '#EFE8ED', accent: color.babyfoon, zacht: '#EBDFE8', stil: '#CDBFCA' }
+/** Voor op het nachtkastje: donkerder en warmer dan de gewone donkere stand. */
 export const donker: Kleuren = {
-  grond: '#110D10', inkt: '#D9CED6', grijs: '#9C8F98', kaart: '#1B1519', knop: '#2A2127', zacht: '#2A1E27',
-  accent: '#8A5A80', stil: '#51444D', balk: '#1B1519F2', rand: '#FFFFFF14', vast: '#D9CED6', vastInkt: color.ink, let: '#E58B77',
+  ...night,
+  ground: '#110D10',
+  sheet: '#1B1519',
+  card: '#1B1519',
+  bar: '#1B1519F2',
+  ink: '#D9CED6',
+  soft: '#9C8F98',
+  faint: '#9C8F98',
+  pale: '#2A2127',
+  main: '#D9CED6',
+  accent: '#8A5A80',
+  zacht: '#2A1E27',
+  stil: '#51444D',
 }
-export type Kleuren = typeof licht
-export const ALARM = '#A63D29'

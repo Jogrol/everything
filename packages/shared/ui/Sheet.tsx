@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Title } from './Text'
 import { color, ease, radius } from './theme'
+import { useTone } from './tone'
 import { useFrame } from './useFrame'
 
 interface Props {
@@ -18,10 +19,6 @@ interface Props {
   /** Vast onderaan, boven het toetsenbord. */
   footer?: ReactNode
   children: ReactNode
-  /** Kleur van het paneel, voor een donkere app. */
-  fill?: string
-  /** Tekstkleur van de titel. */
-  ink?: string
 }
 
 /** Paneel van onderen: sluit met de terugknop, een tik ernaast of door het omlaag te vegen. */
@@ -31,7 +28,8 @@ export function Sheet(props: Props) {
   return mounted ? <Panel {...props} onGone={() => setMounted(false)} /> : null
 }
 
-function Panel({ open, onClose, onGone, title, top, footer, children, fill, ink }: Props & { onGone: () => void }) {
+function Panel({ open, onClose, onGone, title, top, footer, children }: Props & { onGone: () => void }) {
+  const tone = useTone()
   const insets = useSafeAreaInsets()
   const { height: screen } = useFrame()
   // Negatief zolang het toetsenbord open is
@@ -69,13 +67,13 @@ function Panel({ open, onClose, onGone, title, top, footer, children, fill, ink 
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#17191B52' }, backdrop]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color.veil }, backdrop]}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Sluit" accessibilityRole="button" />
       </Animated.View>
-      <Animated.View onLayout={(e) => height.set(e.nativeEvent.layout.height)} style={[styles.panel, fill ? { backgroundColor: fill } : null, room, panel]}>
+      <Animated.View onLayout={(e) => height.set(e.nativeEvent.layout.height)} style={[styles.panel, { backgroundColor: tone.sheet }, room, panel]}>
         <GestureDetector gesture={drag}>
           <View style={styles.header} collapsable={false}>
-            {typeof title === 'string' ? <Title color={ink}>{title}</Title> : title}
+            {typeof title === 'string' ? <Title>{title}</Title> : title}
           </View>
         </GestureDetector>
         {top && <View style={styles.top}>{top}</View>}
@@ -96,7 +94,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
-    backgroundColor: color.paper,
   },
   header: { paddingTop: 30, paddingHorizontal: 20, paddingBottom: 15 },
   top: { paddingHorizontal: 20, paddingBottom: 15 },

@@ -1,13 +1,16 @@
 import { useStore } from '@mini/shared/lib/store'
-import { Txt, font } from '@mini/shared/ui/Text'
+import { Round } from '@mini/shared/ui/Buttons'
+import { SectionHead } from '@mini/shared/ui/Cards'
+import { Field } from '@mini/shared/ui/Field'
+import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
+import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native'
+import { Keyboard, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Melding, Rond, styles, Wachten } from '../components/Basis'
-import { usePalet } from '../components/kleur'
+import { Melding, styles, Wachten } from '../components/Basis'
 import { AlbumTegel, LijstRij, NummerRij } from '../components/Rijen'
 import { Vlak } from '../components/Vlak'
 import { uitleg } from '../spotify/api'
@@ -15,7 +18,7 @@ import { gezocht, onthoudZoek, zoek, type Treffers } from '../spotify/bieb'
 import { leg, losPlaat, nummerNu, useSpeler } from '../spotify/speler'
 
 export default function ZoekScherm() {
-  const k = usePalet()
+  const k = useTone()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { width } = useFrame()
@@ -57,29 +60,17 @@ export default function ZoekScherm() {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Rond naam="terug" label="Terug" teken={23} doe={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-          <View style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 26, backgroundColor: k.vlak, boxShadow: `0 0 0 0.5px ${k.rand}`, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 4 }}>
-            <TextInput
-              autoFocus
-              accessibilityLabel="Zoek muziek"
-              placeholder="Zoek in Spotify"
-              placeholderTextColor={k.sub}
-              value={tekst}
-              onChangeText={zetTekst}
-              onSubmitEditing={onthoud}
-              returnKeyType="search"
-              autoCorrect={false}
-              cursorColor={k.ink}
-              style={{ flex: 1, minWidth: 0, height: 52, fontSize: 18, fontFamily: font(500), color: k.ink, outlineWidth: 0 }}
-            />
-            {!!tekst && <Rond naam="kruis" label="Wis" maat={44} teken={19} vlak="transparent" doe={() => zetTekst('')} />}
+          <Round icon="terug" label="Terug" box={48} size={23} fill={k.pale} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Field autoFocus accessibilityLabel="Zoek muziek" placeholder="Zoek in Spotify" value={tekst} onChangeText={zetTekst} onSubmitEditing={onthoud} returnKeyType="search" autoCorrect={false} style={{ borderRadius: 27, paddingRight: 52 }} />
+            {!!tekst && <Round label="Wis" icon="kruis" size={19} box={48} style={{ position: 'absolute', right: 3, top: 3 }} onPress={() => zetTekst('')} />}
           </View>
         </View>
         {!q && !!eerder.length && (
           <Stuk titel="Laatst gezocht">
             {eerder.map((x) => (
-              <Pressable key={x} accessibilityRole="button" onPress={() => zetTekst(x)} style={({ pressed }) => [styles.regel, { minHeight: 56, borderBottomWidth: 1, borderColor: k.lijn }, pressed && { opacity: 0.6 }]}>
-                <Txt size={18} weight={550} color={k.ink}>
+              <Pressable key={x} accessibilityRole="button" onPress={() => zetTekst(x)} style={({ pressed }) => [styles.regel, { minHeight: 56, borderBottomWidth: 1, borderColor: k.line }, pressed && { opacity: 0.6 }]}>
+                <Txt size={18} weight={550}>
                   {x}
                 </Txt>
               </Pressable>
@@ -121,8 +112,8 @@ export default function ZoekScherm() {
             </Stuk>
           )}
         </View>
-        {niets && <Melding tekst="Niets gevonden in Spotify." />}
-        {!!fout && <Melding tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => zetKeer((n) => n + 1)} />}
+        {niets && <View style={{ marginTop: 22 }}><Melding kop="Niets gevonden" tekst="Spotify kent dit niet. Probeer een ander woord." /></View>}
+        {!!fout && <View style={{ marginTop: 22 }}><Melding kop="Zoeken lukt niet" tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => zetKeer((n) => n + 1)} /></View>}
         {!!q && !r && !fout && <Wachten maat={48} />}
       </ScrollView>
     </Vlak>
@@ -130,12 +121,9 @@ export default function ZoekScherm() {
 }
 
 function Stuk({ titel, children }: { titel: string; children: ReactNode }) {
-  const k = usePalet()
   return (
     <View style={{ marginTop: 26 }}>
-      <Txt size={15} weight={550} color={k.sub} accessibilityRole="header" style={{ marginBottom: 10 }}>
-        {titel}
-      </Txt>
+      <SectionHead title={titel} />
       {children}
     </View>
   )

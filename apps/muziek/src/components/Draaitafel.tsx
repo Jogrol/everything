@@ -1,5 +1,6 @@
 import { haptic } from '@mini/shared/lib/platform'
 import { Txt } from '@mini/shared/ui/Text'
+import type { Tone } from '@mini/shared/ui/tone'
 import { Image } from 'expo-image'
 import { useIsFocused } from 'expo-router'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
@@ -12,7 +13,7 @@ import { armHoek, banden, kantLetter, klok, plekOp, straalVan, type Band, type T
 import type { Tint } from '../muziek/kleur'
 import { naar, nummerNu, plekNu, speler, type Speler } from '../spotify/speler'
 import { Hoes } from './Basis'
-import type { Palet } from './kleur'
+import { matOp } from './kleur'
 
 const BewegendeCirkel = Animated.createAnimatedComponent(Circle)
 /** 33⅓ toeren is 200 graden per seconde, een single draait er 45. */
@@ -30,7 +31,7 @@ interface Props {
   s: Speler
   t: Tafel
   tint: Tint
-  k: Palet
+  k: Tone
   /** Waar de hoes ligt als de plaat eruit schuift; zonder deze schuift hij niet. */
   hoesPlek?: { x: number; y: number; maat: number }
   opSleep: (waar: Sleep | null) => void
@@ -212,8 +213,8 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
   const verzet = (e: { nativeEvent: { actionName: string } }) => void naar(s.kant, s.nr, Math.max(0, plekNu(speler.get()) + (e.nativeEvent.actionName === 'increment' ? 15000 : -15000)))
   return (
     <>
-      <Animated.View style={[styles.rond, { left: t.mx - t.r, top: t.my - t.r, width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: k.mat }, zichtbaar]}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k.sub }} />
+      <Animated.View style={[styles.rond, { left: t.mx - t.r, top: t.my - t.r, width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: matOp(k) }, zichtbaar]}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k.soft }} />
       </Animated.View>
       <Animated.View style={[styles.rond, { left: t.mx - t.r, top: t.my - t.r, width: 2 * t.r, height: 2 * t.r }, vliegt]}>
         <GestureDetector gesture={veeg}>
@@ -227,7 +228,7 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
             onAccessibilityAction={verzet}
             style={[StyleSheet.absoluteFill, kantelt]}
           >
-            <View style={[styles.vast, vak, { borderRadius: m.r, backgroundColor: '#141517', boxShadow: `0 0 0 0.5px ${k.donker ? '#FFFFFF2E' : '#00000000'}, 0 2px 3px #17191B40, 0 26px 46px -18px #17191B8C` }]} />
+            <View style={[styles.vast, vak, { borderRadius: m.r, backgroundColor: '#141517', boxShadow: `0 0 0 0.5px ${k.dark ? '#FFFFFF2E' : '#00000000'}, 0 2px 3px #17191B40, 0 26px 46px -18px #17191B8C` }]} />
             <Groeven lijst={lijst} r={t.r} m={m} />
             <Svg width={2 * t.r} height={2 * t.r} style={StyleSheet.absoluteFill}>
               <BewegendeCirkel cx={t.r} cy={t.r} fill="none" stroke={tint.kl} strokeOpacity={0.72} animatedProps={gespeeld} />
@@ -238,7 +239,7 @@ export function Draaitafel({ s, t, tint, k, hoesPlek, opSleep, opGereed }: Props
             </Animated.View>
             <Image source={require('../../assets/glans.png')} style={[styles.vast, vak]} />
             <Animated.View style={[styles.vast, vak, draait]}>
-              <Label m={m} tint={tint} titel={plaat.bron.titel} onder={plaat.bron.onder} kant={los ? null : ligt.kant} gat={k.donker ? tint.donker : tint.licht} />
+              <Label m={m} tint={tint} titel={plaat.bron.titel} onder={plaat.bron.onder} kant={los ? null : ligt.kant} gat={k.dark ? tint.donker : tint.licht} />
             </Animated.View>
           </Animated.View>
         </GestureDetector>

@@ -6,7 +6,7 @@ import { currentToast } from '@mini/shared/lib/toast'
 import { Segment } from '@mini/shared/ui/Buttons'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
-import { aboveBar, color, ease } from '@mini/shared/ui/theme'
+import { aboveBar, color, ease, radius } from '@mini/shared/ui/theme'
 import { TOAST_HEIGHT } from '@mini/shared/ui/ToastHost'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -135,9 +135,9 @@ function Empty({ height }: { height: number }) {
 const styles = StyleSheet.create({
   wall: { position: 'absolute', left: SIDE, right: SIDE, gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
-  block: { borderRadius: 26, overflow: 'hidden' },
+  block: { borderRadius: radius.group, overflow: 'hidden' },
   roomy: { paddingTop: 15, paddingBottom: 13, paddingHorizontal: 18, justifyContent: 'space-between' },
   tight: { alignItems: 'center', justifyContent: 'center' },
-  blank: { borderRadius: 22, backgroundColor: '#E6ECE9' },
+  blank: { borderRadius: radius.group, backgroundColor: color.financienPale },
   message: { marginTop: 7, paddingVertical: 24, paddingHorizontal: 22, justifyContent: 'space-between' },
 })

@@ -1,17 +1,18 @@
+import { Round } from '@mini/shared/ui/Buttons'
+import { Icon } from '@mini/shared/ui/Icon'
 import { Txt } from '@mini/shared/ui/Text'
+import { useTone } from '@mini/shared/ui/tone'
 import { useRouter } from 'expo-router'
 import { memo } from 'react'
 import { Pressable, View } from 'react-native'
 import { aantalNummers, klok } from '../muziek/kanten'
 import type { Album, Lijst, Nummer } from '../spotify/vormen'
-import { Hoes, Namen, Rond, styles } from './Basis'
-import { usePalet } from './kleur'
+import { Hoes, Namen, styles } from './Basis'
 import { toonMenu } from './bladStand'
-import { Teken } from './Teken'
 
 /** Een nummer. Met `cijfer` staat er geen hoes maar de plaats op het album. */
 export const NummerRij = memo(function NummerRij({ n, cijfer, aan, accent, speel, lijstId }: { n: Nummer; cijfer?: number; aan?: boolean; accent?: string; speel: () => void; lijstId?: string }) {
-  const k = usePalet()
+  const k = useTone()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', opacity: n.speelbaar ? 1 : 0.4 }}>
       <Pressable
@@ -23,19 +24,19 @@ export const NummerRij = memo(function NummerRij({ n, cijfer, aan, accent, speel
         style={({ pressed }) => [styles.regel, { flex: 1, minWidth: 0, minHeight: cijfer ? 54 : 64 }, pressed && { opacity: 0.6 }]}
       >
         {cijfer ? (
-          <Txt size={16} color={k.sub} style={{ width: 22, fontVariant: ['tabular-nums'] }}>
+          <Txt size={16} color={k.soft} style={{ width: 22, fontVariant: ['tabular-nums'] }}>
             {cijfer}
           </Txt>
         ) : (
           <Hoes url={n.hoesKlein} maat={48} />
         )}
         <Namen boven={n.titel} onder={cijfer ? undefined : n.artiest} kleur={aan ? accent : undefined} />
-        <Txt size={15} color={k.sub} style={{ fontVariant: ['tabular-nums'] }}>
+        <Txt size={15} color={k.soft} style={{ fontVariant: ['tabular-nums'] }}>
           {klok(n.duur)}
         </Txt>
       </Pressable>
       <View style={{ marginRight: -12 }}>
-        <Rond naam="meer" label={`Meer bij ${n.titel}`} teken={22} dikte={2.6} vlak="transparent" kleur={k.sub} doe={() => toonMenu(n, lijstId)} />
+        <Round icon="meer" label={`Meer bij ${n.titel}`} box={48} size={22} stroke={2.6} ink={k.soft} onPress={() => toonMenu(n, lijstId)} />
       </View>
     </View>
   )
@@ -55,21 +56,21 @@ export function LijstRij({ l }: { l: Pick<Lijst, 'id' | 'titel' | 'hoesKlein' | 
 export function HartVlak({ maat }: { maat: number }) {
   return (
     <View style={[styles.midden, { width: maat, height: maat, borderRadius: 4, backgroundColor: '#17191B', boxShadow: '0 0 0 0.5px #FFFFFF24' }]}>
-      <Teken naam="hart" maat={maat * 0.5} kleur="#F6F7F6" />
+      <Icon name="hart" size={maat * 0.5} color="#F6F7F6" />
     </View>
   )
 }
 
 export function AlbumTegel({ a, breed, sub }: { a: Album; breed: number; sub: string }) {
   const router = useRouter()
-  const k = usePalet()
+  const k = useTone()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${a.titel}, ${sub}`} onPress={() => router.push(`/album/${a.id}`)} style={({ pressed }) => [{ width: breed }, pressed && { opacity: 0.7 }]}>
       <Hoes url={a.hoes} maat={breed} schaduw />
-      <Txt size={16} weight={550} numberOfLines={1} color={k.ink} style={{ marginTop: 10 }}>
+      <Txt size={16} weight={550} numberOfLines={1} style={{ marginTop: 10 }}>
         {a.titel}
       </Txt>
-      <Txt size={15} numberOfLines={1} color={k.sub}>
+      <Txt size={15} numberOfLines={1} color={k.soft}>
         {sub}
       </Txt>
     </Pressable>

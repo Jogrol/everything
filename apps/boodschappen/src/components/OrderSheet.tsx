@@ -5,7 +5,7 @@ import { categories, orderedCategories } from '@mini/shared/shopping/categories'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Txt } from '@mini/shared/ui/Text'
-import { color, shadow } from '@mini/shared/ui/theme'
+import { color, radius, shadow } from '@mini/shared/ui/theme'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     height: ROW - 8,
     paddingLeft: 16,
     paddingRight: 6,
-    borderRadius: 20,
+    borderRadius: radius.field,
     backgroundColor: color.white,
     boxShadow: shadow.card,
     flexDirection: 'row',

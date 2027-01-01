@@ -1,4 +1,5 @@
 import { Txt } from '@mini/shared/ui/Text'
+import { radius } from '@mini/shared/ui/theme'
 import { View } from 'react-native'
 import type { Kleuren } from '../kleuren'
 import { balken, BALKEN, klok } from '../lijn/geluid'
@@ -7,13 +8,13 @@ import { balken, BALKEN, klok } from '../lijn/geluid'
 export function Verloop({ minuten, keren, laatst, geluid, begonnen, nu, k }: { minuten: number[]; keren: number; laatst: number | null; geluid: boolean; begonnen: number; nu: number; k: Kleuren }) {
   const rij = balken(minuten)
   return (
-    <View style={{ borderRadius: 28, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 14, backgroundColor: k.kaart, boxShadow: `0 0 0 0.5px ${k.rand}` }}>
+    <View style={{ borderRadius: radius.group, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 14, backgroundColor: k.card, boxShadow: k.cardShadow }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Txt weight={550} color={k.inkt}>
+        <Txt weight={550} color={k.ink}>
           {keren ? `${keren} keer geluid` : 'Nog geen geluid'}
         </Txt>
         {(geluid || laatst) && (
-          <Txt size={15} color={k.grijs}>
+          <Txt size={15} color={k.soft}>
             {geluid ? 'nu' : `laatst om ${klok(laatst!)}`}
           </Txt>
         )}
@@ -25,12 +26,12 @@ export function Verloop({ minuten, keren, laatst, geluid, begonnen, nu, k }: { m
         })}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-        <Txt size={14} color={k.grijs}>
+        <Txt size={14} color={k.soft}>
           {klok(begonnen)}
         </Txt>
         {/* Het eerste halfuur is de rij nog niet vol; dan zou een tijd rechts niet kloppen */}
         {minuten.length >= BALKEN && (
-          <Txt size={14} color={k.grijs}>
+          <Txt size={14} color={k.soft}>
             {klok(nu)}
           </Txt>
         )}

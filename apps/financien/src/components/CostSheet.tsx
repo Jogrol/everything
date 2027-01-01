@@ -67,8 +67,8 @@ export function CostSheet({ open, onClose, editing }: { open: boolean; onClose: 
           autoFocus={!cost}
           accessibilityLabel="Naam van de post"
           placeholder="Zwemles 38 per maand"
-          placeholderTextColor="#6B7075"
-          selectionColor="#6B9C88"
+          placeholderTextColor={color.faint}
+          selectionColor={color.focus}
           cursorColor={color.ink}
           autoComplete="off"
           returnKeyType="done"
@@ -87,7 +87,7 @@ export function CostSheet({ open, onClose, editing }: { open: boolean; onClose: 
               }}
             />
           )}
-          <Pill label="Bewaar" icon="vink" fill={color.financien} disabled={!clean || !cents} onPress={submit} />
+          <Pill label="Bewaar" icon="vink" disabled={!clean || !cents} onPress={submit} />
         </>
       }
     >
@@ -102,8 +102,8 @@ export function CostSheet({ open, onClose, editing }: { open: boolean; onClose: 
             onChangeText={(t) => setAmount(t.replace(/[^\d.,]/g, ''))}
             accessibilityLabel="Bedrag in euro"
             placeholder="0"
-            placeholderTextColor="#6B7075"
-            selectionColor="#6B9C88"
+            placeholderTextColor={color.faint}
+            selectionColor={color.focus}
             cursorColor={color.ink}
             keyboardType="decimal-pad"
             selectTextOnFocus
