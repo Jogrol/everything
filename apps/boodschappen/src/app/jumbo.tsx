@@ -8,6 +8,7 @@ import { total, type Placed } from '@mini/shared/shopping/basket'
 import { useShopping } from '@mini/shared/shopping/store'
 import { Group, Pill, Quiet, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Appear } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Title, Txt } from '@mini/shared/ui/Text'
@@ -182,14 +183,14 @@ export default function JumboScreen() {
         </View>
 
         {missing.length > 0 && (
-          <Group>
+          <Group flow>
             {missing.map((i) => (
               <Row key={i.id} image={<ProductImage icon="zoek" />} title={i.name} sub="Niet in je mandje, kies zelf" end={<Icon name="door" size={20} />} disabled={!!now || changing} onPress={() => open(targetOf(i.id, i.name), null)} />
             ))}
           </Group>
         )}
         {placed.length + pending.length > 0 && (
-          <Group>
+          <Group flow>
             {placed.map(([id, p]) => (
               <Row
                 key={id}
@@ -199,7 +200,7 @@ export default function JumboScreen() {
                 disabled={!!now}
                 onPress={() => open(targetOf(id, p.title), p)}
                 end={
-                  <View style={{ alignItems: 'flex-end' }}>
+                  <Appear style={{ alignItems: 'flex-end' }}>
                     {p.cents !== null && (
                       <Txt size={16} weight={550}>
                         {euro(p.cents * p.count)}
@@ -210,7 +211,7 @@ export default function JumboScreen() {
                         {p.count} stuks
                       </Txt>
                     )}
-                  </View>
+                  </Appear>
                 }
               />
             ))}

@@ -1,13 +1,14 @@
 import { Icon } from '@mini/shared/ui/Icon'
+import { Tap, useCount, useOrigin } from '@mini/shared/ui/motion'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, radius, shadow } from '@mini/shared/ui/theme'
 import { useEffect, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
-import { Groei, useTeller } from './Beweeg'
+import { Groei } from './Beweeg'
 import { pad, type XY } from '../reken/teken'
 
 export const KANT = 24
@@ -24,7 +25,7 @@ export function Groot({ w, e, size = 76 }: { w: string; e?: string; size?: numbe
 }
 /** Groot getal dat meeloopt naar een nieuwe waarde. Apart, zodat niet het hele scherm bij elk beeldje opnieuw hoeft. */
 export function Teller({ v, toon, direct, ...rest }: { v: number | null; toon: (v: number) => string; /** Meteen goed, zolang je vinger op de grafiek ligt. */ direct?: boolean; e?: string; size?: number }) {
-  const nu = useTeller(v, direct)
+  const nu = useCount(v, { direct, from: 0.8 })
   return <Groot w={v === null ? '–' : toon(nu ?? v)} {...rest} />
 }
 /** Hetzelfde op een tegel. */
@@ -41,14 +42,16 @@ export function Getal({ w, e, size = 32, ink }: { w: string; e?: string; size?: 
   )
 }
 
-export function Tegel({ naam, label, hoog = 112, onPress, children }: { naam: string; label: string; hoog?: number; onPress?: () => void; children: ReactNode }) {
+/** Met `klapt` opent het scherm erachter uit deze tegel. */
+export function Tegel({ naam, label, hoog = 112, klapt, onPress, children }: { naam: string; label: string; hoog?: number; klapt?: boolean; onPress?: () => void; children: ReactNode }) {
+  const { ref, from } = useOrigin(radius.group)
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={label} disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.tegel, { minHeight: hoog }, pressed && styles.in]}>
+    <Tap ref={ref} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={label} disabled={!onPress} onPress={onPress && (() => (klapt ? from(onPress) : onPress()))} style={[styles.tegel, { minHeight: hoog }]}>
       <Txt size={15} weight={550} color={color.soft} numberOfLines={1}>
         {naam}
       </Txt>
       {children}
-    </Pressable>
+    </Tap>
   )
 }
 
@@ -144,17 +147,16 @@ export const kiesKleur = (aan: boolean) => (aan ? A : color.polsslagLicht)
 
 export function HorlogeKnop({ tekst, label, onPress }: { tekst: string; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.horloge, pressed && styles.in]}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.horloge}>
       <Icon name="horloge" size={21} stroke={1.7} />
       <Txt size={15} weight={550}>
         {tekst}
       </Txt>
-    </Pressable>
+    </Tap>
   )
 }
 
 const styles = StyleSheet.create({
-  in: { transform: [{ scale: 0.97 }], opacity: 0.85 },
   tegel: { flex: 1, minWidth: 0, paddingTop: 14, paddingHorizontal: 17, paddingBottom: 15, borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card, justifyContent: 'space-between', gap: 10 },
   balk: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
   kaart: { marginHorizontal: 16, marginTop: 12, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 10, borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card },

@@ -2,6 +2,7 @@ import { deadline } from '@mini/shared/todos/dates'
 import type { Todo } from '@mini/shared/todos/model'
 import { Check } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Appear, Turn } from '@mini/shared/ui/motion'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native'
@@ -64,14 +65,14 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
         </Pressable>
         {onExpand && steps.length > 0 && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Stappen van ${todo.title}`} accessibilityState={{ expanded: !!expanded }} onPress={onExpand} style={styles.expand}>
-            <View style={expanded && { transform: [{ rotate: '180deg' }] }}>
+            <Turn open={!!expanded}>
               <Icon name="neer" size={20} color={color.soft} />
-            </View>
+            </Turn>
           </Pressable>
         )}
       </View>
       {expanded && steps.length > 0 && (
-        <View style={styles.steps}>
+        <Appear rise={-8} style={styles.steps}>
           {steps.map((s) => (
             <View key={s.id} style={styles.step}>
               <Tick todo={s} onToggle={onToggle} style={{ width: 50 }} />
@@ -80,7 +81,7 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
               </Txt>
             </View>
           ))}
-        </View>
+        </Appear>
       )}
     </>
   )

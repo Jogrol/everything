@@ -3,6 +3,7 @@ import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
+import { Tap } from '@mini/shared/ui/motion'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, radius } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
@@ -117,20 +118,20 @@ export function Platenbak() {
         )}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 }}>
           {TABS.map(([id, naam]) => (
-            <Pressable
+            <Tap
               key={id}
               accessibilityRole="button"
               onPress={() => {
                 tabStand.set(id)
                 router.push('/bibliotheek')
               }}
-              style={({ pressed }) => [styles.regel, { flexGrow: 1, flexBasis: '45%', height: 58, gap: smal ? 8 : 11, paddingHorizontal: smal ? 12 : 16, borderRadius: radius.group, backgroundColor: k.card, boxShadow: k.cardShadow }, pressed && styles.druk]}
+              style={[styles.regel, { flexGrow: 1, flexBasis: '45%', height: 58, gap: smal ? 8 : 11, paddingHorizontal: smal ? 12 : 16, borderRadius: radius.group, backgroundColor: k.card, boxShadow: k.cardShadow }]}
             >
               <Icon name={ICOON[id]} size={22} />
               <Txt size={16} weight={550} numberOfLines={1} style={{ flexShrink: 1, letterSpacing: -0.35 }}>
                 {naam}
               </Txt>
-            </Pressable>
+            </Tap>
           ))}
         </View>
         {voet}
