@@ -6,7 +6,7 @@ import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -24,7 +24,14 @@ export default function ZoekScherm() {
   const { width } = useFrame()
   const nu = nummerNu(useSpeler())
   const eerder = useStore(gezocht)
-  const [tekst, zetTekst] = useState('')
+  // Met een zoekterm erbij als Claude hier iets zoekt
+  const { q: gevraagd } = useLocalSearchParams<{ q?: string }>()
+  const [tekst, zetTekst] = useState(gevraagd ?? '')
+  const [vorig, zetVorig] = useState(gevraagd)
+  if (gevraagd !== vorig) {
+    zetVorig(gevraagd)
+    zetTekst(gevraagd ?? '')
+  }
   const [uit, zetUit] = useState<{ q: string; treffers: Treffers | null; fout: unknown } | null>(null)
   const [keer, zetKeer] = useState(0)
   const q = tekst.trim()
@@ -62,7 +69,7 @@ export default function ZoekScherm() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Round icon="terug" label="Terug" box={48} size={23} fill={k.pale} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Field autoFocus accessibilityLabel="Zoek muziek" placeholder="Zoek in Spotify" value={tekst} onChangeText={zetTekst} onSubmitEditing={onthoud} returnKeyType="search" autoCorrect={false} style={{ borderRadius: 27, paddingRight: 52 }} />
+            <Field autoFocus={!gevraagd} accessibilityLabel="Zoek muziek" placeholder="Zoek in Spotify" value={tekst} onChangeText={zetTekst} onSubmitEditing={onthoud} returnKeyType="search" autoCorrect={false} style={{ borderRadius: 27, paddingRight: 52 }} />
             {!!tekst && <Round label="Wis" icon="kruis" size={19} box={48} style={{ position: 'absolute', right: 3, top: 3 }} onPress={() => zetTekst('')} />}
           </View>
         </View>

@@ -166,6 +166,8 @@ export const zoek = (q: string) =>
       lijsten: (r.playlists?.items ?? []).filter(Boolean).map((p: any) => naarLijst(p, ik.get())),
     }
   })
+export const zoekArtiesten = (q: string) =>
+  onthoud(`zoek-artiest:${q.toLowerCase()}`, async (): Promise<Artiest[]> => ((await vraag('GET', '/search', { q, type: 'artist', limit: 5 })).artists?.items ?? []).filter(Boolean).map((a: any) => ({ id: a.id, naam: a.name })))
 export const onthoudZoek = (q: string) => gezocht.set((nu) => [q, ...nu.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8))
 
 // Wijzigen: meteen zichtbaar, en terug als Spotify het niet aanneemt
