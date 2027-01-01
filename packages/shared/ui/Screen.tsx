@@ -16,16 +16,18 @@ interface Props {
   sheets?: ReactNode
   /** Hoeveel hoger de melding moet staan om niets te bedekken. */
   toastLift?: number
+  /** Donkere grond: lichte tekens in de statusbalk en een donkere zwevende balk. */
+  dark?: string
 }
 
-export function Screen({ children, ground, bar, fade, sheets, toastLift }: Props) {
+export function Screen({ children, ground, bar, fade, sheets, toastLift, dark }: Props) {
   const { bottom } = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: ground }}>
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       {children}
       {fade && <LinearGradient pointerEvents="none" colors={[`${fade}00`, fade]} locations={[0, 0.8]} style={[styles.fade, { height: barBottom(bottom) + 80 }]} />}
-      {bar && <View style={[styles.bar, { bottom: barBottom(bottom) }]}>{bar}</View>}
+      {bar && <View style={[styles.bar, { bottom: barBottom(bottom) }, dark ? { backgroundColor: dark } : null]}>{bar}</View>}
       <ToastHost lift={toastLift} />
       {sheets}
     </View>

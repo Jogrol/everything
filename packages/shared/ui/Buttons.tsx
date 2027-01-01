@@ -96,9 +96,9 @@ export function Segment<T extends string>({ options, value, onChange, tall, fit 
           accessibilityState={{ selected: id === value }}
           onPress={() => onChange(id)}
           hitSlop={{ top: 6, bottom: 6 }}
-          style={[styles.part, { height: tall ? 42 : 36 }, !fit && { flex: 1 }, id === value && styles.partOn]}
+          style={[styles.part, { height: tall ? 42 : 36 }, !fit && { flex: 1, paddingHorizontal: 4 }, id === value && styles.partOn]}
         >
-          <Txt size={15} weight={550}>
+          <Txt size={15} weight={550} numberOfLines={1}>
             {label}
           </Txt>
         </Pressable>

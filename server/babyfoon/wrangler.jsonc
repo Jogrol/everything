@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "babyfoon-lijn",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "KAMER", "class_name": "Kamer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kamer"] }]
+}

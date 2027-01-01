@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'nl.jogrol.toestel'
+version = '1.0.0'
+
+android {
+  namespace "nl.jogrol.toestel"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Alleen om het geluid van WebRTC in te stellen, zie ToestelPackage
+  implementation project(':react-native-webrtc')
+}

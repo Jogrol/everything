@@ -24,6 +24,8 @@ export const color = {
   financienGrond: '#F8F9F8',
   taken: '#2F4A73',
   takenGrond: '#F5F7FA',
+  babyfoon: '#6B4263',
+  babyfoonGrond: '#F8F5F7',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {

@@ -8,6 +8,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Recepten | `apps/recepten` | `nl.jogrol.recepten` | terracotta, elk recept een eigen lichte kaartkleur |
 | Financiën | `apps/financien` | `nl.jogrol.financien` | donkergroen, elke soort kosten een eigen tint |
 | Taken | `apps/taken` | `nl.jogrol.taken` | blauw |
+| Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 
 ## Zo zit het in elkaar
 
@@ -30,11 +31,11 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
-Zonder `.env.local` draaien de apps met verzonnen voorbeelden. Voor echte gegevens: kopieer in elke app `.env.example` naar `.env.local` en vul de waarden van Thuis in.
+Zonder `.env.local` draaien de apps met verzonnen voorbeelden (Babyfoon niet, die heeft altijd de tussenserver nodig). Voor echte gegevens: kopieer in elke app `.env.example` naar `.env.local` en vul de waarden van Thuis in.
 
 De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.json` of de plugin, nooit in die map.
 
@@ -53,6 +54,30 @@ npx eas-cli@latest build -p android --profile telefoon
 Aan het eind krijg je een link om de app te installeren. Android neemt een update alleen aan als die met dezelfde sleutel is ondertekend als de vorige versie. Verhoog bij een update `versionCode` in `app.json`.
 
 Zonder Expo-account kan het ook op je eigen computer, met Android Studio: `npx expo run:android --variant release`. Heb je alleen `.env.local` gewijzigd, gooi dan eerst `android/app/build/generated/assets` weg, anders blijven de oude waarden staan.
+
+## Babyfoon
+
+Staat los van Thuis: geen inlog en geen database. Eén app op twee telefoons, één bij de baby en één bij jou.
+
+- **Koppelen** gaat één keer, met een code van zes cijfers. Alleen de eerste twee gaan naar de server, als kamernummer. De rest dient voor een sleuteluitwisseling (CPace), dus wie meeluistert op de server kan de code niet raden en niet tussen de telefoons gaan zitten.
+- **Geluid en beeld** gaan versleuteld van telefoon naar telefoon (WebRTC). Lukt dat niet rechtstreeks, dan geeft Cloudflare de versleutelde stroom door zonder hem te kunnen openen. De camera staat alleen aan zolang iemand kijkt.
+- **Wegvallen** hoor je: na 15 seconden zonder hartslag gaat het alarm af. Valt de app zelf stil, dan doet de wekker in `modules/toestel` dat na 22 seconden.
+- `src/lijn/` is de verbinding, `modules/toestel/` de Android-dienst die met het scherm uit doorloopt. Op het web vervangt `toestel.web.ts` die, zodat je met twee browsers kunt testen.
+
+De tussenserver staat in `server/babyfoon` (Cloudflare Worker, eigen `npm install`):
+
+```sh
+cd server/babyfoon
+cp .dev.vars.example .dev.vars && npx wrangler dev   # op je eigen computer
+npx wrangler deploy                                  # naar Cloudflare
+npx wrangler secret put LIJN_SLEUTEL                 # zelfbedacht, lang; ook in de app
+npx wrangler secret put TURN_ID                      # van een TURN-sleutel onder Realtime in Cloudflare
+npx wrangler secret put TURN_TOKEN
+```
+
+Zet daarna het adres en `LIJN_SLEUTEL` in `apps/babyfoon/.env.local`, zie `.env.example`. Zonder TURN-sleutel werkt het alleen als de telefoons elkaar rechtstreeks kunnen bereiken, zoals op dezelfde wifi.
+
+Nog niet: een iPhone-versie (daarvoor moet `modules/toestel` ook in Swift) en instellingen wijzigen via de Thuis-connector.
 
 ## Een app erbij
 
