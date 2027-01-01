@@ -1,0 +1,14 @@
+<resources>
+    <strings>
+        <string id="AppName">Rust</string>
+    </strings>
+    <drawables>
+        <bitmap id="LauncherIcon" filename="drawables/launcher.png"/>
+    </drawables>
+    <fonts>
+        <font id="Tijd" filename="fonts/tijd.fnt" antialias="true"/>
+        <font id="Waarde" filename="fonts/waarde.fnt" antialias="true"/>
+        <font id="Tekst" filename="fonts/tekst.fnt" antialias="true"/>
+        <font id="Icoon" filename="fonts/icoon.fnt" antialias="true"/>
+    </fonts>
+</resources>
