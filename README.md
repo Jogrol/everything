@@ -11,6 +11,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
+| Podcasts | `apps/podcasts` | `nl.jogrol.podcasts` | pistache, de speler kleurt mee met de podcast |
 
 ## Zo zit het in elkaar
 
@@ -162,6 +163,18 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 - **In de browser** draait `nep.ts`, een nagemaakte Garmin met verzonnen gegevens. Elke sleutel werkt, behalve `fout` en `offline`. De tests gebruiken dezelfde.
 - **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
 - **Claude** leest alleen mee als je dat in de app aanzet (Verloop, "Claude in deze app"), en alleen terwijl de app open is. Ontkoppelen en de sleutel blijven bij jou.
+
+## Podcasts
+
+Een eigen speler op de open adressen (RSS) van podcasts. Wat alleen in Spotify staat, kan hier niet. Staat los van Thuis, op het uitschrijven na.
+
+- **Zoeken** gaat via Apple (`src/feed/apple.ts`), zonder sleutel. Je kunt ook het adres van een feed plakken. Een feed is soms 8 MB: `src/feed/lees.ts` leest hem zonder XML-boom.
+- **Het geluid** zit in `modules/afspeler` (Media3): speelt door met het scherm uit, slaat stiltes over en onthoudt zelf waar je was, ook als Android de app stopt. `src/speler.ts` is de baas over rij, slaaptimer en Sonos en haalt bij het openen de stand van de speler op (`bij`).
+- **Tekst** levert een maker soms mee (`src/feed/tekst.ts` leest SRT, VTT en JSON). Reclame schuift de tekst op; de app schat hoeveel, en anders zet je hem gelijk door de zin aan te tikken die je hoort.
+- **Zonder tekst** schrijft de functie in `server/podcasts` hem op aanvraag uit. Dat kost geld per aflevering en gebeurt dus nooit vanzelf. Claude kan ook zelf samenvatten, met `lees_tekst` en `zet_samenvatting`.
+- **Sonos** (`src/sonos/`) gaat rechtstreeks over je wifi, niet via een officiële koppeling. In de Sonos-app moet UPnP aan staan, onder Account, Privacy en beveiliging. De telefoon geeft de volgende aflevering vooraf door, zodat hij ook dicht doorspeelt.
+- **Overnemen uit Spotify** is eenmalig en leest alleen welke podcasts je volgt. Zet `podcasts://login` als Redirect URI bij de Spotify-app van Muziek.
+- **In de browser** mag je feeds niet rechtstreeks lezen: draai `node scripts/doorgeef-podcasts.mjs` ernaast. Die heeft ook een verzonnen podcast met geluid, hoofdstukken en tekst op `http://localhost:8098/proef/feed.xml`.
 
 ## Een app erbij
 
