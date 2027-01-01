@@ -49,7 +49,8 @@ export function Speler({ video, boven, breed }: Props) {
   useEffect(() => doe(nu ? `laad(${JSON.stringify(nu)})` : `laad(null)`), [nu, ronde])
   useEffect(() => doe(`geluid(${aan})`), [aan, ronde])
 
-  if (!begin) return null
+  // Blijft het webvenster omvallen, dan houden we het bij de foto en de link naar YouTube
+  if (!begin || ronde > 3) return null
   const zichtbaar = !!video && speelt === video
   return (
     <View pointerEvents={zichtbaar ? 'auto' : 'none'} style={{ position: 'absolute', top: boven, left: 0, width: breed, height: (breed * 9) / 16, opacity: zichtbaar ? 1 : 0, backgroundColor: '#000' }}>
