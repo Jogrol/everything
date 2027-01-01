@@ -33,12 +33,14 @@ def letters(naam, maat, spatiering, tekens):
         l, t, r, b = font.getbbox(c)
         im = Image.new('L', (max(1, r - l), max(1, b - t)), 0)
         ImageDraw.Draw(im).text((-l, -t), c, font=font, fill=255)
-        lijst.append((ord(c), im, l, t, round(font.getlength(c) + spatiering * maat)))
+        # Het horloge kapt het laatste teken af op zijn eigen breedte: nooit smaller dan de inkt.
+        inkt = im.getbbox()
+        lijst.append((ord(c), im, l, t, max(round(font.getlength(c) + spatiering * maat), l + inkt[2] + 1 if inkt else 0)))
     bewaar(naam, basis + onder, basis, lijst)
 
 
 KLEIN = ''.join(map(chr, range(97, 123)))
-letters('tijd', 92, -.055, '0123456789:')
+letters('tijd', 88, 0, '0123456789:')  # Plaat.tijd schuift de cijfers zelf tegen elkaar
 letters('waarde', 23, -.03, '0123456789.-° dm')
 letters('tekst', 21, -.02, KLEIN + 'AGKLUWZ0123456789:+-° ')
 
