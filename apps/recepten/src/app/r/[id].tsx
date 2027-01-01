@@ -18,6 +18,7 @@ import { Dish, Photo, usePhoto } from '../../components/DishImage'
 import { EditSheet } from '../../components/EditSheet'
 import { ListButton } from '../../components/ListButton'
 import { ShopSheet } from '../../components/ShopSheet'
+import { useAwake } from '../../components/useAwake'
 import { groundOf, titleSize } from '../../view'
 
 const HEADER = 386
@@ -40,6 +41,7 @@ export default function RecipeScreen() {
   const [shopping, setShopping] = useState(false)
   const [editing, setEditing] = useState(false)
   const { photo, onBroken } = usePhoto(recipe)
+  const touched = useAwake()
 
   const { close, opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/')))
 
@@ -89,7 +91,7 @@ export default function RecipeScreen() {
           </>
         }
       >
-        <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never">
+        <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never" onTouchStart={touched}>
           <View style={[styles.header, { minHeight: HEADER + insets.top, paddingTop: insets.top + 14 }]}>
             <View style={styles.titleRow}>
               <Title size={titleSize(recipe.title, 38, width - 96)} style={{ flex: 1, marginTop: 6 }}>
