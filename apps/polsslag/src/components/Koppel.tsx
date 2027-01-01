@@ -1,3 +1,4 @@
+import { Ring } from './Beweeg'
 import { createStore, useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
 import { Pill, Quiet } from '@mini/shared/ui/Buttons'
@@ -25,7 +26,6 @@ const UITLEG: Record<string, string> = {
   druk: 'Garmin vraagt om even te wachten. Probeer het over een paar minuten weer.',
   garmin: 'Er ging iets mis bij Garmin. Probeer het zo nog eens.',
 }
-const ROND = 2 * Math.PI * 88
 
 export function Koppel({ klaar }: { klaar?: () => void }) {
   const insets = useSafeAreaInsets()
@@ -63,7 +63,7 @@ export function Koppel({ klaar }: { klaar?: () => void }) {
             {binnen ? (
               <>
                 <Circle cx={140} cy={165} r={88} stroke={color.polsslagPale} strokeWidth={9} />
-                <Circle cx={140} cy={165} r={88} stroke={color.polsslag} strokeWidth={9} strokeLinecap="round" strokeDasharray={[Math.max(0.01, oud?.klaar ? 1 : (oud?.deel ?? 0)) * ROND, ROND]} transform="rotate(-90 140 165)" />
+                <Ring deel={oud?.klaar ? 1 : (oud?.deel ?? 0)} r={88} kleur={color.polsslag} dik={9} midden={[140, 165]} />
               </>
             ) : (
               <>

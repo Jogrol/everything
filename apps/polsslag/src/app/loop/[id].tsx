@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Line, Path } from 'react-native-svg'
+import { Afleggen, lengte, Onthul, Slot, useTekening } from '../../components/Beweeg'
 import { BalkRegel, Getal, Groot, Kaart, KANT, Veeg } from '../../components/Basis'
 import { dagNaam, datumTekst, isoVan } from '../../garmin/datum'
 import { leesSpoor, sporen, useSporten } from '../../garmin/opslag'
@@ -47,6 +48,8 @@ export default function Loop() {
   const route = useMemo(() => (spoor ? pasRoute(spoor.plek, width, KAART + insets.top, 46 + insets.top / 2) : []), [spoor, width, insets.top])
   const punten = useMemo(() => route.filter((p) => p !== null), [route])
   const heeftRoute = punten.length > 10
+  const p = useTekening(heeftRoute ? id : null, 1400, 250)
+  const lang = useMemo(() => lengte(punten), [punten])
   // De kaart staat er al tijdens het laden, tenzij vaststaat dat er geen route is
   const kaart = heeftRoute || (spoor === undefined && !!sport?.afstand)
   const nu = spoor ? dichtst(spoor.tijd, plek) : 0
@@ -66,12 +69,7 @@ export default function Loop() {
   }
   const afstand = sport.afstand ? { w: nl(sport.afstand / 1000, 2), e: 'km' } : { w: tijd(sport.duur), e: '' }
   const t = tempoVan(sport.soort)
-  const feiten = [
-    sport.afstand && sport.snelheid ? [t.naam, t.toon(sport.snelheid), t.eenheid] : null,
-    sport.hart ? ['Hartslag', nl(sport.hart), ''] : null,
-    sport.calorieen ? ['Calorieën', nl(sport.calorieen), ''] : null,
-    sport.klim && sport.klim >= 1 ? ['Geklommen', nl(sport.klim), 'm'] : null,
-  ].filter((x) => x !== null)
+  const feiten = [sport.afstand && sport.snelheid ? [t.naam, t.toon(sport.snelheid), t.eenheid] : null, sport.hart ? ['Hartslag', nl(sport.hart), ''] : null, sport.calorieen ? ['Calorieën', nl(sport.calorieen), ''] : null, sport.klim && sport.klim >= 1 ? ['Geklommen', nl(sport.klim), 'm'] : null].filter((x) => x !== null)
 
   return (
     <Screen ground={color.polsslagGrond}>
@@ -79,11 +77,17 @@ export default function Loop() {
         {kaart ? (
           <View style={{ height: KAART + insets.top, backgroundColor: color.polsslagPale }}>
             {heeftRoute && (
-              <Svg width={width} height={KAART + insets.top} fill="none">
-                <Path d={pad(punten)} stroke={color.white} strokeWidth={12} strokeLinejoin="round" strokeLinecap="round" />
-                <Path d={pad(punten)} stroke={color.polsslag} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
-                {stip && <Circle cx={stip[0]} cy={stip[1]} r={10} fill={color.ink} stroke={color.white} strokeWidth={4} />}
-              </Svg>
+              <>
+                <Svg width={width} height={KAART + insets.top} fill="none">
+                  <Path d={pad(punten)} stroke={color.white} strokeWidth={12} strokeLinejoin="round" strokeLinecap="round" />
+                  <Afleggen d={pad(punten)} lang={lang} p={p} kleur={color.polsslag} dik={5} />
+                </Svg>
+                <Slot p={p}>
+                  <Svg width={width} height={KAART + insets.top}>
+                    {stip && <Circle cx={stip[0]} cy={stip[1]} r={10} fill={color.ink} stroke={color.white} strokeWidth={4} />}
+                  </Svg>
+                </Slot>
+              </>
             )}
           </View>
         ) : (
@@ -133,8 +137,8 @@ export default function Loop() {
             <Kaart titel="Hartslagzones">
               {ZONES.map(([naam, kleur], i) => ({ naam, kleur, sec: sport.zones![i] ?? 0 }))
                 .reverse()
-                .map((z) => (
-                  <BalkRegel key={z.naam} naam={z.naam} breed={74} deel={z.sec / Math.max(...sport.zones!)} kleur={z.kleur} waarde={z.sec && z.sec < 60 ? '< 1 min' : duurTekst(z.sec)} />
+                .map((z, i) => (
+                  <BalkRegel key={z.naam} rij={i} naam={z.naam} breed={74} deel={z.sec / Math.max(...sport.zones!)} kleur={z.kleur} waarde={z.sec && z.sec < 60 ? '< 1 min' : duurTekst(z.sec)} />
                 ))}
             </Kaart>
           )}
@@ -168,9 +172,16 @@ function Grafiek({ spoor, sport, nu, plek, zet, breed }: { spoor: Spoor; sport: 
   const lijn = useMemo(() => {
     if (!r) return []
     const idx = r.flatMap((v, i) => (v === null ? [] : [i]))
-    const xy = pas(idx.map((i): XY => [spoor.tijd[i]!, r[i]!]), KANT, breed - KANT, 12, GRAF - 14)
+    const xy = pas(
+      idx.map((i): XY => [spoor.tijd[i]!, r[i]!]),
+      KANT,
+      breed - KANT,
+      12,
+      GRAF - 14,
+    )
     return idx.map((i, k) => ({ i, xy: xy[k]! }))
   }, [r, spoor, breed])
+  const teken = useTekening(soort ?? null, 700)
   if (!soort || !r || !lijn.length) return null
 
   const p = lijn.find((x) => x.i >= nu) ?? lijn[lijn.length - 1]!
@@ -194,12 +205,18 @@ function Grafiek({ spoor, sport, nu, plek, zet, breed }: { spoor: Spoor; sport: 
         </Txt>
       </View>
       <View style={{ height: GRAF, marginTop: 8 }}>
-        <Svg width={breed} height={GRAF} fill="none">
-          <Path d={vlak(d, GRAF)} fill={color.polsslag} fillOpacity={0.12} />
-          <Path d={pad(d)} stroke={color.polsslag} strokeWidth={2} strokeLinejoin="round" />
-          <Line x1={p.xy[0]} x2={p.xy[0]} y1={4} y2={GRAF - 4} stroke={color.ink} strokeWidth={1.5} />
-          <Circle cx={p.xy[0]} cy={p.xy[1]} r={6.5} fill={color.polsslag} stroke={color.polsslagGrond} strokeWidth={3} />
-        </Svg>
+        <Onthul p={teken} breed={breed}>
+          <Svg width={breed} height={GRAF} fill="none">
+            <Path d={vlak(d, GRAF)} fill={color.polsslag} fillOpacity={0.12} />
+            <Path d={pad(d)} stroke={color.polsslag} strokeWidth={2} strokeLinejoin="round" />
+          </Svg>
+        </Onthul>
+        <Slot p={teken}>
+          <Svg width={breed} height={GRAF} fill="none">
+            <Line x1={p.xy[0]} x2={p.xy[0]} y1={4} y2={GRAF - 4} stroke={color.ink} strokeWidth={1.5} />
+            <Circle cx={p.xy[0]} cy={p.xy[1]} r={6.5} fill={color.polsslag} stroke={color.polsslagGrond} strokeWidth={3} />
+          </Svg>
+        </Slot>
         <Veeg label="Schuif langs je activiteit" tekst={`${bij}, ${w.join(' ')}`} nu={plek} stap={0.05} op={zet} style={{ left: KANT, right: KANT }} />
       </View>
     </>
@@ -217,7 +234,7 @@ function Kilometers({ spoor }: { spoor: Spoor }) {
   return (
     <Kaart titel="Per kilometer">
       {heel.map((k, i) => (
-        <BalkRegel key={i} naam={String(i + 1)} breed={26} deel={deel(k.sec)} kleur={k.sec === snelst ? color.polsslag : color.polsslagZacht} waarde={tijd(k.sec)} />
+        <BalkRegel key={i} rij={Math.min(i, 12)} naam={String(i + 1)} breed={26} deel={deel(k.sec)} kleur={k.sec === snelst ? color.polsslag : color.polsslagZacht} waarde={tijd(k.sec)} />
       ))}
       {rest && (
         <Txt size={15} color={color.faint} style={{ marginVertical: 8 }}>

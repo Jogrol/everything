@@ -8,9 +8,11 @@ import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg'
 import { Balk } from '../components/Balk'
-import { Groot, KANT, Veeg } from '../components/Basis'
+import { Onthul, Slot, useTekening } from '../components/Beweeg'
+import { Teller, KANT, Veeg } from '../components/Basis'
 import { useDagen } from '../garmin/opslag'
 import { pad, vlak, type XY } from '../reken/teken'
 import { heeftAlles, laatste, maat, MATEN, verloop, type MaatId, type Span, type Verloop } from '../reken/verloop'
@@ -60,14 +62,14 @@ export default function VerloopScherm() {
           />
         </View>
         <View style={{ paddingHorizontal: KANT, marginTop: 18, minHeight: 118 }}>
-          <Groot w={w === null ? '–' : m.toon(w)} e={w === null ? undefined : m.eenheid} />
+          <Teller key={id} v={w} toon={m.toon} direct={i !== null} e={w === null ? undefined : m.eenheid} />
           <Txt color={color.soft} style={{ marginTop: 6 }}>
             {v.gemiddeld === null ? 'Nog niets gemeten' : v.zin || m.naam}
           </Txt>
         </View>
 
         <View style={{ height: HOOG + 30, marginTop: 6 }}>
-          <Grafiek v={v} i={i} staaf={!!m.staaf} toon={m.toon} breed={width} />
+          <Grafiek sleutel={v.punten.some((p) => p.v !== null) ? `${id} ${span}` : null} v={v} i={i} staaf={!!m.staaf} toon={m.toon} breed={width} />
           <Veeg label={`${m.naam}, kijk terug`} tekst={gekozen ? `${gekozen.naam}, ${gekozen.v === null ? 'niet gemeten' : m.toon(gekozen.v)}` : 'Gemiddeld'} nu={((i ?? n - 1) + 0.5) / n} stap={1 / n} op={(deel) => zetI(Math.min(n - 1, Math.floor(deel * n)))} style={{ left: KANT, right: KANT + 40, bottom: 30 }} />
         </View>
 
@@ -104,7 +106,7 @@ export default function VerloopScherm() {
   )
 }
 
-function Grafiek({ v, i, staaf, toon, breed }: { v: Verloop; i: number | null; staaf: boolean; toon: (w: number) => string; breed: number }) {
+function Grafiek({ sleutel, v, i, staaf, toon, breed }: { /** Een andere maat of periode tekent zich opnieuw. */ sleutel: string | null; v: Verloop; i: number | null; staaf: boolean; toon: (w: number) => string; breed: number }) {
   const g = useMemo(() => {
     const W = v.punten.map((p) => p.v).filter((x) => x !== null)
     if (!W.length) return null
@@ -127,8 +129,11 @@ function Grafiek({ v, i, staaf, toon, breed }: { v: Verloop; i: number | null; s
     })
     return { laag, hoog, vak, x, y, lijnen }
   }, [v, staaf, breed])
+  const t = useTekening(sleutel, 650)
+  const op = useAnimatedStyle(() => ({ transform: [{ scaleY: t.get() }] }))
   const letter = { size: 14, color: color.faint, maxFontSizeMultiplier: 1.15 } as const
   const p = g && v.punten[i ?? v.punten.length - 1]
+  const laag = { position: 'absolute', left: 0, top: 0 } as const
   const midden = { position: 'absolute', top: HOOG + 6 } as const
   return (
     <>
@@ -136,20 +141,32 @@ function Grafiek({ v, i, staaf, toon, breed }: { v: Verloop; i: number | null; s
         {[16, (HOOG + 12) / 2, HOOG - 4].map((y) => (
           <Line key={y} x1={KANT} x2={breed - KANT - 40} y1={y} y2={y} stroke={color.ink} strokeOpacity={0.08} />
         ))}
-        {g && staaf &&
-          v.punten.map((q, k) => {
-            if (q.v === null) return null
-            const b = Math.max(2, Math.min(18, g.vak * 0.7))
-            return <Rect key={k} x={g.x(k) - b / 2} y={g.y(q.v)} width={b} height={Math.max(2, HOOG - 4 - g.y(q.v))} rx={Math.min(4, b / 2)} fill={i === null || i === k ? color.polsslag : color.polsslagLicht} />
-          })}
-        {g && !staaf &&
-          g.lijnen.map((l, k) => (
-            <Path key={`v${k}`} d={vlak(l, HOOG - 4)} fill={color.polsslag} fillOpacity={0.09} />
-          ))}
-        {g && !staaf && g.lijnen.map((l, k) => (l.length > 1 ? <Path key={k} d={pad(l)} stroke={color.polsslag} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" /> : <Circle key={k} cx={l[0]![0]} cy={l[0]![1]} r={3} fill={color.polsslag} />))}
-        {g && !staaf && i !== null && <Line x1={g.x(i)} x2={g.x(i)} y1={8} y2={HOOG - 4} stroke={color.ink} strokeWidth={1.5} opacity={0.8} />}
-        {g && !staaf && p && p.v !== null && <Circle cx={g.x(i ?? v.punten.length - 1)} cy={g.y(p.v)} r={6.5} fill={color.polsslag} stroke={color.polsslagGrond} strokeWidth={3} />}
       </Svg>
+      <Animated.View style={[laag, { height: HOOG - 4, overflow: 'hidden', transformOrigin: 'bottom' }, op]}>
+        <Svg width={breed} height={HOOG - 4}>
+          {g &&
+            staaf &&
+            v.punten.map((q, k) => {
+              if (q.v === null) return null
+              const b = Math.max(2, Math.min(18, g.vak * 0.7))
+              return <Rect key={k} x={g.x(k) - b / 2} y={g.y(q.v)} width={b} height={Math.max(2, HOOG - 4 - g.y(q.v))} rx={Math.min(4, b / 2)} fill={i === null || i === k ? color.polsslag : color.polsslagLicht} />
+            })}
+        </Svg>
+      </Animated.View>
+      <View style={laag}>
+        <Onthul p={t} breed={breed}>
+          <Svg width={breed} height={HOOG + 2} fill="none">
+            {g && !staaf && g.lijnen.map((l, k) => <Path key={`v${k}`} d={vlak(l, HOOG - 4)} fill={color.polsslag} fillOpacity={0.09} />)}
+            {g && !staaf && g.lijnen.map((l, k) => (l.length > 1 ? <Path key={k} d={pad(l)} stroke={color.polsslag} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" /> : <Circle key={k} cx={l[0]![0]} cy={l[0]![1]} r={3} fill={color.polsslag} />))}
+          </Svg>
+        </Onthul>
+      </View>
+      <Slot p={t}>
+        <Svg width={breed} height={HOOG + 2} fill="none">
+          {g && !staaf && i !== null && <Line x1={g.x(i)} x2={g.x(i)} y1={8} y2={HOOG - 4} stroke={color.ink} strokeWidth={1.5} opacity={0.8} />}
+          {g && !staaf && p && p.v !== null && <Circle cx={g.x(i ?? v.punten.length - 1)} cy={g.y(p.v)} r={6.5} fill={color.polsslag} stroke={color.polsslagGrond} strokeWidth={3} />}
+        </Svg>
+      </Slot>
       {g && (
         <>
           <Txt {...letter} style={{ position: 'absolute', right: KANT - 8, top: 6 }}>
