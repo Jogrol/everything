@@ -7,7 +7,7 @@ import { dagBegin, uur, minuten } from './agenda/dag'
 import { afspraken, leesTussen, mislukt, verborgen, zichtbaar } from './agenda/stand'
 import { telefoon } from './agenda/telefoon'
 
-const strook = widget('AgendaRegel', 'strook', { naam: 'Agenda', open: 'agenda:///', kleur: color.agenda, inkt: color.ink, icon: require('../assets/icon.png') as number })
+const strook = widget('AgendaRegel', 'strook', { naam: 'Agenda', open: 'agenda:///', kleur: color.agenda, inkt: color.ink, icon: require('../assets/icon.png') as number, eigen: true })
 const plus = { open: 'agenda:///?start=toevoegen', label: 'Nieuwe afspraak' }
 
 /** Je volgende afspraak van vandaag of morgen, of wat er nu bezig is. */

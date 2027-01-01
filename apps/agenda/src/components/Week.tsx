@@ -11,11 +11,13 @@ const y = (m: number) => hoogte(m) * (HOOG - 16) + 8
 
 /** De week als zeven dagen in blokjes, van 7 tot 23 uur. Veeg voor een andere week. */
 export function Week({ dag, vandaag, nu, afspraken, onKies }: { dag: string; vandaag: string; nu: number; afspraken: Afspraak[]; onKies: (iso: string) => void }) {
+  // Rekenen gebeurt in de app zelf: op de tekendraad bestaat `shift` niet, en dan loopt Android vast
+  const schuif = (dagen: number) => onKies(shift(dag, dagen))
   const veeg = Gesture.Pan()
     .activeOffsetX([-24, 24])
     .failOffsetY([-16, 16])
     .onEnd((e) => {
-      if (Math.abs(e.translationX) > 50) scheduleOnRN(onKies, shift(dag, e.translationX < 0 ? 7 : -7))
+      if (Math.abs(e.translationX) > 50) scheduleOnRN(schuif, e.translationX < 0 ? 7 : -7)
     })
   return (
     <GestureDetector gesture={veeg}>
