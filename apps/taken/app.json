@@ -2,7 +2,7 @@
   "expo": {
     "name": "Taken",
     "slug": "taken",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "scheme": "taken",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "backgroundColor": "#F5F7FA",
     "android": {
       "package": "nl.jogrol.taken",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#2F4A73",
         "foregroundImage": "./assets/icon-foreground.png",
