@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 //! Tekent Rust. De wijzerplaat en het keuzescherm gebruiken dezelfde tekening.
 class Plaat {
     private const GEEL = 0xFFAA00;
-    private const GRONDLIJN = { :tijd => 142, :datum => 62, :waarde => 199, :onder => 232 };
+    private const GRONDLIJN = { :tijd => 142, :datum => 62, :waarde => 199, :onder => 228 };
     private const VAK_X = [58, 130, 202] as Array<Number>;
     // Tekens in het icoonlettertype, in de volgorde van Keuzes.
     private const ICOON = ["a", "b", "c", "d", "e", "f", "g"] as Array<String>;
@@ -104,7 +104,7 @@ class Plaat {
         }
         if (kies >= 3) {
             dc.setColor(GEEL, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(46, 211, 168, 30, 12);
+            dc.fillRoundedRectangle(46, 210, 168, 26, 12);
             onderKleur = 0x000000;
         }
         tekst(dc, 130, GRONDLIJN[:onder], onder, onderKleur);
@@ -128,7 +128,9 @@ class Plaat {
         }
         var getal = meldingen > 9 ? "9+" : meldingen.toString();
         var getalBreed = meldingen > 0 ? dc.getTextWidthInPixels(getal, _tekst) + 4 : 0;
-        var x = 130 - (delen.size() * 20 + (delen.size() - 1) * 14 + getalBreed) / 2;
+        // Vier tegelijk passen alleen dicht op elkaar binnen de secondering.
+        var tussen = delen.size() > 3 ? 5 : 14;
+        var x = 130 - (delen.size() * 20 + (delen.size() - 1) * tussen + getalBreed) / 2;
         for (var i = 0; i < delen.size(); i++) {
             icoon(dc, x + 10, 28, delen[i], kleur);
             x += 20;
@@ -136,7 +138,7 @@ class Plaat {
                 dc.drawText(x + 4, 35 - Graphics.getFontAscent(_tekst), _tekst, getal, Graphics.TEXT_JUSTIFY_LEFT);
                 x += getalBreed;
             }
-            x += 14;
+            x += tussen;
         }
     }
 

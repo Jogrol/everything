@@ -78,7 +78,12 @@ module Gegevens {
 
     function hoogte() as String {
         var s = SensorHistory.getElevationHistory({ :period => 1 }).next();
-        return s == null || s.data == null ? GEEN : s.data.toNumber().toString() + " m";
+        if (s == null || s.data == null) {
+            return GEEN;
+        }
+        var m = s.data.toNumber();
+        // Vanaf 1000 meter past de eenheid niet meer naast vijf cijfers stappen.
+        return m < 1000 ? m.toString() + " m" : punt(m);
     }
 
     function klok(uur as Number, minuut as Number) as String {
@@ -106,7 +111,7 @@ module Gegevens {
         if (keuze == Keuzes.WEERBERICHT) {
             var weer = Weather.getCurrentConditions();
             if (weer == null || weer.lowTemperature == null || weer.highTemperature == null) {
-                return "Geen weerbericht";
+                return "Geen weer";
             }
             return graden(weer.lowTemperature) + " tot " + graden(weer.highTemperature);
         }
