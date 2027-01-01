@@ -143,6 +143,8 @@ export function maakNep(vandaag = isoDate(new Date()), start: 'vol' | 'leeg' = '
       return id
     },
     async wijzig(id, velden) {
+      // Android rekent de keren dan niet opnieuw uit, dus hier mag het ook niet
+      if ('regel' in velden && !('begin' in velden)) throw new Error('Een regel gaat altijd samen met het begin')
       pas(zoekRij(id), velden)
       meld()
     },

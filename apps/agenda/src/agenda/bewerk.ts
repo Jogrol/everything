@@ -81,6 +81,8 @@ type Tijden = ReturnType<typeof tijden>
 const alsDuur = (t: Tijden) => (t.heel ? `P${Math.round((t.eind - t.begin) / 86400000)}D` : `P${Math.round((t.eind - t.begin) / 1000)}S`)
 /** Een reeks heeft een duur, een losse afspraak een eind. */
 const metRegel = (t: Tijden, regel: string | null) => ({ begin: t.begin, heel: t.heel, zone: t.zone, regel, ...(regel ? { eind: null, duur: alsDuur(t) } : { eind: t.eind, duur: null }) })
+/** De tijd zoals die er stond. Het begin moet mee, ook als alleen de regel wijzigt: anders rekent Android de keren niet opnieuw uit. */
+const tijdVan = (b: Bron, regel = b.regel): Velden => ({ begin: b.begin, heel: b.heel, zone: b.zone ?? 'UTC', regel, eind: regel ? null : b.eind, duur: regel ? b.duur : null })
 const tekstVan = (c: Concept) => ({ titel: c.titel.trim(), plek: c.plek.trim() || null, notitie: c.notitie.trim() || null })
 /** De notitie alleen als je hem wijzigde, want in beeld staat hij zonder opmaak. */
 const tekstAnders = (c: Concept, oud: Concept): Velden => {
@@ -158,7 +160,7 @@ export async function wijzig(a: Afspraak, c: Concept, keren: Keren): Promise<Ged
   const gekozen = c.herhaal === oud.herhaal || c.herhaal === 'anders' ? (c.dag === oud.dag ? bron.regel! : opDagVan(bron.regel!, parseIso(c.dag).getDay())) : maakRegel(c.herhaal)
   if (keren === 'later' && a.moment !== bron.begin) {
     const eerder = (await telefoon.lees(bron.begin, a.moment - 1)).filter((k) => k.id === a.id && k.begin < a.moment).length
-    await telefoon.wijzig(a.id, { regel: stopVoor(bron.regel!, a.moment, a.heel) })
+    await telefoon.wijzig(a.id, tijdVan(bron, stopVoor(bron.regel!, a.moment, a.heel)))
     const regel = gekozen && c.herhaal === oud.herhaal ? vervolg(gekozen, eerder) : gekozen
     const id = await telefoon.maak(
       { agenda: a.agenda.id, ...tekstVan(c), ...(c.notitie.trim() === oud.notitie.trim() && { notitie: bron.notitie }), ...metRegel(nieuw, regel) },
@@ -168,7 +170,7 @@ export async function wijzig(a: Afspraak, c: Concept, keren: Keren): Promise<Ged
       tekst,
       async terug() {
         await telefoon.haalWeg(id)
-        await telefoon.wijzig(a.id, { regel: bron.regel })
+        await telefoon.wijzig(a.id, tijdVan(bron))
       },
     })
   }
@@ -187,7 +189,7 @@ async function zetTerug(id: string, b: Bron, tijd: boolean, melding: boolean) {
     titel: b.titel ?? '',
     plek: b.plek,
     notitie: b.notitie,
-    ...(tijd && { begin: b.begin, heel: b.heel, zone: b.zone ?? 'UTC', regel: b.regel, eind: b.regel ? null : b.eind, duur: b.regel ? b.duur : null }),
+    ...(tijd && tijdVan(b)),
   })
   if (melding) await telefoon.herinner(id, b.meldingen)
 }
@@ -229,7 +231,7 @@ export async function verwijder(a: Afspraak, keren: Keren): Promise<Gedaan> {
     if (a.uitReeks) await telefoon.wijzig(a.id, { stand: VERVALLEN })
     else if (!a.herhaalt) await telefoon.haalWeg(a.id)
     else if (deze) await telefoon.maakLos(a.id, a.moment, { stand: VERVALLEN })
-    else if (later) await telefoon.wijzig(a.id, { regel: stopVoor(bron.regel!, a.moment, a.heel) })
+    else if (later) await telefoon.wijzig(a.id, tijdVan(bron, stopVoor(bron.regel!, a.moment, a.heel)))
     else await telefoon.haalWeg(a.id)
   }
   const tekst = deze ? (a.herhaalt ? `${a.titel} op ${shortDate(dagVan(a))} is verwijderd` : `${a.titel} is verwijderd`) : later ? `${a.titel} stopt vanaf ${shortDate(dagVan(a))}` : `${a.titel} is helemaal weg`

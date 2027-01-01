@@ -10,6 +10,8 @@ export interface Agenda {
   schrijfbaar: boolean
   hoofd: boolean
   eigenaar: string
+  /** Het account op de telefoon waar de agenda bij hoort. */
+  account: string
   /** Staat in de bron-app uit, dus hier eerst ook. */
   eerstUit: boolean
 }
@@ -50,6 +52,7 @@ export function maakAgenda(r: RuweAgenda): Agenda {
     schrijfbaar: google && (r.toegang ?? 0) >= 500,
     hoofd: google && (r.hoofd || zelfde(r.eigenaar, r.account)),
     eigenaar: r.eigenaar ?? '',
+    account: r.account ?? '',
     eerstUit: !r.zichtbaar,
   }
 }
@@ -79,7 +82,8 @@ export const gesprekIn = (...teksten: (string | null)[]) =>
   teksten.join(' ').match(/https:\/\/(?:teams\.(?:microsoft|live)\.com|meet\.google\.com|(?:[\w-]+\.)?zoom\.us)\/[^\s"'<>]+/i)?.[0].replace(/&amp;/g, '&') ?? null
 
 export function maakAfspraak(r: RuweKeer, agenda: Agenda): Afspraak {
-  const vanMij = !r.organisator || zelfde(r.organisator, agenda.eigenaar)
+  // Ook van jou: wat je zelf in een gedeelde agenda zette, en wat Google zonder organisator bewaart
+  const vanMij = !r.organisator || [agenda.eigenaar, agenda.account, 'unknownorganizer@calendar.google.com'].some((wie) => zelfde(r.organisator, wie))
   const antwoord = (Object.keys(antwoorden) as Antwoord[]).find((a) => antwoorden[a] === r.mijnAntwoord) ?? null
   return {
     sleutel: `${r.id}@${r.begin}`,

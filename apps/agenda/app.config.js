@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Agenda',
   version: '1.0.0',
   versionCode: 1,
-  project: '',
+  project: '76338818-c0b1-4993-9254-71d24968037f',
   fill: '#9CC3DC',
   mark: '#17191B',
   ground: '#F5F8FA',
