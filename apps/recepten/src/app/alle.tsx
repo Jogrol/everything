@@ -54,7 +54,9 @@ export default function AllScreen() {
 
   // De zoekbalk schuift mee omhoog, zodat je ziet wat je typt
   const { height: keyboard } = useReanimatedKeyboardAnimation()
-  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, keyboard.get() + barBottom(insets.bottom) - 10) }] }))
+  // Vooraf uitrekenen: een gewone functie aanroepen in een animatie laat de app op Android vastlopen
+  const under = barBottom(insets.bottom) - 10
+  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, keyboard.get() + under) }] }))
 
   const open = useStable((r: Recipe) => {
     frontId.set(r.id)
