@@ -10,6 +10,7 @@
     "babyfoon": "npm start -w babyfoon",
     "boodschappen": "npm start -w boodschappen",
     "financien": "npm start -w financien",
+    "landjepik": "npm start -w landjepik",
     "muziek": "npm start -w muziek",
     "polsslag": "npm start -w polsslag",
     "recepten": "npm start -w recepten",

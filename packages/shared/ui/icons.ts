@@ -47,6 +47,7 @@ const lines = {
   puls: '<path d="M3 12.500h4l2.300-6 4 11.500 2.700-5.500h5"/>',
   sport: '<path d="M6 19c-2.500 0-3-3.500-.5-4.200l10-2.600C18 11.500 17.500 8 15 8H9"/><circle cx="18.500" cy="5.500" r="2"/><path d="M9 19h9"/>',
   staven: '<path d="M5 19v-5M10 19V9M15 19v-7M20 19V5"/>',
+  land: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M4 13.5h7.5V20"/><circle cx="14.8" cy="9.2" r="1.9"/>',
 }
 /** Gevuld, voor de bediening van muziek. Het teken van Spotify blijft zoals Spotify het tekent, in één kleur en minstens 21 breed. */
 const solids = {

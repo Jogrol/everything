@@ -11,6 +11,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
+| Landjepik | `apps/landjepik` | `nl.jogrol.landjepik` | lichtblauw, elk veroverd stuk een eigen lichte tint |
 
 ## Zo zit het in elkaar
 
@@ -38,7 +39,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, landjepik; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -132,6 +133,15 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 - **Wat Garmin niet geeft**: wanneer je in welke slaapfase zat (alleen hoelang), stappen per uur, trainingsstatus en accu. De app toont dat daarom niet.
 - **In de browser** draait `nep.ts`, een nagemaakte Garmin met verzonnen gegevens. Elke sleutel werkt, behalve `fout` en `offline`. De tests gebruiken dezelfde.
 - **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
+
+## Landjepik
+
+Een spel in de stijl van Xonix: trek een lijn door het water, sluit een stuk af en blijf uit de buurt van de ballen. Bij 75% heb je het level gehaald.
+
+- **De regels** staan zonder scherm in `src/spel/regels.ts`, in vakjes en seconden. Hoe moeilijk een level is, bepaalt het begin van `maakSpel`.
+- **Het scherm** (`Bord.tsx`) leest de regels elk beeld. Ballen, speler en lijn bewegen via gedeelde waarden zonder dat React opnieuw tekent; het land wordt alleen opnieuw getekend als er een stuk bij komt.
+- **Bewaren**: je verste level en de instellingen staan alleen op de telefoon. Een spel dat loopt, is weg als Android de app afsluit.
+- **Claude** kan een level klaarzetten, pauzeren, stoppen, instellingen wijzigen en opnieuw beginnen (`src/claude/acties.ts`). Sturen kan alleen jij: dat vraagt reacties binnen een fractie van een seconde. De app heeft geen inlogscherm en neemt de login over van een andere app op de telefoon.
 
 ## Een app erbij
 
