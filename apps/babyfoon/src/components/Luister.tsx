@@ -45,9 +45,11 @@ export function Luister({ onStop }: { onStop: () => void }) {
   const weg = s.fase === 'weg'
   // Nog nooit contact: na twintig seconden is "even geduld" niet eerlijk meer
   const vergeefs = s.fase === 'zoekt' && nu - s.begonnen > 20_000
-  const stand = weg || vergeefs ? 'weg' : s.geluid ? 'geluid' : 'rustig'
-  const kop = weg || vergeefs ? (s.uitgezet ? 'Uitgezet' : 'Geen\ncontact') : s.fase === 'zoekt' ? 'Zoeken' : s.geluid ? 'Geluid' : 'Rustig'
-  const sub = s.fase === 'zoekt' ? (vergeefs ? 'nog niet gevonden' : 'naar de babytelefoon') : duur(nu - s.sinds)
+  // Zonder microfoon is "Rustig" niet waar: je weet dan niets over de baby
+  const doof = s.fase === 'aan' && !s.mic
+  const stand = weg || vergeefs || doof ? 'weg' : s.geluid ? 'geluid' : 'rustig'
+  const kop = weg || vergeefs ? (s.uitgezet ? 'Uitgezet' : 'Geen\ncontact') : s.fase === 'zoekt' ? 'Zoeken' : doof ? 'Geen\ngeluid' : s.geluid ? 'Geluid' : 'Rustig'
+  const sub = s.fase === 'zoekt' ? (vergeefs ? 'nog niet gevonden' : 'naar de babytelefoon') : doof ? 'microfoon werkt niet' : duur(nu - s.sinds)
   const via = net.type === NetworkStateType.WIFI ? 'via wifi' : net.type === NetworkStateType.CELLULAR ? 'via mobiel' : ''
   const accuLaag = s.accu < 20 && !s.laadt
   const stil = s.gedempt || horen === 'uit'
