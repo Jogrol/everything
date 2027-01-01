@@ -5,7 +5,7 @@ module.exports = app({
   name: 'Doek',
   version: '1.0.0',
   versionCode: 1,
-  project: '',
+  project: '25cb3c19-3ba4-4903-8905-4a00d6e5fc52',
   fill: '#EEA3B4',
   mark: '#17191B',
   ground: '#FBF6F7',
