@@ -139,6 +139,7 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 
 - `npm run cabaret` haalt alles op en schrijft `.uit/cabaret.json`. Dat bestand hoort niet in git: het is informatie van de theaters, voor eigen gebruik.
 - Een theater erbij is een blokje in `bronnen.ts`. Lukt het lezen van een theater niet, dan blijft zijn vorige lijst staan (`agenda.ts`).
+- `npm run trailers` leest de openbare feeds van tien YouTube-kanalen (`trailers.ts`) naar `.uit/trailers.json`. Een feed geeft de nieuwste vijftien video's; oudere blijven bewaard, dus de voorraad groeit. Geen sleutel nodig.
 - De code werkt ook op de telefoon, dus de app kan zelf elke dag kijken en er is geen server nodig.
 - De Kleine Komedie en het Parktheater weren automatische bezoekers. Omzeil dat niet.
 - Dit zijn geen officiële koppelingen. Meldt een bron dat de site veranderd is, pas dan `bronnen.ts` aan en zet het geval in `tests/uit.test.ts`.
