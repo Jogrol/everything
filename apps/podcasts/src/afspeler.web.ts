@@ -50,7 +50,7 @@ export const afspeler: Afspeler = {
   async laatste() {
     const g = gehoord
     gehoord = []
-    return { id: null, plek: 0, gehoord: g }
+    return { id: null, plek: 0, om: 0, gehoord: g }
   },
   stand: async () => stand(),
   async zet(items, plek, speel) {

@@ -56,7 +56,7 @@ function mis(wat: string, e: unknown) {
 }
 
 /** Zet de rij bij de speler gelijk met die in de app. */
-function rijBij() {
+export function rijBij() {
   const op = opSonos()
   if (op) void sonosSpeler.hierna(op, stand.get().slaap === -1 || !rij.get()[0] ? null : stuk(rij.get()[0]!)).catch((e) => record('sonos hierna', String(e)))
   else if (geladen) void afspeler.rij(klanken(rij.get()))
@@ -92,6 +92,7 @@ async function leg(id: string, vanaf: number, speel: boolean) {
 /** Speelt een aflevering. Wat er opstond blijft bewaard en staat daarna weer bij Nieuw. */
 export async function speel(id: string, vanaf?: number): Promise<void> {
   if (!vind(id)) return void toast('Deze aflevering is er niet meer.')
+  await haaltBij
   if (id === nu.get() && vanaf === undefined) return stand.get().speelt ? undefined : wissel()
   if (id === nu.get() && (geladen || opSonos())) {
     await ga(vanaf!)
@@ -113,13 +114,15 @@ function bewaarNu() {
 /** Aan als het stil is, stil als het aan is. Zonder aflevering begint de nieuwste. */
 export async function wissel(): Promise<void> {
   haptic()
+  await haaltBij
   const id = nu.get()
   if (!id) {
     const eerste = rij.get()[0] ?? nieuweLijst()[0]?.id
     return eerste ? speel(eerste) : undefined
   }
   const aan = !stand.get().speelt
-  if (aan && !geladen && !opSonos()) return void (await leg(id, begin(id), true))
+  // Na een storing opnieuw opzetten: het bestand kan intussen van de telefoon zijn gehaald
+  if (aan && (!geladen || stand.get().fout) && !opSonos()) return void (await leg(id, begin(id), true))
   stand.set((s) => ({ ...s, speelt: aan, fout: null }))
   try {
     const op = opSonos()
@@ -320,6 +323,12 @@ export async function overal(groepen: Groep[]) {
 }
 export async function alleenHier(kamer: Kamer) {
   await sonosSpeler.alleen(kamer)
+  if (kamer.adres === opSonos()) {
+    // Deze kamer leidde de groep: het geluid gaat met de rest mee, dus hier opnieuw opzetten
+    sonos.set((n) => ({ ...n, naam: kamer.naam }))
+    const id = nu.get()
+    return id ? leg(id, stand.get().plek, stand.get().speelt) : true
+  }
   return speelOp({ baas: kamer, naam: kamer.naam })
 }
 export const groepNaam = naamVan
@@ -329,6 +338,7 @@ export const groepNaam = naamVan
 /** Wat de speler zelf heeft uitgespeeld, ook met de app dicht. */
 function afgelopen(ids: string[], door: string | null = null) {
   const id = nu.get()
+  const wilStil = stand.get().slaap === -1
   zetGehoord(ids, true)
   if (door) {
     nu.set(door)
@@ -340,30 +350,41 @@ function afgelopen(ids: string[], door: string | null = null) {
   geladen = false
   stand.set(STIL)
   // Op een Sonos gaat hij zelf niet door als de app de volgende niet kon klaarzetten
-  if (opSonos() && rij.get()[0]) void speel(rij.get()[0]!)
+  if (opSonos() && !wilStil && rij.get()[0]) void speel(rij.get()[0]!)
 }
 
-let haaltBij = false
+/** Zolang dit loopt, weten we nog niet zeker wat er speelt en waar. */
+let haaltBij: Promise<void> | null = null
 /** Neemt over wat er gebeurde terwijl de app niet keek. */
-async function bij() {
-  if (haaltBij || opSonos()) return
-  haaltBij = true
+function bij() {
+  if (!opSonos()) haaltBij ??= neemOver().finally(() => (haaltBij = null))
+  return haaltBij
+}
+async function neemOver() {
+  const was = nu.get()
   try {
     const [l, s] = await Promise.all([afspeler.laatste(), afspeler.stand()])
-    if (wisselt) return
-    if (l.gehoord.length) afgelopen(l.gehoord, s.id && !l.gehoord.includes(s.id) ? s.id : null)
+    // Intussen koos je iets anders; wat is uitgespeeld blijft wel gehoord
+    if (wisselt || nu.get() !== was) {
+      const uit = l.gehoord.filter((id) => id !== nu.get())
+      if (uit.length) zetGehoord(uit, true)
+      return
+    }
+    // Zonder app in het geheugen telt wat de speler onthield, als dat nieuwer is dan wat wij weten
+    const nieuwer = !!was && !!l.id && l.om > (luister.get()[l.id]?.om ?? 0) && l.om > (l.id === was ? 0 : (luister.get()[was]?.om ?? 0))
+    const op = s.id ? (s.klaar ? null : s.id) : nieuwer ? l.id : null
+    // Hij ging zelf verder, of iemand drukte op volgende op de koptelefoon of in de auto
+    const door = op && op !== was && !l.gehoord.includes(op) && vind(op) ? op : null
+    if (l.gehoord.length || door) afgelopen(l.gehoord, door)
     if (s.id && s.id === nu.get()) {
       geladen = true
       neem(s)
-    } else if (!s.id && l.id && l.id === nu.get() && !l.gehoord.includes(l.id)) {
-      // De app was helemaal weg; de speler onthield waar je was
+    } else if (!s.id && nieuwer && l.id === nu.get()) {
       stand.set((n) => ({ ...n, plek: l.plek, duur: duurVan(vind(l.id)!.a) }))
-      if (Math.abs(l.plek - plekVan(l.id)) > 2) bewaarPlek(l.plek, stand.get().duur)
+      bewaarPlek(l.plek, stand.get().duur)
     }
   } catch (e) {
     record('speler niet bereikbaar', String(e))
-  } finally {
-    haaltBij = false
   }
 }
 function neem(s: SpelerStand) {

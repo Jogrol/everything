@@ -19,7 +19,7 @@ export interface SpelerStand {
   slaap: number
 }
 export interface Afspeler {
-  laatste(): Promise<{ id: string | null; plek: number; gehoord: string[] }>
+  laatste(): Promise<{ id: string | null; plek: number; om: number; gehoord: string[] }>
   stand(): Promise<SpelerStand>
   zet(items: Klank[], plek: number, speel: boolean): Promise<void>
   rij(items: Klank[]): Promise<void>

@@ -63,11 +63,14 @@ object Speler {
     override fun onMediaItemTransition(item: MediaItem?, reden: Int) {
       val vorige = laatsteId
       laatsteId = item?.mediaId
-      if (reden == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-        vorige?.let(::gehoord)
+      if (reden == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) vorige?.let(::gehoord)
+      // Vanzelf, of met de volgende-knop van een koptelefoon of auto
+      if (reden == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reden == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
         // Was je hier al eens begonnen, dan verder waar je was
         val begin = item?.mediaMetadata?.extras?.getLong("begin") ?: 0
         if (begin > 0) speler?.seekTo(begin)
+        // Wat geweest is gaat eruit, net als in de rij van de app
+        klok.post { speler?.let { s -> if (s.currentMediaItemIndex > 0) s.removeMediaItems(0, s.currentMediaItemIndex) } }
       }
       onthoud()
       meld()
@@ -107,7 +110,9 @@ object Speler {
     }
 
     override fun onPositionDiscontinuity(oud: Player.PositionInfo, nieuw: Player.PositionInfo, reden: Int) {
-      if (reden == Player.DISCONTINUITY_REASON_SEEK) meld()
+      if (reden != Player.DISCONTINUITY_REASON_SEEK) return
+      onthoud()
+      meld()
     }
 
     override fun onPlayerError(e: PlaybackException) {
@@ -147,6 +152,7 @@ object Speler {
     return mapOf(
       "id" to opslag.getString("id", null),
       "plek" to opslag.getLong("plek", 0) / 1000.0,
+      "om" to opslag.getLong("om", 0).toDouble(),
       "gehoord" to List(lijst.length()) { lijst.getString(it) },
     )
   }

@@ -18,6 +18,7 @@ async function isLid(vraag: Request) {
 
 async function soniox(pad: string, rest: RequestInit = {}) {
   const r = await fetch(`https://api.soniox.com/v1/transcriptions${pad}`, { ...rest, headers: { Authorization: `Bearer ${SONIOX}`, 'Content-Type': 'application/json' } })
+  if (r.status === 404 && pad) return { status: 'error', error_message: 'bestaat niet meer' }
   if (!r.ok) throw new Error(`soniox gaf ${r.status}: ${(await r.text()).slice(0, 300)}`)
   return r.status === 204 ? null : await r.json()
 }

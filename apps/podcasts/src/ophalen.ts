@@ -6,6 +6,7 @@ import * as Network from 'expo-network'
 import { Platform } from 'react-native'
 import { afleveringen, houd, isGehoord, vind } from './kast'
 import { nu, opgehaald, rij, volg } from './opslag'
+import { rijBij } from './speler'
 
 /** Afleveringen op de telefoon zetten, voor in de trein. */
 
@@ -67,6 +68,8 @@ export function haalWeg(id: string) {
   } catch (e) {
     record('bestand weghalen mislukt', String(e))
   }
+  // De speler kan dit bestand nog klaar hebben staan
+  if (rij.get().includes(id)) rijBij()
 }
 
 const HOOGSTENS = 3

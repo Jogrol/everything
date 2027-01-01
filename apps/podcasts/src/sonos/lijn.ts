@@ -61,14 +61,18 @@ export const sonosSpeler = {
     await speler(baas, 'SetAVTransportURI', { CurrentURI: a.url, CurrentURIMetaData: kaartje(a) })
     if (speel) await speler(baas, 'Play', { Speed: 1 })
     if (plek > 1) {
-      // Spoelen lukt pas als de speaker het bestand heeft geopend
+      // Spoelen lukt pas als de speaker het bestand heeft geopend; bij een lange aflevering duurt dat even
       for (let i = 0; ; i++) {
         try {
           await speler(baas, 'Seek', { Unit: 'REL_TIME', Target: alsTijd(plek) })
           break
         } catch (e) {
-          if (i === 5) throw e
-          await new Promise((r) => setTimeout(r, 500))
+          if (i === 15) {
+            // Anders speelt hij vanaf het begin en ben je je plek kwijt
+            await speler(baas, 'Pause').catch(() => {})
+            throw e
+          }
+          await new Promise((r) => setTimeout(r, 750))
         }
       }
     }

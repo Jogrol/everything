@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+/** De speler van de telefoon, op papier. */
+const toestel = vi.hoisted(() => ({ rij: [] as { id: string }[], plek: 0, speelt: false, snelheid: 1, slaap: 0, klaar: false, laatste: null as object | null, open: [] as ((s: string) => void)[] }))
 vi.mock('expo-sqlite/localStorage/install', () => ({}))
-vi.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) } }))
+vi.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active', addEventListener: (_: string, oor: (s: string) => void) => (toestel.open.push(oor), { remove: () => {} }) } }))
 vi.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({}), getIpAddressAsync: async () => '' }))
 vi.mock('expo-haptics', () => ({ impactAsync: async () => {}, notificationAsync: async () => {}, ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }))
 vi.mock('expo-constants', () => ({ default: {} }))
@@ -16,12 +18,14 @@ vi.hoisted(() => {
 const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), canGoBack: () => true, setParams: vi.fn(), dismissTo: vi.fn() }))
 vi.mock('expo-router', () => ({ router }))
 
-/** De speler van de telefoon, op papier. */
-const toestel = vi.hoisted(() => ({ rij: [] as { id: string }[], plek: 0, speelt: false, snelheid: 1, slaap: 0 }))
 vi.mock('../apps/podcasts/src/afspeler', () => ({
   afspeler: {
-    laatste: async () => ({ id: null, plek: 0, gehoord: [] }),
-    stand: async () => ({ id: toestel.rij[0]?.id ?? null, plek: toestel.plek, duur: 300, speelt: toestel.speelt, laadt: false, klaar: false, fout: null, slaap: toestel.slaap }),
+    laatste: async () => {
+      const l = { id: null, plek: 0, om: 0, gehoord: [], ...toestel.laatste }
+      toestel.laatste = null
+      return l
+    },
+    stand: async () => ({ id: toestel.rij[0]?.id ?? null, plek: toestel.plek, duur: 300, speelt: toestel.speelt, laadt: false, klaar: toestel.klaar, fout: null, slaap: toestel.slaap }),
     zet: async (items: { id: string }[], plek: number, speelt: boolean) => void Object.assign(toestel, { rij: items, plek, speelt }),
     rij: async (items: { id: string }[]) => void (toestel.rij = [...toestel.rij.slice(0, 1), ...items]),
     speel: async () => void (toestel.speelt = true),
@@ -48,7 +52,7 @@ import { describeActions, runAction } from '../packages/shared/agent/define'
 import { acties } from '../apps/podcasts/src/acties'
 import { blad } from '../apps/podcasts/src/components/bladStand'
 import { korten, luister, nu, rij, volg, zinnen } from '../apps/podcasts/src/opslag'
-import { stop } from '../apps/podcasts/src/speler'
+import { beginSpeler, ga, stand, stop, wissel } from '../apps/podcasts/src/speler'
 
 // De antwoorden zijn voor Claude, dus zonder vaste vorm
 const doe = async (naam: string, input: object = {}, late = false) => (await runAction(acties, naam, input, { late })) as { result: any; said?: string; back?: { label: string; run: () => unknown } }
@@ -132,5 +136,62 @@ describe('Claude bedient Podcasts', () => {
   it('zegt eerlijk dat er geen Sonos is', async () => {
     await doe('speel', { aflevering: 'Maaspoort' })
     await expect(doe('speel_op', { waar: 'keuken' })).rejects.toThrow('Geen Sonos gevonden')
+  })
+})
+
+describe('bijblijven met de speler', () => {
+  /** De app komt weer voor. */
+  const terug = async () => {
+    toestel.open.forEach((oor) => oor('active'))
+    await new Promise((r) => setTimeout(r, 5))
+  }
+  /** Android heeft de app weggegooid: de speler is leeg, maar onthield dit. */
+  const weg = (laatste: object) => Object.assign(toestel, { rij: [], speelt: false, laatste })
+  const ids = async () => (await doe('nieuw')).result.afleveringen.map((a: { id: string }) => a.id) as string[]
+  beforeEach(() => beginSpeler())
+
+  it('volgt de volgende-knop van een koptelefoon', async () => {
+    const [a, b, c] = await ids()
+    await doe('speel', { aflevering: a })
+    await doe('zet_rij', { ids: `${b},${c}` })
+    Object.assign(toestel, { rij: toestel.rij.slice(1), plek: 42 })
+    await terug()
+    expect([nu.get(), rij.get(), stand.get().plek]).toEqual([b, [c], 42])
+    expect(luister.get()[a!]?.klaar).toBeFalsy()
+  })
+  it('weet na een doorgelopen rij nog waar je was, ook als de app weg was', async () => {
+    const [a, b] = await ids()
+    await doe('speel', { aflevering: a })
+    await doe('zet_rij', { ids: b })
+    weg({ id: b, plek: 120, om: Date.now() + 50, gehoord: [a] })
+    await terug()
+    expect([nu.get(), rij.get(), luister.get()[a!]?.klaar, luister.get()[b!]?.p]).toEqual([b, [], true, 120])
+  })
+  it('houdt een nieuwere plek in de app', async () => {
+    const [a] = await ids()
+    await doe('speel', { aflevering: a })
+    await ga(200)
+    weg({ id: a, plek: 10, om: Date.now() - 60_000, gehoord: [] })
+    await terug()
+    expect(luister.get()[a!]?.p).toBe(200)
+  })
+  it('wacht met spelen tot bekend is waar je was', async () => {
+    const [a, b] = await ids()
+    await doe('speel', { aflevering: a })
+    await doe('bedien', { doe: 'pauze' })
+    await doe('zet_rij', { ids: b })
+    weg({ id: b, plek: 90, om: Date.now() + 50, gehoord: [a] })
+    toestel.open.forEach((oor) => oor('active'))
+    await wissel()
+    expect([nu.get(), luister.get()[a!]?.klaar]).toEqual([b, true])
+  })
+  it('zet iets wat is afgelopen niet opnieuw op', async () => {
+    const [a] = await ids()
+    await doe('speel', { aflevering: a })
+    Object.assign(toestel, { klaar: true, laatste: { id: a, plek: 299, om: Date.now() + 50, gehoord: [a] } })
+    await terug()
+    await terug()
+    toestel.klaar = false
+    expect([nu.get(), luister.get()[a!]?.klaar]).toEqual([null, true])
   })
 })

@@ -64,6 +64,7 @@ let klok: ReturnType<typeof setTimeout> | undefined
 /** Ook na opnieuw openen van de app: het nummer van de opdracht is bewaard. */
 export async function kijkOfKlaar() {
   clearTimeout(klok)
+  let hapert = false
   for (const [id, nummer] of Object.entries(maakt.get())) {
     // Zonder nummer is de app gestopt voordat de server antwoord gaf
     if (!nummer) continue
@@ -82,10 +83,11 @@ export async function kijkOfKlaar() {
       if (kan.get()?.kort) await vatKort(id).catch(() => {})
     } catch (e) {
       record('tekst ophalen mislukt', String(e))
-      if (e instanceof Nee) klaarMet(id)
+      // De opdracht is al betaald: het nummer blijft bewaard tot de server zegt dat hij echt weg is
+      hapert = true
     }
   }
-  if (Object.values(maakt.get()).some(Boolean)) klok = setTimeout(() => void kijkOfKlaar(), 12_000)
+  if (Object.values(maakt.get()).some(Boolean)) klok = setTimeout(() => void kijkOfKlaar(), hapert ? 60_000 : 12_000)
 }
 export function beginMaken() {
   // Wat bleef hangen zonder nummer kan opnieuw
