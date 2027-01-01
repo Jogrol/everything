@@ -23,7 +23,8 @@ export function widget<K extends keyof States>(name: string, kind: K, look: Omit
     state: () => JSON.parse(samen!.widgetStand(name) ?? 'null') as States[K] | null,
     async show(state: Omit<States[K], 'vast'>) {
       vast ??= drawing('icoon', 46, 46, [{ beeld: picture(icon), maat: 46 }]).then((icoon) => ({ ...fixed, icoon }))
-      made.updateSnapshot({ ...state, vast: await vast } as States[K])
+      // Android weigert velden die op undefined staan
+      made.updateSnapshot(JSON.parse(JSON.stringify({ ...state, vast: await vast })))
     },
   }
 }
