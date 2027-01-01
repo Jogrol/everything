@@ -1,4 +1,4 @@
-import { Box, Column, Image, Spacer, Text } from '@expo/ui/jetpack-compose'
+import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose'
 import { background, cornerRadius, fillMaxSize, height, openURL, padding, size } from '@expo/ui/jetpack-compose/modifiers'
 import type { Vast } from './Lijst'
 
@@ -47,9 +47,22 @@ export const Beeld = (p: BeeldStand) => {
       </Box>
     )
   const klaar = !p.uit && p.beeld
+  const zin = p.uit ? 'Log in' : (p.leeg ?? 'Open de app')
+  if (!klaar && (!vast || vast.laag))
+    return (
+      <Box modifiers={[fillMaxSize(), cornerRadius(28), background(grond), open, padding(18, 6, 14, 6)]} contentAlignment="centerStart">
+        <Row verticalAlignment="center">
+          {vast ? <Image source={{ uri: vast.icoon }} modifiers={[size(46, 46), cornerRadius(15)]} contentDescription={null} /> : null}
+          <Spacer modifiers={[size(14, 14)]} />
+          <Text color="#17191B" maxLines={2} style={{ fontSize: 16 }}>
+            {zin}
+          </Text>
+        </Row>
+      </Box>
+    )
   return (
     <Box
-      modifiers={[fillMaxSize(), cornerRadius(28), background(grond), open, padding(18, 16, 18, 16)]}
+      modifiers={[fillMaxSize(), cornerRadius(28), background(grond), open, vast?.laag ? padding(18, 6, 18, 6) : padding(18, 16, 18, 16)]}
       contentAlignment="center"
     >
       {klaar ? (
@@ -62,7 +75,7 @@ export const Beeld = (p: BeeldStand) => {
             {vast?.naam ?? ''}
           </Text>
           <Text color="#17191B" style={{ fontSize: 20 }}>
-            {p.uit ? 'Log in' : (p.leeg ?? 'Open de app')}
+            {zin}
           </Text>
         </Column>
       )}
