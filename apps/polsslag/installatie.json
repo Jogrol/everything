@@ -1,6 +1,6 @@
 {
- "version": "1.1.0",
- "versionCode": 2,
+ "version": "1.2.0",
+ "versionCode": 3,
  "afdruk": {
   "../../packages/shared/plugin/withHomeScreen.js": "05d04489c81bdfca183f89f4b1ebb8eb38d8f842",
   "assets/icon.png": "72336cef68c30f9c648b806b8f57b5dd110169fd",
