@@ -1,6 +1,7 @@
 import { period as periodStore, useCosts } from '@mini/shared/costs/store'
 import { categoryOf } from '@mini/shared/costs/model'
 import { blocks } from '@mini/shared/costs/wall'
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Txt } from '@mini/shared/ui/Text'
@@ -38,6 +39,7 @@ export default function BlockScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gone])
 
+  const open = useStable(edit)
   const ink = block && inkOf(block.id)
   return (
     <Screen
@@ -63,7 +65,7 @@ export default function BlockScreen() {
             <FlatList
               data={block.costs}
               keyExtractor={(c) => c.id}
-              renderItem={({ item }) => <CostRow cost={item} period={period} kind={block.id === 'rest'} onPress={() => edit(item)} />}
+              renderItem={({ item }) => <CostRow cost={item} period={period} kind={block.id === 'rest'} onPress={open} />}
               ItemSeparatorComponent={Hair}
               contentContainerStyle={{ paddingVertical: 4 }}
               showsVerticalScrollIndicator={false}
