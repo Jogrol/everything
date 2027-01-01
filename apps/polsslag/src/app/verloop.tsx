@@ -42,6 +42,7 @@ export default function VerloopScherm() {
   const m = maat(id)
   const v = useMemo(() => verloop(dagen, id, span), [dagen, id, span])
   const alles = useMemo(() => heeftAlles(dagen), [dagen])
+  const nieuwste = useMemo(() => new Map(IDS.map((k) => [k, laatste(dagen, k)])), [dagen])
   const gekozen = i === null ? null : (v.punten[i] ?? null)
   const w = gekozen ? gekozen.v : v.gemiddeld
   const spans: [Span, string][] = [['maand', 'Maand'], ['jaar', 'Jaar'], ...(alles ? [['alles', 'Alles'] as [Span, string]] : [])]
@@ -80,7 +81,7 @@ export default function VerloopScherm() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: EDGE, marginTop: 20 }}>
           {IDS.map((k) => {
             const aan = k === id
-            const l = laatste(dagen, k)
+            const l = nieuwste.get(k)
             return (
               <Pressable
                 key={k}
