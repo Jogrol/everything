@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Hoes, naarSpotify, styles } from '../components/Basis'
+import { naarSpotify, styles } from '../components/Basis'
 import { Vinkje } from '../components/Bladen'
 import { toon } from '../components/bladStand'
 import { Draaitafel, type Sleep } from '../components/Draaitafel'
@@ -40,8 +40,10 @@ function Speelt() {
   const tint = useTint(nu.hoesKlein)
   const liggend = width > height
   const t = useMemo(() => tafelVoor(width, height, insets.top), [width, height, insets.top])
-  const schaal = t.r / 212
-  const hoesPlek = useMemo(() => (liggend || s.plaat!.bron.soort === 'los' ? undefined : { x: 20, y: insets.top + 84 * schaal, maat: 244 * schaal }), [liggend, insets.top, schaal, s.plaat])
+  // Staand ligt de hoes midden tussen de plaat en de knoppen, met de titel ernaast. Liggend ligt hij boven de titel.
+  const rand = Math.max(22, t.mx - t.r)
+  const onder = t.my + t.r
+  const hoes = { x: liggend ? t.px + 60 : rand, y: liggend ? height * 0.1 : onder + Math.max(14, (height - insets.bottom - 156 - onder - t.hoes) / 2), url: n.hoes }
   const grond = k.dark ? tint.donker : tint.licht
   const accent = k.dark ? tint.tekstDonker : tint.tekst
   const bewaard = useBewaard(nu.uri)
@@ -59,9 +61,9 @@ function Speelt() {
   return (
     <Animated.View style={[eigen.scherm, { backgroundColor: grond }]}>
       <StatusBar style={k.dark ? 'light' : 'dark'} hidden={liggend} />
-      <Draaitafel s={s} t={t} tint={tint} k={k} hoesPlek={hoesPlek} opSleep={zetSleep} opGereed={zetGereed} />
+      <Draaitafel s={s} t={t} tint={tint} k={k} hoes={hoes} opSleep={zetSleep} opGereed={zetGereed} />
       {liggend ? (
-        <View style={{ position: 'absolute', left: t.px + 60, right: Math.max(24, insets.right), top: 0, bottom: 0, justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: t.px + 60, right: Math.max(24, insets.right), top: hoes.y + t.hoes + 14 }}>
           <Title size={Math.min(44, height * 0.11)} numberOfLines={2}>
             {n.titel}
           </Title>
@@ -82,20 +84,24 @@ function Speelt() {
           <View style={{ position: 'absolute', right: width - t.px + 40, top: insets.top + 10 }}>
             <Round icon="spotify" label="Open in Spotify" box={48} size={26} fill={knopOp(k)} onPress={() => naarSpotify(nu.uri)} />
           </View>
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 10, paddingHorizontal: 14 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={bron.soort === 'los' ? 'Open het album' : `Open ${bron.titel}`} onPress={naarBron} style={({ pressed }) => [styles.regel, { gap: 16, paddingHorizontal: 8 }, pressed && { opacity: 0.7 }]}>
-              <Hoes url={n.hoesKlein} maat={68} schaduw />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Title size={26} numberOfLines={1} style={{ lineHeight: 32 }}>
-                  {n.titel}
-                </Title>
-                <Txt numberOfLines={1} color={k.soft}>
-                  {n.artiest}
-                </Txt>
-              </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={bron.soort === 'los' ? 'Open het album' : `Open ${bron.titel}`}
+            onPress={naarBron}
+            style={({ pressed }) => [{ position: 'absolute', left: hoes.x, right: 22, top: hoes.y, height: t.hoes, paddingLeft: t.hoes + 20, justifyContent: 'center' }, pressed && { opacity: 0.7 }]}
+          >
+            <Title size={28} numberOfLines={2} style={{ lineHeight: 32 }}>
+              {n.titel}
+            </Title>
+            <Txt numberOfLines={1} color={k.soft} style={{ marginTop: 4 }}>
+              {n.artiest}
+            </Txt>
+            <View style={{ marginTop: 10 }}>
               <Tijd sleep={sleep} kleur={accent} />
-            </Pressable>
-            <View style={[eigen.rij, { marginTop: 20 }]}>
+            </View>
+          </Pressable>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 10, paddingHorizontal: 14 }}>
+            <View style={eigen.rij}>
               <Schakel naam="hussel" label="Door elkaar" aan={s.door} accent={accent} doe={() => void zetDoor(!s.door)} />
               {spelen(80)}
               <Schakel naam="herhaal" label="Herhaal dit nummer" aan={s.herhaal} accent={accent} doe={() => void zetHerhaal(!s.herhaal)} />

@@ -76,6 +76,8 @@ export interface Tafel {
   l: number
   /** Hoek van de arm in ruststand, 0 is recht omlaag. */
   rust: number
+  /** Hoe breed de hoes is. */
+  hoes: number
 }
 
 /** De hoek waarbij de naald op afstand `r` van het midden staat. */
@@ -92,12 +94,12 @@ export function armHoek(t: Tafel, r: number) {
 export function tafelVoor(breed: number, hoog: number, boven: number): Tafel {
   if (breed > hoog) {
     const s = hoog / 390
-    return { mx: 176 * s, my: 195 * s, r: 236 * s, px: 452 * s, py: 46 * s, l: 290 * s, rust: 7 }
+    return { mx: 176 * s, my: 195 * s, r: 236 * s, px: 452 * s, py: 46 * s, l: 290 * s, rust: 7, hoes: 92 * s }
   }
-  // Onder de plaat is 290 nodig voor titel en knoppen
-  const s = Math.min(breed / 390, (hoog - boven - 290) / 542)
+  // Plaat en hoes groeien samen; de knoppen eronder hebben altijd 225 nodig
+  const s = Math.min(breed / 390, (hoog - boven - 225) / 618)
   const x = Math.max(0, breed - 390 * s)
-  return { mx: 138 * s + x / 2, my: 332 * s + boven, r: 212 * s, px: 342 * s + x / 2, py: 98 * s + boven, l: 282 * s, rust: -6 }
+  return { mx: 136 * s + x / 2, my: 276 * s + boven, r: 190 * s, px: 340 * s + x / 2, py: 88 * s + boven, l: 260 * s, rust: -6, hoes: 148 * s }
 }
 
 export const klok = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
