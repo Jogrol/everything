@@ -9,9 +9,11 @@ import { useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Animated from 'react-native-reanimated'
 import Svg, { Rect } from 'react-native-svg'
 import { Balk } from '../components/Balk'
-import { Balkje, Getal, Groot, Hartje, HorlogeKnop, KANT, Lijntje, Tegel } from '../components/Basis'
+import { na } from '../components/Beweeg'
+import { Balkje, Getal, Teller, Hartje, HorlogeKnop, KANT, Lijntje, Tegel } from '../components/Basis'
 import { HartLijn } from '../components/HartLijn'
 import { FOUT, HorlogeBlad } from '../components/HorlogeBlad'
 import { Koppel, welkom } from '../components/Koppel'
@@ -74,11 +76,7 @@ function Dag() {
 
   return (
     <Screen ground={color.polsslagGrond} fade={color.polsslagGrond} bar={<Balk nu="/" />} sheets={<HorlogeBlad open={blad} dicht={() => zetBlad(false)} />}>
-      <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: aboveBar(insets.bottom) + 10 }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={false} colors={[color.polsslag]} onRefresh={() => void ververs(true).then(() => stand.get().fout && toast(`${FOUT[stand.get().fout!]}.`))} />}
-      >
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: aboveBar(insets.bottom) + 10 }} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={false} colors={[color.polsslag]} onRefresh={() => void ververs(true).then(() => stand.get().fout && toast(`${FOUT[stand.get().fout!]}.`))} />}>
         <View style={{ paddingLeft: 8, paddingRight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
             <Round label="Dag ervoor" icon="terug" size={20} box={48} ink={color.soft} onPress={() => blader(1)} />
@@ -92,7 +90,7 @@ function Dag() {
 
         <View style={{ paddingLeft: KANT, paddingRight: 20, marginTop: 16, marginBottom: 14, minHeight: 92, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <View accessible accessibilityLabel={punt ? `Hartslag ${gemiddeld ?? punt[1]}` : 'Geen hartslag'} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Groot size={84} w={punt ? String(gemiddeld ?? punt[1]) : '–'} />
+            <Teller size={84} v={punt ? (gemiddeld ?? punt[1]) : null} toon={(v) => nl(Math.round(v))} direct={m !== null} />
             <Hartje slagen={punt && m === null && !terug ? punt[1] : null} />
           </View>
           <View style={{ flexShrink: 1, alignItems: 'flex-end', paddingBottom: 8 }}>
@@ -105,7 +103,7 @@ function Dag() {
           </View>
         </View>
 
-        <HartLijn dag={dag} punten={hart} nacht={d.nacht} sporten={vanDag} m={m} stip={!terug} breed={width} kies={zetM} />
+        <HartLijn dag={dag} punten={hart} nacht={d.nacht} sporten={vanDag} m={m} stip={!terug} levend={!terug && m === null} breed={width} kies={zetM} />
 
         {s.fout === 'sleutel' && (
           <View style={{ marginHorizontal: EDGE, marginTop: 16, padding: 18, gap: 14, borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card }}>
@@ -115,7 +113,7 @@ function Dag() {
         )}
 
         <View style={{ marginTop: 14, paddingHorizontal: EDGE, gap: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Animated.View entering={na(0)} style={{ flexDirection: 'row', gap: 10 }}>
             <Tegel naam="Slaap" label={d.nacht ? `Slaap, ${duurTekst(d.nacht.duur * 60)}` : 'Slaap, niet gemeten'} onPress={d.nacht ? () => router.push(`/slaap/${dag}`) : undefined}>
               <Getal w={d.nacht ? uurMin(d.nacht.duur) : '–'} e={d.nacht && 'u'} />
               <Fasen nacht={d.nacht} />
@@ -126,8 +124,8 @@ function Dag() {
                 <Balkje spoor deel={(d.stappen ?? 0) / (d.doel ?? 10000)} />
               </View>
             </Tegel>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          </Animated.View>
+          <Animated.View entering={na(1)} style={{ flexDirection: 'row', gap: 10 }}>
             <Tegel naam="Energie" label={`Energie, ${en ?? 'niet gemeten'}`} onPress={naar('energie')}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <Getal w={en === undefined ? '–' : nl(en)} />
@@ -140,11 +138,11 @@ function Dag() {
                 <Lijntje punten={[rustLijn(reeksRust(dagen, dag))]} />
               </View>
             </Tegel>
-          </View>
-          {lijst.map((x) => (
-            <View key={x.id} style={{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: color.white, boxShadow: shadow.card }}>
+          </Animated.View>
+          {lijst.map((x, i) => (
+            <Animated.View entering={na(2 + i)} key={x.id} style={{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: color.white, boxShadow: shadow.card }}>
               <SportRij sport={x} sub={[isoVan(x.start) === dag ? duurTekst(x.duur) : dagTekst(isoVan(x.start)), tempoTekst(x)].filter(Boolean).join(', ')} />
-            </View>
+            </Animated.View>
           ))}
         </View>
       </ScrollView>
