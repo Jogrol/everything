@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { BackHandler, Linking, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WebView } from 'react-native-webview'
-import { HOME, pageScript } from './page'
+import { fromJumbo, HOME, pageScript } from './page'
 import { loginDone } from './store'
 import { attach, jumbo, receive, startPage, webMode } from './web'
 
@@ -72,7 +72,7 @@ function Site() {
       source={{ uri: round ? HOME : first }}
       injectedJavaScriptBeforeContentLoaded={pageScript}
       injectedJavaScript={pageScript}
-      onMessage={(e) => e.nativeEvent.url.startsWith('https://www.jumbo.com/') && receive(e.nativeEvent.data)}
+      onMessage={(e) => fromJumbo(e.nativeEvent.url) && receive(e.nativeEvent.data)}
       // Betalen kan een bank-app openen
       onShouldStartLoadWithRequest={({ url }) => {
         if (/^(https?|about|blob|data):/.test(url)) return true

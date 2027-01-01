@@ -57,12 +57,16 @@ function ask<T>(op: string, arg: unknown = null, ms = 30_000): Promise<T> {
       clearTimeout(limit)
       calls.delete(id)
     }
+    let heard = false
     const limit = setTimeout(() => {
       end()
-      reject(new Error('timeout'))
+      reject(new Error(heard ? `geen antwoord op ${op}` : `geen contact met de site (${op})`))
     }, ms)
     calls.set(id, {
-      got: () => clearInterval(again),
+      got: () => {
+        heard = true
+        clearInterval(again)
+      },
       done: (value) => (end(), resolve(value as T)),
       fail: (error) => (end(), reject(error)),
     })

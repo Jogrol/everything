@@ -67,9 +67,15 @@ export async function fill(items: ShoppingItem[]) {
   let found: Basket = {}
   let adding = false
   try {
-    if (!isDemo && localStorage.getItem(LOGIN) === 'auto' && !(await jumbo.loggedIn())) {
-      localStorage.removeItem(LOGIN)
-      return needsLogin.set(true)
+    if (!isDemo) {
+      // Zei je zelf dat je was ingelogd, dan gaat het ook door als de controle niets oplevert
+      const sure = localStorage.getItem(LOGIN) === 'auto'
+      const yes = sure ? await jumbo.loggedIn() : await jumbo.loggedIn().catch(() => false)
+      if (yes) localStorage.setItem(LOGIN, 'auto')
+      else if (sure) {
+        localStorage.removeItem(LOGIN)
+        return needsLogin.set(true)
+      }
     }
     const chosen = await loadChosen(household)
     found = await match(jumbo, todo, chosen, (id, placed) => filling.set((now) => now && { ...now, found: { ...now.found, [id]: placed } }))

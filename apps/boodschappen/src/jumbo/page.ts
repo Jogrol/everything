@@ -5,6 +5,9 @@
  */
 export const HOME = 'https://www.jumbo.com/'
 
+/** Android geeft bij een bericht alleen de herkomst door, zonder slash; oudere WebViews het hele adres. */
+export const fromJumbo = (url: string) => /^https:\/\/www\.jumbo\.com(\/|$)/.test(url)
+
 export const pageScript = `(function () {
   if (location.origin !== 'https://www.jumbo.com' || window.__mini) return
   var HEAD = { 'content-type': 'application/json', 'apollographql-client-name': 'JUMBO_WEB-search', 'apollographql-client-version': 'master-v40.13.0-web', 'x-source': 'JUMBO_WEB-search' }
@@ -16,6 +19,18 @@ export const pageScript = `(function () {
   }
   var ext = function (op) { return { persistedQuery: { version: 1, sha256Hash: HASH[op] } } }
   function refused(text) { var e = new Error(text); e.refused = true; return e }
+  // Een verzoek dat blijft hangen moet zelf zeggen waar het bleef
+  async function ask(op, url, init) {
+    var stop = new AbortController()
+    var timer = setTimeout(function () { stop.abort() }, 20000)
+    init.headers = HEAD
+    init.signal = stop.signal
+    try { return await json(await fetch(url, init)) } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('Jumbo antwoordt niet op ' + op)
+      if (e && e.refused) throw refused(op + ': ' + e.message)
+      throw new Error(op + ': ' + (e && e.message || e))
+    } finally { clearTimeout(timer) }
+  }
   async function json(r) {
     try { return await r.json() } catch (e) { throw refused('HTTP ' + r.status) }
   }
@@ -24,11 +39,11 @@ export const pageScript = `(function () {
     u.searchParams.set('operationName', op)
     u.searchParams.set('variables', JSON.stringify(variables))
     u.searchParams.set('extensions', JSON.stringify(ext(op)))
-    return fetch(u.toString(), { headers: HEAD }).then(json)
+    return ask(op, u.toString(), {})
   }
   function write(op, input) {
     var variables = { orderChannel: 'WEB', shippingCosts: null, voucherCodes: [], input: input }
-    return fetch('/api/graphql', { method: 'POST', headers: HEAD, body: JSON.stringify({ operationName: op, variables: variables, extensions: ext(op) }) }).then(json)
+    return ask(op, '/api/graphql', { method: 'POST', body: JSON.stringify({ operationName: op, variables: variables, extensions: ext(op) }) })
   }
   function data(answer) {
     if ((answer.errors && answer.errors.length) || !answer.data) throw refused((answer.errors && answer.errors[0] && answer.errors[0].message) || 'leeg antwoord')
