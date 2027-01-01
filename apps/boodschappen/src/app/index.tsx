@@ -11,6 +11,7 @@ import { Group, Pill, Quiet, Round, Suggestion } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Bump, shift } from '@mini/shared/ui/motion'
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
@@ -145,7 +146,8 @@ export default function ListScreen() {
             <Pill pale wide label="Wis de lijst" onPress={clearBasket} />
           </EmptyCard>
         )}
-        {empty && !done.length && (
+        {empty && !done.length && shop.missing && <NotLoaded title="Je lijst laadt niet" retry={shop.refresh} />}
+        {empty && !done.length && !shop.missing && (
           <EmptyCard title="De lijst is leeg" text={suggestions.length > 0 ? 'Dit haal je vaak:' : undefined}>
             {suggestions.length > 0 && (
               <View style={styles.chips}>

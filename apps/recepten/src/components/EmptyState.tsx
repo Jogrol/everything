@@ -1,10 +1,18 @@
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-export function EmptyState() {
+/** Met `retry` is het laden mislukt, en weten we dus niet of er recepten zijn. */
+export function EmptyState({ retry }: { retry?: () => Promise<void> }) {
   const { top, bottom } = useSafeAreaInsets()
+  if (retry)
+    return (
+      <View style={{ position: 'absolute', left: EDGE, right: EDGE, top: top + 14 }}>
+        <NotLoaded title="Je recepten laden niet" retry={retry} />
+      </View>
+    )
   return (
     <View style={[styles.card, { top: top + 14, bottom: aboveBar(bottom) }]}>
       <View style={styles.table} />

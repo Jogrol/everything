@@ -23,6 +23,7 @@ export function useShopping() {
   const col = getCollection<ShoppingItem>('shopping_items', hid)
   const items = useStore(col.items)
   const loading = useStore(col.loading)
+  const missing = useStore(col.missing)
   useStore(prefs)
   useStore(products)
   useEffect(() => void loadPrefs(hid), [hid])
@@ -55,6 +56,7 @@ export function useShopping() {
     stored: col.items.get,
     items,
     loading,
+    missing,
     open,
     checked,
     order,

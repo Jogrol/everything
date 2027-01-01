@@ -6,6 +6,7 @@ import { useStore } from '@mini/shared/lib/store'
 import { Group, Quiet, Segment } from '@mini/shared/ui/Buttons'
 import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title } from '@mini/shared/ui/Text'
@@ -22,7 +23,7 @@ import { useEditing } from '../components/useEditing'
 type Filter = 'all' | 'fixed' | 'varies'
 
 export default function AllScreen() {
-  const { costs, loading } = useCosts()
+  const { costs, loading, missing, refresh } = useCosts()
   const period = useStore(periodStore)
   const [filter, setFilter] = useState<Filter>('all')
   const router = useRouter()
@@ -81,7 +82,8 @@ export default function AllScreen() {
             ))}
           </Group>
         )}
-        {!shown.length && !loading && <EmptyCard title={costs.length ? 'Hier staat nog niets' : 'Nog geen kosten'} text="Voeg een post toe, of vraag Claude om je kosten in te vullen." />}
+        {!costs.length && missing && <NotLoaded title="Je kosten laden niet" retry={refresh} />}
+        {!shown.length && !loading && !missing && <EmptyCard title={costs.length ? 'Hier staat nog niets' : 'Nog geen kosten'} text="Voeg een post toe, of vraag Claude om je kosten in te vullen." />}
         <View style={{ marginTop: 14 }}>{claudeButton}</View>
         {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut()} style={{ alignSelf: 'center' }} />}
       </ScrollView>

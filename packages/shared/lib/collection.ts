@@ -16,6 +16,8 @@ import type { Row } from './types'
 export interface Collection<T extends Row> {
   items: Store<T[]>
   loading: Store<boolean>
+  /** Laden lukte niet en er is ook niets van een vorige keer. De lijst is dan niet leeg, we weten het gewoon niet. */
+  missing: Store<boolean>
   /** Wanneer de gegevens voor het laatst echt zijn opgehaald; 0 als dat nog niet lukte. */
   fetched: Store<number>
   /** Hoeveel wijzigingen op bereik wachten. */
@@ -55,6 +57,7 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   const cacheKey = `thuis:${key}`
   const items = createStore<T[]>([])
   const loading = createStore(true)
+  const missing = createStore(false)
   const fetched = createStore(0)
   const listeners = new Set<(before: T[], after: T[]) => void>()
   // Pas als er iets is om mee te vergelijken; de eerste keer laden is geen wijziging
@@ -184,25 +187,38 @@ export function getCollection<T extends Row>(table: string, householdId: string)
     await done
   }
 
+  function giveUp() {
+    if (disposed) return
+    if (!known) {
+      missing.set(true)
+      clearTimeout(retry)
+      retry = setTimeout(refresh, pause)
+      pause = Math.min(pause * 2, RETRY * 8)
+    }
+    loading.set(false)
+  }
+
   async function load(): Promise<void> {
     if (!supabase || disposed) return loading.set(false)
-    if (stuck && !(await flush())) return loading.set(false)
-    if (!(await signedIn())) return loading.set(false)
+    if (stuck && !(await flush())) return giveUp()
+    if (!(await signedIn())) return giveUp()
     const seen = landed
     const { data, error, status } = await limited((signal) =>
       supabase!.from(table).select('*').eq('household_id', householdId).order('created_at', { ascending: true }).abortSignal(signal),
     )
     if (disposed) return
-    loading.set(false)
     if (error) {
       if (!later(error, status)) toast('Kon niet laden. Probeer het zo opnieuw.')
-      return
+      return giveUp()
     }
     if (landed !== seen) return load()
     const before = items.get()
     // Wat nog onderweg is blijft in beeld
     const after = reuse(before, queue.reduce<T[]>(apply, (data ?? []) as T[]))
     items.set(after)
+    missing.set(false)
+    loading.set(false)
+    if (!stuck) pause = RETRY
     if (after !== before) persist()
     fetched.set(Date.now())
     if (known && after !== before) for (const listener of [...listeners]) listener(before, after)
@@ -223,6 +239,7 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   const collection: Collection<T> = {
     items,
     loading,
+    missing,
     fetched,
     waiting,
     onRemote(listener) {

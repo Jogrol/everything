@@ -17,10 +17,13 @@ export function useCosts() {
   const col = getCollection<Cost>('costs', household?.id ?? '')
   const costs = useStore(col.items)
   const loading = useStore(col.loading)
+  const missing = useStore(col.missing)
 
   return {
     costs,
     loading,
+    missing,
+    refresh: col.refresh,
     onRemote: col.onRemote,
     /** Bewaart een nieuwe of bestaande post, met een weg terug. */
     save(values: CostValues, existing: Cost | null) {

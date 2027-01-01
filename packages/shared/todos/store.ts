@@ -34,6 +34,7 @@ export function useTodos() {
   const col = getCollection<Todo>('todos', household?.id ?? '')
   const todos = useStore(col.items)
   const loading = useStore(col.loading)
+  const missing = useStore(col.missing)
   /** De laatste stand, ook in een knop van een melding van even geleden. */
   const now = () => col.items.get()
 
@@ -61,6 +62,8 @@ export function useTodos() {
   return {
     todos,
     loading,
+    missing,
+    refresh: col.refresh,
     waiting: col.waiting,
     toggle,
     done: finished(todos),
