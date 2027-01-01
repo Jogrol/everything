@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Zonder Client ID draait alles tegen de Spotify van papier
+vi.mock('expo-sqlite/localStorage/install', () => ({}))
+vi.mock('expo-constants', () => ({ default: { deviceName: 'Mijn telefoon' } }))
+vi.mock('expo-crypto', () => ({}))
+vi.mock('expo-web-browser', () => ({}))
+vi.mock('expo-haptics', () => ({}))
+vi.mock('react-native', () => ({ Linking: { openURL: async () => {} }, AppState: { currentState: 'background' } }))
+vi.mock('../apps/muziek/src/spotify/kluis', () => ({ kluis: {} }))
+vi.mock('../apps/muziek/src/spotify/lokaal', () => ({ lokaal: { geinstalleerd: () => true, verbind: async () => {}, los: () => {} } }))
+const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), canGoBack: () => true, setParams: vi.fn(), dismissTo: vi.fn() }))
+vi.mock('expo-router', () => ({ router }))
+
+import { describeActions, runAction } from '../packages/shared/agent/define'
+import { acties, pad } from '../apps/muziek/src/claude/acties'
+import { beste, plaatVan, plat } from '../apps/muziek/src/claude/vind'
+import { favorieten, laadBieb } from '../apps/muziek/src/spotify/bieb'
+import { inlog } from '../apps/muziek/src/spotify/inlog'
+import { nummerNu, speler } from '../apps/muziek/src/spotify/speler'
+import type { Album } from '../apps/muziek/src/spotify/vormen'
+
+const doe = (naam: string, input: object = {}, late = false) => runAction(acties, naam, input, { late })
+
+beforeEach(async () => {
+  inlog.set({ klaar: true, binnen: true })
+  await laadBieb()
+  router.push.mockClear()
+})
+
+describe('Claude bedient Muziek', () => {
+  it('gaat naar de artiest en zet daarna de plaat op, met een weg terug', async () => {
+    await doe('speel', { wat: 'album', naam: 'avondlicht' })
+    router.push.mockClear()
+    const klaar = await doe('speel', { wat: 'artiest', naam: 'kade' })
+    expect(router.push.mock.calls).toEqual([['/artiest/art-zuid'], ['/draaitafel']])
+    expect(klaar).toMatchObject({ said: 'zette Zuidwester op', result: { speelt: { titel: 'Windkracht acht', artiest: 'De Kade' } } })
+    expect(speler.get().plaat?.bron.titel).toBe('Zuidwester')
+    await klaar.back!.run()
+    await vi.waitFor(() => expect(speler.get().plaat?.bron.titel).toBe('Avondlicht'))
+  })
+  it('speelt een lijst vanaf een nummer, en een los nummer', async () => {
+    await doe('speel', { wat: 'lijst', naam: 'koken', vanaf: 6 })
+    expect(speler.get()).toMatchObject({ kant: 1, nr: 0, speelt: true })
+    await doe('speel', { wat: 'nummer', naam: 'nat haar' })
+    expect(nummerNu(speler.get())?.titel).toBe('Nat haar')
+    await expect(doe('speel', { wat: 'lijst', naam: 'koken', vanaf: 99 })).rejects.toThrow('Zoveel nummers')
+    await expect(doe('speel', { wat: 'artiest', naam: 'zzz' })).rejects.toThrow('niet gevonden')
+  })
+  it('laat spelen wat er al speelt als de app pas later openging', async () => {
+    await doe('speel', { wat: 'album', naam: 'Glas' })
+    expect((await doe('speel', { wat: 'album', naam: 'Nachttrein' }, true)).result).toMatchObject({ opgezet: false })
+    expect(speler.get().plaat?.bron.titel).toBe('Glas')
+  })
+  it('bedient de knoppen en zegt wat al goed stond', async () => {
+    await doe('speel', { wat: 'album', naam: 'Glas' })
+    expect((await doe('bedien', { knop: 'pauze' })).said).toMatch('pauze')
+    expect((await doe('bedien', { knop: 'pauze' })).result).toEqual({ stond_al_goed: true })
+    await doe('bedien', { knop: 'speel_verder' })
+    expect((await doe('bedien', { knop: 'volgende' })).result).toMatchObject({ speelt: { titel: 'Breekpunt' } })
+    await doe('spoel', { nummer: 'ruit', seconden: 20 })
+    expect((await doe('stand')).result).toMatchObject({ nummer: { titel: 'Ruit', seconden: 20 }, van: 'Glas' })
+    await expect(doe('spoel', { seconden: 9000 })).rejects.toThrow('duurt maar')
+  })
+  it('stelt volume en speaker in en kan dat terugzetten', async () => {
+    await doe('speel', { wat: 'album', naam: 'Glas' })
+    await doe('stand')
+    const r = await doe('instellen', { volume: 20, speaker: 'woonkamer' })
+    expect(r.said).toBe('verplaatste de muziek naar Woonkamer en zette het volume op 20')
+    await r.back!.run()
+    expect((await doe('stand')).result).toMatchObject({ speaker: { naam: 'Deze telefoon', volume: 45 } })
+    await expect(doe('instellen', { speaker: 'zolder' })).rejects.toThrow('Woonkamer')
+  })
+  it('wijzigt lijsten en favorieten, heen en terug', async () => {
+    const aantal = favorieten.get()!.length
+    const erbij = await doe('zet_in_lijst', { lijst: 'favorieten', naam: 'Laatste tram' })
+    expect(favorieten.get()!.length).toBe(aantal + 1)
+    await erbij.back!.run()
+    expect(favorieten.get()!.length).toBe(aantal)
+    await doe('maak_lijst', { naam: 'Proeflijst' })
+    expect((await doe('zet_in_lijst', { lijst: 'proeflijst', naam: 'Monstera' })).said).toBe('zette Monstera in Proeflijst')
+    expect((await doe('open', { scherm: 'lijst', naam: 'proeflijst' })).result).toMatchObject({ aantal: 1 })
+    await doe('haal_uit_lijst', { lijst: 'proeflijst', naam: 'monstera' })
+    await expect(doe('haal_uit_lijst', { lijst: 'proeflijst', naam: 'monstera' })).rejects.toThrow('staat niet in')
+    await expect(doe('zet_in_lijst', { lijst: 'bestaat niet', naam: 'Eb' })).rejects.toThrow('geen eigen lijst')
+  })
+  it('zoekt zichtbaar, en opent niet nog eens wat al open is', async () => {
+    await doe('zoek', { tekst: 'av' })
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/zoek', params: { q: 'av' } })
+    pad.set('/artiest/art-zuid')
+    router.push.mockClear()
+    await doe('open', { scherm: 'artiest', naam: 'De Kade' })
+    expect(router.push).not.toHaveBeenCalled()
+    pad.set('/')
+  })
+  it('wacht bij het openen tot Spotify bekend is', async () => {
+    inlog.set({ klaar: false, binnen: false })
+    const straks = doe('stand')
+    inlog.set({ klaar: true, binnen: true })
+    await expect(straks).resolves.toHaveProperty('result.scherm')
+  })
+  it('weigert netjes zonder Spotify', async () => {
+    inlog.set({ klaar: true, binnen: false })
+    await expect(doe('stand')).rejects.toThrow('nog niet aan Spotify gekoppeld')
+  })
+  it('past in de database en heeft geldige namen', () => {
+    const lijst = describeActions(acties)
+    expect(JSON.stringify(lijst).length).toBeLessThan(60_000)
+    for (const a of lijst) expect(`${a.name}`).toMatch(/^[a-z_]{1,40}$/)
+  })
+})
+
+it('hoort namen zoals je ze uitspreekt', () => {
+  expect(plat('The Beatles')).toBe('beatles')
+  expect(plat('Beyoncé & JAY-Z')).toBe('beyonce en jay z')
+  expect(beste(['Avondlicht live', 'Avondlicht'], 'avondlicht', (x) => x)).toBe('Avondlicht')
+  const a = (id: string, jaar: string, aantal: number) => ({ id, jaar, aantal }) as Album
+  const platen = [a('single', '2026', 1), a('oud', '2010', 10), a('nieuw', '2024', 9)]
+  expect(plaatVan(platen, [])?.id).toBe('nieuw')
+  expect(plaatVan(platen, [a('oud', '2010', 10)])?.id).toBe('oud')
+  expect(plaatVan([platen[0]!], [])?.id).toBe('single')
+})

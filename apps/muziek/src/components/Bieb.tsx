@@ -1,6 +1,6 @@
 import { useStore } from '@mini/shared/lib/store'
 import { Round, Segment } from '@mini/shared/ui/Buttons'
-import { useClaudeNote } from '@mini/shared/ui/ClaudeSheet'
+import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
@@ -17,29 +17,18 @@ import { favorietenPlaat, leg, nummerNu, useSpeler } from '../spotify/speler'
 import { Melding, styles, Wachten } from './Basis'
 import { toon } from './bladStand'
 import { AlbumTegel, LijstRij, NummerRij } from './Rijen'
+import { TABS, tabStand } from './tabStand'
 import { Vlak } from './Vlak'
 
-const TABS = [
-  ['lijsten', 'Afspeellijsten'],
-  ['albums', 'Albums'],
-  ['artiesten', 'Artiesten'],
-  ['nummers', 'Nummers'],
-] as const
-type Tab = (typeof TABS)[number][0]
 /** Kop en uitleg als er niets staat. */
 type Niets = [kop: string, tekst?: string]
-const CLAUDE =
-  'Claude bedient je muziek via Spotify. Koppel Spotify in de Claude-app en vraag om een plaat op te zetten, iets in de wachtrij te zetten of een lijst te maken. Wat Claude verandert, zie je hier terug.'
-/** Blijft staan als je tussendoor de app verlaat, niet na opnieuw opstarten. */
-let laatsteTab: Tab = 'lijsten'
-
 /** Je muziek uit Spotify, gewoon op een rij. */
 export function Bieb() {
   const k = useTone()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { width } = useFrame()
-  const [tab, zetTab] = useState<Tab>(laatsteTab)
+  const tab = useStore(tabStand)
   const [ververst, zetVerverst] = useState(false)
   const lijsten = useStore(lijstStore)
   const albums = useStore(albumStore)
@@ -52,8 +41,7 @@ export function Bieb() {
   const artiesten = useMemo(() => volg && albums && alleArtiesten(volg, albums), [volg, albums])
   const kolommen = Math.max(2, Math.floor((width - 24) / 200))
   const tegel = Math.floor((width - 40 - 16 * (kolommen - 1)) / kolommen)
-  const { claudeButton, claudeSheet } = useClaudeNote(CLAUDE)
-  const kies = (t: Tab) => zetTab((laatsteTab = t))
+  const { claudeButton, claudeSheet } = useClaudeControl()
 
   const kop = (
     <View style={{ paddingBottom: tab === 'albums' ? 22 : 14 }}>
@@ -63,7 +51,7 @@ export function Bieb() {
         </Title>
         <Round icon="zoek" label="Zoek muziek" box={48} size={24} fill={k.pale} onPress={() => router.push('/zoek')} />
       </View>
-      <Segment tabs tall uneven options={TABS} value={tab} onChange={kies} />
+      <Segment tabs tall uneven options={TABS} value={tab} onChange={tabStand.set} />
     </View>
   )
   const voet = (

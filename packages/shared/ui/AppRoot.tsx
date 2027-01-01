@@ -1,18 +1,20 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import type { AnyAction } from '../agent/define'
+import { useClaudeLine } from '../agent/line'
 import { seedDemo } from '../lib/demo'
 import type { apps } from '../lib/apps'
 import { useLogSync } from '../lib/log'
-import { initSession, useSession } from '../lib/session'
+import { useSession } from '../lib/session'
 import { useViewingSync } from '../lib/viewing'
 import { AppShell } from './AppShell'
 import { Login, type LoginLook } from './Login'
 
 seedDemo()
 
-/** Gezamenlijke buitenkant van elke app met gegevens uit Thuis: de schil plus inloggen. */
-export function AppRoot({ app, look, children }: { app: keyof typeof apps; look: LoginLook; children: ReactNode }) {
+/** Gezamenlijke buitenkant van elke app met gegevens uit Thuis: de schil, inloggen, en met `actions` Claude die de app bedient. */
+export function AppRoot({ app, look, actions, children }: { app: keyof typeof apps; look: LoginLook; actions?: readonly AnyAction[]; children: ReactNode }) {
   const { ready, userId, household } = useSession()
-  useEffect(() => void initSession(), [])
+  useClaudeLine(app, actions)
   useLogSync(app, userId)
   useViewingSync(app, userId, household?.id)
   return <AppShell ready={ready}>{userId && household ? children : <Login look={look} />}</AppShell>

@@ -86,11 +86,14 @@ const stack = `<Stack screenOptions={{ headerShown: false, contentStyle: { backg
 writeFileSync(
   join(dir, 'src/app/_layout.tsx'),
   los
-    ? `import { AppShell } from '@mini/shared/ui/AppShell'
+    ? `import { useClaudeLine } from '@mini/shared/agent/line'
+import { AppShell } from '@mini/shared/ui/AppShell'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
+import { acties } from '../acties'
 
 export default function Layout() {
+  useClaudeLine('${id}', acties)
   return (
     <AppShell>
       ${stack}
@@ -102,6 +105,7 @@ export default function Layout() {
 import type { LoginLook } from '@mini/shared/ui/Login'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
+import { acties } from '../acties'
 
 const look: LoginLook = {
   name: '${naam}',
@@ -114,7 +118,7 @@ const look: LoginLook = {
 
 export default function Layout() {
   return (
-    <AppRoot app="${id}" look={look}>
+    <AppRoot app="${id}" look={look} actions={acties}>
       ${stack}
     </AppRoot>
   )
@@ -122,11 +126,30 @@ export default function Layout() {
 `,
 )
 writeFileSync(
+  join(dir, 'src/acties.ts'),
+  `import { defineAction, type AnyAction } from '@mini/shared/agent/define'
+import { router } from 'expo-router'
+
+/** Alles wat je in deze app kunt doen, voor Claude. Elke knop hoort hier een actie te hebben die dezelfde functie aanroept. */
+const begin = defineAction({
+  name: 'open_begin',
+  description: 'Gaat in ${naam} naar het beginscherm.',
+  input: {},
+  run: async () => {
+    router.navigate('/')
+    return { result: { open: 'begin' }, said: 'opende ${naam}' }
+  },
+})
+
+export const acties: readonly AnyAction[] = [begin]
+`,
+)
+writeFileSync(
   join(dir, 'src/app/index.tsx'),
   `import { toast } from '@mini/shared/lib/toast'
 import { Pill } from '@mini/shared/ui/Buttons'
 import { EmptyCard } from '@mini/shared/ui/Cards'
-import { ${los ? 'useClaudeNote' : 'useClaudeSheet'} } from '@mini/shared/ui/${los ? 'ClaudeSheet' : 'ClaudeOption'}'
+import { ${los ? 'useClaudeControl' : 'useClaudeSheet'} } from '@mini/shared/ui/${los ? 'ClaudeControl' : 'ClaudeOption'}'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
@@ -136,7 +159,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 /** Het beginpunt: vervang de lege kaart door de held van deze app. Zie de handleiding, "Een nieuwe app maken". */
 export default function Start() {
   const insets = useSafeAreaInsets()
-  const { claudeButton, claudeSheet } = ${los ? "useClaudeNote('Leg hier uit wat Claude in deze app kan, en wat niet.')" : 'useClaudeSheet()'}
+  const { claudeButton, claudeSheet } = ${los ? 'useClaudeControl' : 'useClaudeSheet'}()
   return (
     <Screen
       ground={color.${id}Grond}
