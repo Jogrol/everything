@@ -1,3 +1,4 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { Round, Segment } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
@@ -13,6 +14,7 @@ import { useTint } from '../muziek/tinten'
 import { uitleg } from '../spotify/api'
 import { albums as albumStore, alleArtiesten, FAVORIETEN, favorieten, gevolgd, laadBieb, laadFout, lijsten as lijstStore, MAX_FAVORIETEN } from '../spotify/bieb'
 import { favorietenPlaat, leg, nummerNu, useSpeler } from '../spotify/speler'
+import type { Nummer } from '../spotify/vormen'
 import { Melding, styles, Wachten } from './Basis'
 import { toon } from './bladStand'
 import { AlbumTegel, LijstRij, NummerRij } from './Rijen'
@@ -80,6 +82,11 @@ export function Bieb() {
     )
   }
 
+  const speel = useStable((_: Nummer, i: number) => {
+    router.push('/draaitafel')
+    void leg(favorietenPlaat(speelbaarVoor(fav!, i)))
+  })
+
   const mijnLijsten = lijsten && [{ id: FAVORIETEN, titel: 'Favoriete nummers', hoesKlein: null, aantal: fav?.length ?? 0, hart: true }, ...lijsten, null]
   return (
     <Vlak>
@@ -109,10 +116,8 @@ export function Bieb() {
               aan={nu?.uri === n.uri}
               accent={k.dark ? tint.tekstDonker : tint.tekst}
               lijstId={FAVORIETEN}
-              speel={() => {
-                router.push('/draaitafel')
-                void leg(favorietenPlaat(speelbaarVoor(fav!, i)))
-              }}
+              plek={i}
+              speel={speel}
             />
           ),
           ['Nog geen favorieten', 'Tik bij een nummer op de drie puntjes.'],

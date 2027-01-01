@@ -1,3 +1,4 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
@@ -58,19 +59,26 @@ export function Platenbak() {
       .then((terug) => toastUndo('Tien andere platen', terug), (f) => toast(uitleg(f)))
       .finally(() => zetWisselt(false))
   }
-  const speel = (a: Kaart) => {
+  const haalt = useRef(false)
+  const open = useStable((a: Kaart) => router.push(`/album/${a.id}`))
+  const speel = useStable((a: Kaart) => {
     if (s.plaat?.bron.id === a.id) {
       if (!s.speelt) router.push('/draaitafel')
       return void wissel()
     }
-    albumPlaat(a.id).then(
-      (plaat) => {
-        router.push('/draaitafel')
-        void leg(plaat)
-      },
-      (f) => toast(uitleg(f)),
-    )
-  }
+    // Nog een tik terwijl de plaat onderweg is, legt hem niet twee keer op
+    if (haalt.current) return
+    haalt.current = true
+    albumPlaat(a.id)
+      .then(
+        (plaat) => {
+          router.push('/draaitafel')
+          void leg(plaat)
+        },
+        (f) => toast(uitleg(f)),
+      )
+      .finally(() => (haalt.current = false))
+  })
 
   return (
     <Vlak kleur={voor ? (k.dark ? tint.donker : tint.licht) : k.ground}>
@@ -86,7 +94,7 @@ export function Platenbak() {
         </View>
         {platen?.length ? (
           <>
-            <Bak platen={platen} hoes={hoes} stap={stap} plek={plek} draait={s.speelt ? s.plaat?.bron.id : undefined} open={(a) => router.push(`/album/${a.id}`)} speel={speel}>
+            <Bak platen={platen} hoes={hoes} stap={stap} plek={plek} draait={s.speelt ? s.plaat?.bron.id : undefined} open={open} speel={speel}>
               <View style={{ width: width - LINKS * 2, height: hoes, justifyContent: 'center', alignItems: 'flex-start' }}>
                 <Title size={32}>{tekst.straks}</Title>
                 <Txt color={k.soft} style={{ marginTop: 10, marginBottom: 22 }}>

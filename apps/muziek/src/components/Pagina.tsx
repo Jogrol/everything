@@ -1,3 +1,4 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
@@ -52,7 +53,7 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
     router.push('/draaitafel')
     void gelukt
   }
-  const speel = (i: number) => {
+  const speel = useStable((_: Nummer, i: number) => {
     if (!plaat || !nummers) return
     if (plaatVanaf) return opzetten(leg(plaatVanaf(i)))
     const n = nummers[i]!
@@ -60,7 +61,7 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
     const kant = plaat.kanten.findIndex((k) => k.includes(n))
     const plek = kant >= 0 ? { kant, nr: plaat.kanten[kant]!.indexOf(n) } : zoekPlek(plaat.kanten, n.uri)
     if (plek) opzetten(leg(plaat, plek.kant, plek.nr))
-  }
+  })
 
   const kop = (
     <View style={{ paddingBottom: 6 }}>
@@ -128,7 +129,7 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
           )
         }
         renderItem={({ item, index }) => (
-          <NummerRij n={item} cijfer={isLijst ? undefined : index + 1} aan={hier && nu?.uri === item.uri} accent={accent} speel={() => speel(index)} lijstId={isLijst ? (plaat?.bron.soort === 'favorieten' ? FAVORIETEN : plaat?.bron.id) : undefined} />
+          <NummerRij n={item} cijfer={isLijst ? undefined : index + 1} aan={hier && nu?.uri === item.uri} accent={accent} speel={speel} plek={index} lijstId={isLijst ? (plaat?.bron.soort === 'favorieten' ? FAVORIETEN : plaat?.bron.id) : undefined} />
         )}
       />
     </Vlak>
