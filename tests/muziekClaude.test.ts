@@ -100,6 +100,27 @@ describe('Claude bedient Muziek', () => {
     expect(router.push).not.toHaveBeenCalled()
     path.set('/')
   })
+  it('legt tien platen in de bak, zet er een vooraan en ververst met een weg terug', async () => {
+    path.set('/album/glas')
+    const bak = (await doe('open', { scherm: 'platenbak' })).result as { platen: { titel: string; jaar: string; waarom: string }[] }
+    expect(router.dismissTo).toHaveBeenCalledWith('/')
+    path.set('/')
+    expect(bak.platen).toHaveLength(10)
+    expect(bak.platen.filter((p) => Number(p.jaar) < 2000)).toHaveLength(4)
+    expect(bak.platen.every((p) => /^(In je albums sinds 20|Je bewaarde ‘)/.test(p.waarom))).toBe(true)
+    const derde = bak.platen[2]!.titel
+    expect((await doe('open', { scherm: 'platenbak', naam: derde })).result).toMatchObject({ vooraan: derde })
+    expect((await doe('stand')).result).toMatchObject({ scherm: 'platenbak', vooraan_in_de_bak: derde })
+    await expect(doe('open', { scherm: 'platenbak', naam: 'zzz' })).rejects.toThrow('niet in de platenbak')
+    const anders = await doe('tien_andere_platen')
+    expect((anders.result as typeof bak).platen).not.toEqual(bak.platen)
+    await anders.back!.run()
+    expect((await doe('open', { scherm: 'platenbak' })).result).toMatchObject({ platen: bak.platen, vooraan: derde })
+  })
+  it('opent de bibliotheek op het goede tabblad', async () => {
+    await doe('open', { scherm: 'albums' })
+    expect(router.push).toHaveBeenCalledWith('/bibliotheek')
+  })
   it('wacht bij het openen tot Spotify bekend is', async () => {
     inlog.set({ klaar: false, binnen: false })
     const straks = doe('stand')

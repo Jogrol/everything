@@ -6,10 +6,12 @@ import { router } from 'expo-router'
 import { AppState } from 'react-native'
 import { sluit, toon } from '../components/bladStand'
 import { tabStand, type Tab } from '../components/tabStand'
+import { bakTekst } from '../muziek/tien'
 import { uitleg } from '../spotify/api'
-import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, zetInLijst, zoek } from '../spotify/bieb'
+import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, tien, zetInLijst, zoek } from '../spotify/bieb'
 import { inlog } from '../spotify/inlog'
 import * as sp from '../spotify/speler'
+import { tienAndere, vooraan, zorgTien } from '../spotify/tien'
 import type { Nummer } from '../spotify/vormen'
 import { plaatVan, vindAlbum, vindArtiest, vindLijst, vindNummer } from './vind'
 
@@ -119,12 +121,32 @@ const speel = defineAction({
   }),
 })
 
+const naarBak = () => {
+  sluit()
+  if (path.get() !== '/') router.dismissTo('/')
+}
+const inBak = () => {
+  const platen = tien.get()?.platen ?? []
+  return { voor: bakTekst(new Date(), platen.length).onder, platen: platen.map((a) => ({ titel: a.titel, artiest: a.artiest, jaar: a.jaar, waarom: a.waarom })), vooraan: platen[vooraan.get()]?.titel ?? null }
+}
+
+const tienAnderePlaten = defineAction({
+  name: 'tien_andere_platen',
+  description: 'Legt meteen tien andere albums uit de likes in de platenbak, de startpagina van Muziek. Voor "verras me", "geef me iets anders om te ontdekken". Speelt niets af; dat doe je daarna met speel.',
+  input: {},
+  run: met(async () => {
+    naarBak()
+    const terug = await tienAndere()
+    return { result: inBak(), said: 'legde tien andere platen in de bak', back: { label: 'Zet terug', run: terug } }
+  }),
+})
+
 const TABS = ['lijsten', 'albums', 'artiesten', 'nummers'] as const satisfies readonly Tab[]
 const open = defineAction({
   name: 'open',
   description: 'Gaat in Muziek naar een scherm zonder iets af te spelen, en geeft terug wat erop staat. Voor "laat ... zien", "ga naar ...", "wat staat er op ...".',
   input: {
-    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
+    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'platenbak', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'platenbak is de startpagina met tien albums uit de likes, die elke ochtend en avond om zes uur wisselen; met naam erbij komt die plaat vooraan; artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
     naam,
     artiest,
   },
@@ -157,13 +179,22 @@ const open = defineAction({
       ga('/draaitafel')
       return { result: { open: 'draaitafel' } }
     }
+    if (scherm === 'platenbak') {
+      naarBak()
+      await zorgTien()
+      const platen = tien.get()?.platen ?? []
+      const doel = naam ? best(platen, naam, (a) => a.titel) : null
+      if (naam && !doel) throw new Refusal(`"${naam}" ligt nu niet in de platenbak.`)
+      if (doel) vooraan.set(platen.indexOf(doel))
+      return { result: inBak(), said: doel ? `legde ${doel.titel} vooraan` : 'opende de platenbak' }
+    }
     const was = tabStand.get()
-    sluit()
-    if (path.get() !== '/') router.dismissTo('/')
+    const open = path.get() === '/bibliotheek'
     tabStand.set(scherm)
+    ga('/bibliotheek')
     await laadBieb()
     const inhoud = { lijsten: () => (lijsten.get() ?? []).map((l) => l.titel), albums: () => (albums.get() ?? []).map((a) => ({ titel: a.titel, artiest: a.artiest })), artiesten: () => null, nummers: () => (favorieten.get() ?? []).slice(0, 100).map(kort) }[scherm]()
-    return { result: { open: scherm, inhoud }, said: `opende je ${scherm === 'nummers' ? 'favorieten' : scherm}`, back: { label: 'Terug', run: () => tabStand.set(was) } }
+    return { result: { open: scherm, inhoud }, said: `opende je ${scherm === 'nummers' ? 'favorieten' : scherm}`, back: open ? { label: 'Terug', run: () => tabStand.set(was) } : goBack }
   }),
 })
 
@@ -182,7 +213,7 @@ const zoekActie = defineAction({
 
 const stand = defineAction({
   name: 'stand',
-  description: 'Wat er nu speelt in Muziek, op welke speaker, en welk scherm open is. Roep dit aan bij "dit nummer", "wat is dit" of "wat speelt er".',
+  description: 'Wat er nu speelt in Muziek, op welke speaker, en welk scherm open is. Roep dit aan bij "dit nummer", "deze plaat", "wat is dit" of "wat speelt er".',
   input: {},
   readOnly: true,
   run: met(async () => {
@@ -191,7 +222,8 @@ const stand = defineAction({
     const n = sp.nummerNu(s)
     return {
       result: {
-        scherm: path.get(),
+        scherm: path.get() === '/' ? 'platenbak' : path.get(),
+        vooraan_in_de_bak: path.get() === '/' ? inBak().vooraan : undefined,
         speelt: s.speelt,
         nummer: n && { ...kort(n), album: n.album, seconden: Math.round(sp.plekNu(s) / 1000), duur: Math.round(n.duur / 1000) },
         van: s.plaat?.bron.titel ?? null,
@@ -363,4 +395,4 @@ const bewaarAlbumActie = defineAction({
   }),
 })
 
-export const acties: readonly AnyAction[] = [speel, open, zoekActie, stand, bedien, spoel, instellen, speelHierna, maakLijstActie, zetInLijstActie, haalUitLijstActie, bewaarAlbumActie]
+export const acties: readonly AnyAction[] = [speel, open, tienAnderePlaten, zoekActie, stand, bedien, spoel, instellen, speelHierna, maakLijstActie, zetInLijstActie, haalUitLijstActie, bewaarAlbumActie]

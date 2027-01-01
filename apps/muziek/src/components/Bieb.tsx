@@ -1,8 +1,7 @@
 import { useStore } from '@mini/shared/lib/store'
 import { Round, Segment } from '@mini/shared/ui/Buttons'
-import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Icon } from '@mini/shared/ui/Icon'
-import { Title, Txt } from '@mini/shared/ui/Text'
+import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
@@ -19,10 +18,11 @@ import { toon } from './bladStand'
 import { AlbumTegel, LijstRij, NummerRij } from './Rijen'
 import { TABS, tabStand } from './tabStand'
 import { Vlak } from './Vlak'
+import { useVoet } from './Voet'
 
 /** Kop en uitleg als er niets staat. */
 type Niets = [kop: string, tekst?: string]
-/** Je muziek uit Spotify, gewoon op een rij. */
+/** Je muziek uit Spotify, gewoon op een rij. Een tik vanaf de platenbak. */
 export function Bieb() {
   const k = useTone()
   const router = useRouter()
@@ -41,34 +41,22 @@ export function Bieb() {
   const artiesten = useMemo(() => volg && albums && alleArtiesten(volg, albums), [volg, albums])
   const kolommen = Math.max(2, Math.floor((width - 24) / 200))
   const tegel = Math.floor((width - 40 - 16 * (kolommen - 1)) / kolommen)
-  const { claudeButton, claudeSheet } = useClaudeControl()
 
   const kop = (
     <View style={{ paddingBottom: tab === 'albums' ? 22 : 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <Title size={38}>
-          Muziek
-        </Title>
+        <Round icon="terug" label="Terug" box={48} size={23} fill={k.pale} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Round icon="zoek" label="Zoek muziek" box={48} size={24} fill={k.pale} onPress={() => router.push('/zoek')} />
       </View>
       <Segment tabs tall uneven options={TABS} value={tab} onChange={tabStand.set} />
     </View>
   )
-  const voet = (
-    <View style={{ alignItems: 'center', paddingTop: 20 }}>
-      {tab === 'nummers' && fav?.length === MAX_FAVORIETEN && (
-        <Txt size={15} color={k.soft} style={{ marginBottom: 8 }}>
-          Dit zijn je nieuwste {MAX_FAVORIETEN}.
-        </Txt>
-      )}
-      <Pressable accessibilityRole="button" accessibilityLabel="Je Spotify, openen of ontkoppelen" onPress={() => toon('spotify')} style={({ pressed }) => [styles.regel, { gap: 9, minHeight: 48, paddingHorizontal: 12 }, pressed && { opacity: 0.6 }]}>
-        <Icon name="spotify" />
-        <Txt size={15} color={k.soft}>
-          Uit je Spotify
-        </Txt>
-      </Pressable>
-      {claudeButton}
-    </View>
+  const { voet, claudeSheet } = useVoet(
+    tab === 'nummers' && fav?.length === MAX_FAVORIETEN && (
+      <Txt size={15} color={k.soft} style={{ marginBottom: 8 }}>
+        Dit zijn je nieuwste {MAX_FAVORIETEN}.
+      </Txt>
+    ),
   )
   const leeg = (er: unknown[] | null, [kop, tekst]: Niets) => (er ? <Melding kop={kop} tekst={tekst} /> : fout ? <Melding kop="Je muziek laadt niet" tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => void laadBieb(true)} /> : <Wachten />)
 

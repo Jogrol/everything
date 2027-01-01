@@ -50,6 +50,7 @@ export default function Layout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
           <Stack.Protected guard={binnen}>
+            <Stack.Screen name="bibliotheek" dangerouslySingular />
             <Stack.Screen name="album/[id]" dangerouslySingular />
             <Stack.Screen name="lijst/[id]" dangerouslySingular />
             <Stack.Screen name="artiest/[id]" dangerouslySingular />
