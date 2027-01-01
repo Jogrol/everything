@@ -13,7 +13,10 @@ export interface Voorstelling {
   status: 'vrij' | 'bijna' | 'uit' | 'weg'
   /** De pagina van de zaal zelf, daar staan ook de kaartjes. */
   link: string
+  /** Foto van de zaal, liefst staand. */
   beeld?: string
+  /** Waar het onderwerp zit, als object-position: '49% 69%'. */
+  midden?: string
 }
 
 /** Haalt tekst op en gooit een fout als dat niet lukt. */

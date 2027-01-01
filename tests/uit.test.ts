@@ -6,7 +6,7 @@ import type { Bron, Voorstelling } from '../packages/shared/uit/types'
 const blokV = (pad: string, dag: string, titel: string, stand = '') => `<a class="no_decoration" href="/agenda/${pad}">
  <div class="article-wrapper Cabaret"><img src="https://x/${pad}.jpg" /><span class="date">${dag}</span><h3 class="article-title notranslate">${titel}</h3>
  <div class="description"><p>Regel &amp; meer</p></div><div class="ticket-status"><span>${stand}</span></div></div></a>`
-const blokP = (pad: string, genre: string, knop: string) => `<div class="OverviewListItem flex"><img src="https://x/a.png?a=1&amp;b=2"><a href="/nl/programma/${pad}" class="no-underline covering-link" data-v><!--[-->Karin Bloemen<!--]--></a>
+const blokP = (pad: string, genre: string, knop: string) => `<div class="OverviewListItem flex"><img src="https://x/a.png?guid=1&amp;width=400&amp;height=400" style="object-position:49% 69%;"><a href="/nl/programma/${pad}" class="no-underline covering-link" data-v><!--[-->Karin Bloemen<!--]--></a>
  <li class="tag" data-v>${genre}</li><span class="date" data-v>vr 2 april 2027</span><span class="date" data-v> | </span><span class="date" data-v>20:30 uur</span><p class="mb-sm order-2 mb-0" data-v>Souvenirs</p><a class="btn btn-primary" aria-label="${knop}"></a></div>`
 const site = (paginas: Record<string, string>) => vi.fn(async (url: string) => paginas[url] ?? '<html></html>')
 
@@ -31,14 +31,14 @@ it('leest de Verkadefabriek tot de laatste pagina, zonder dubbele', async () => 
 
 it('neemt uit Theater aan de Parade alleen cabaret mee', async () => {
   const haal = site({ 'https://www.theateraandeparade.nl/nl/programma?page=1': blokP('karin', 'Cabaret', 'Laatste kaarten') + blokP('opera', 'Opera', 'Bestel tickets') })
-  expect(await parade.lees(haal, '2027-01-01')).toEqual([expect.objectContaining({ titel: 'Karin Bloemen', regel: 'Souvenirs', start: '2027-04-02T20:30', status: 'bijna', beeld: 'https://x/a.png?a=1&b=2', link: 'https://www.theateraandeparade.nl/nl/programma/karin' })])
+  expect(await parade.lees(haal, '2027-01-01')).toEqual([expect.objectContaining({ titel: 'Karin Bloemen', regel: 'Souvenirs', start: '2027-04-02T20:30', status: 'bijna', beeld: 'https://x/a.png?guid=1&width=1400&height=1400', midden: '49% 69%', link: 'https://www.theateraandeparade.nl/nl/programma/karin' })])
 })
 
 it('leest Carré, ook als één pagina stuk is', async () => {
-  const pagina = (genre: string) => JSON.stringify({ node: { production_id: '9', data: { title: 'Kasper' }, filters: { genres: [genre] } }, productions: { 9: { events: [{ id: '1', start_date: '2026-05-26T20:00:00+02:00' }, { id: '2', start_date: '2027-05-26T20:00:00+02:00', sales_status: 'on_sale', data: { ticketsFree: 16, ticketsTotal: 1600 } }] } } })
+  const pagina = (genre: string) => JSON.stringify({ nodes: { k: { data: { crop_width: 9, crop_height: 9, crop_x: 1, crop_y: 2 }, relations: { crop_of: 'foto' } } }, node: { relations: { image_thumb: 'k' }, production_id: '9', data: { title: 'Kasper' }, filters: { genres: [genre] } }, productions: { 9: { events: [{ id: '1', start_date: '2026-05-26T20:00:00+02:00' }, { id: '2', start_date: '2027-05-26T20:00:00+02:00', sales_status: 'on_sale', data: { ticketsFree: 16, ticketsTotal: 1600 } }] } } })
   const u = 'https://carre.nl/'
   const haal = site({ [u + 'sitemap.xml']: ['a', 'b', 'stuk'].map((n) => `<loc>${u}voorstelling/${n}</loc>`).join(''), [u + 'api/render/voorstelling/a']: pagina('cabaret'), [u + 'api/render/voorstelling/b']: pagina('musical') })
-  expect((await carre.lees(haal, '2027-01-01')).map((v) => [v.id, v.start, v.status])).toEqual([['carre:2', '2027-05-26T20:00', 'bijna']])
+  expect((await carre.lees(haal, '2027-01-01')).map((v) => [v.id, v.start, v.status, v.beeld])).toEqual([['carre:2', '2027-05-26T20:00', 'bijna', 'https://static.carre.nl/foto.jpg?crop=9,9,1,2&width=1000']])
 })
 
 it('meldt een veranderde site in plaats van een lege agenda', async () => {

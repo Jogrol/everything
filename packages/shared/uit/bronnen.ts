@@ -48,7 +48,7 @@ export const verkadefabriek: Bron = {
       const start = datum(schoon(eerste(b, /class="date">(.*?)<\/span>/s)), vandaag)
       const titel = schoon(eerste(b, /<h3[^>]*>(.*?)<\/h3>/s))
       if (!pad || !start || !titel) return []
-      return [{ id: `verkadefabriek:${pad.split('-').pop()}:${start}`, soort: 'cabaret' as const, titel, regel: schoon(eerste(b, /class="description">(.*?)<\/div>/s)), zaal: this.zaal, stad: this.stad, start, status: stand(schoon(eerste(b, /class="ticket-status">(.*?)<\/div>/s))), link: VERK + pad, beeld: eerste(b, /<img[^>]*src="([^"]+)"/) }]
+      return [{ id: `verkadefabriek:${pad.split('-').pop()}:${start}`, soort: 'cabaret' as const, titel, regel: schoon(eerste(b, /class="description">(.*?)<\/div>/s)), zaal: this.zaal, stad: this.stad, start, status: stand(schoon(eerste(b, /class="ticket-status">(.*?)<\/div>/s))), link: VERK + pad, beeld: [...b.matchAll(/<img[^>]*src="([^"]+)"/g)].at(-1)?.[1] }]
     })
   },
 }
@@ -68,13 +68,14 @@ export const parade: Bron = {
       const titel = schoon(eerste(b, /covering-link"[^>]*>(.*?)<\/a>/s))
       if (!pad || !start || !titel) return []
       const knoppen = [...b.matchAll(/class="btn btn-primary[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]).join(' ')
-      return [{ id: `parade:${pad.split('/').pop()}:${start}`, soort: 'cabaret' as const, titel, regel: schoon(eerste(b, /<p class="[^"]*order-2[^>]*>(.*?)<\/p>/s)), zaal: this.zaal, stad: this.stad, start, status: stand(knoppen), link: PARADE + pad, beeld: schoon(eerste(b, /<img src="([^"]+)"/)) || undefined }]
+      return [{ id: `parade:${pad.split('/').pop()}:${start}`, soort: 'cabaret' as const, titel, regel: schoon(eerste(b, /<p class="[^"]*order-2[^>]*>(.*?)<\/p>/s)), zaal: this.zaal, stad: this.stad, start, status: stand(knoppen), link: PARADE + pad, beeld: schoon(eerste(b, /<img src="([^"]+)"/)).replace(/&width=\d+&height=\d+$/, '&width=1400&height=1400') || undefined, midden: eerste(b, /object-position:([\d.]+% [\d.]+%)/) }]
     })
   },
 }
 
 interface CarrePagina {
-  node: { production_id?: string | number; data: { title?: string; heading?: string; subheading?: string; seoDescription?: string }; filters?: { genres?: string[] } }
+  nodes?: Record<string, { data?: Record<string, unknown>; relations?: { crop_of?: string } } | undefined>
+  node: { relations?: { image_ad?: string | null; image_thumb?: string | null }; production_id?: string | number; data: { title?: string; heading?: string; subheading?: string; seoDescription?: string }; filters?: { genres?: string[] } }
   productions?: Record<string, { events: { id: string; start_date: string; sales_status?: string; data?: { ticketsFree?: number | null; ticketsTotal?: number | null } }[] }>
 }
 const CARRE = 'https://carre.nl'
@@ -97,12 +98,15 @@ export const carre: Bron = {
         continue
       }
       if (!p.node?.filters?.genres?.includes('cabaret')) continue
+      // De vierkante uitsnede van Carré zelf past het best op een staande kaart.
+      const uitsnede = [p.node.relations?.image_ad, p.node.relations?.image_thumb].map((id) => (id ? p.nodes?.[id] : undefined)).find((n) => n?.relations?.crop_of)
+      const foto = uitsnede && `https://static.carre.nl/${uitsnede.relations!.crop_of}.jpg?crop=${['width', 'height', 'x', 'y'].map((k) => uitsnede.data?.[`crop_${k}`]).join(',')}&width=1000`
       for (const e of p.productions?.[String(p.node.production_id)]?.events ?? []) {
         const start = e.start_date.slice(0, 16)
         if (start.slice(0, 10) < vandaag) continue
         const { ticketsFree: vrij, ticketsTotal: totaal } = e.data ?? {}
         const status = e.sales_status === 'cancelled' ? 'weg' : e.sales_status === 'sold_out' || vrij === 0 ? 'uit' : vrij && totaal && vrij / totaal < 0.05 ? 'bijna' : 'vrij'
-        uit.push({ id: `carre:${e.id}`, soort: 'cabaret', titel: schoon(p.node.data.title ?? p.node.data.heading), regel: schoon(p.node.data.subheading || p.node.data.seoDescription), zaal: this.zaal, stad: this.stad, start, status, link: `${CARRE}/voorstelling/${naam}` })
+        uit.push({ id: `carre:${e.id}`, soort: 'cabaret', titel: schoon(p.node.data.title ?? p.node.data.heading), regel: schoon(p.node.data.subheading || p.node.data.seoDescription), zaal: this.zaal, stad: this.stad, start, status, link: `${CARRE}/voorstelling/${naam}`, beeld: foto })
       }
     }
     return uit
