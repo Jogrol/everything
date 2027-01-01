@@ -13,15 +13,16 @@ vi.mock('react-native', () => ({ Linking: { openURL: async () => {} } }))
 vi.mock('../apps/muziek/src/spotify/kluis', () => ({
   kluis: { lees: async (n: string) => opslag.get(n) ?? null, zet: async (n: string, w: string) => void opslag.set(n, w), wis: async (n: string) => void opslag.delete(n) },
 }))
-const lokaal = vi.hoisted(() => ({ geinstalleerd: vi.fn(() => true), verbind: vi.fn(async () => {}), speel: vi.fn(async () => {}), los: vi.fn() }))
+const lokaal = vi.hoisted(() => ({ geinstalleerd: vi.fn(() => true), verbind: vi.fn(async () => {}), speel: vi.fn(async () => {}), doe: vi.fn(async () => {}), los: vi.fn() }))
 vi.mock('../apps/muziek/src/spotify/lokaal', () => ({ lokaal }))
 
+import { currentToast } from '../packages/shared/lib/toast'
 import { albumKanten, armHoek, banden, lijstKanten, plekOp, speelduur, straalVan, tafelVoor, zoekPlek } from '../apps/muziek/src/muziek/kanten'
 import { contrast, kiesKleur, tintVan } from '../apps/muziek/src/muziek/kleur'
 import { uitleg, vraag } from '../apps/muziek/src/spotify/api'
 import { voegSamen } from '../apps/muziek/src/spotify/bieb'
 import { beginInlog, inlog, rondAf } from '../apps/muziek/src/spotify/inlog'
-import { buur, dezeTelefoon, kijk, leg, losPlaat, plekNu, speler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
+import { buur, dezeTelefoon, kijk, leg, losPlaat, plekNu, speelHier, speler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
 import { beeld, naarLijst, naarNummer, type Nummer } from '../apps/muziek/src/spotify/vormen'
 
 const nummer = (id: string, meer: Partial<Nummer> = {}): Nummer => ({ uri: `spotify:track:${id}`, titel: id, artiest: 'a', artiestId: null, album: '', albumId: null, hoes: null, hoesKlein: null, duur: 200_000, schijf: 1, speelbaar: true, ...meer })
@@ -124,6 +125,7 @@ beforeEach(async () => {
   speler.set((nu) => ({ ...nu, plaat: null, kant: 0, nr: 0, ms: 0, speelt: false, door: false, apparaat: null }))
   lokaal.verbind.mockClear()
   lokaal.speel.mockClear()
+  lokaal.doe.mockReset()
 })
 const plaat = (n = 9): Plaat => ({ bron: { soort: 'album', id: 'x', titel: 'X', onder: 'a' }, kanten: albumKanten(reeks(n)) })
 
@@ -169,6 +171,31 @@ describe('spelen', () => {
     expect(lokaal.verbind).toHaveBeenCalledOnce()
     expect(vragen.at(-1)!.wat).toBe('PUT /me/player/play?device_id=tel')
   })
+  const sonos = { id: 'sonos', naam: 'Keuken + 1', soort: 'Speaker', actief: true, volume: 28, vast: true }
+  const weiger = () => ({ status: 403, json: { error: { reason: 'UNKNOWN' } } })
+  it('bedient een speaker die het web weigert via de Spotify-app', async () => {
+    speler.set((nu) => ({ ...nu, plaat: plaat(), apparaat: sonos }))
+    expect(await wissel()).toBe(true)
+    expect(await leg({ ...plaat(), kanten: [[nummer('a', { plek: 0 }), nummer('b', { plek: 1 })]] }, 0, 1)).toBe(true)
+    expect(vragen).toEqual([])
+    expect(lokaal.doe.mock.calls).toEqual([['hervat', 0, '']])
+    expect(lokaal.speel).toHaveBeenCalledWith('spotify:album:x', 1)
+  })
+  it('probeert de Spotify-app ook als Spotify pas bij de opdracht weigert', async () => {
+    speler.set((nu) => ({ ...nu, plaat: plaat(), speelt: true }))
+    antwoord = weiger
+    expect(await wissel()).toBe(true)
+    expect(lokaal.doe).toHaveBeenCalledWith('pauze', 0, '')
+  })
+  it('biedt deze telefoon aan als ook de Spotify-app het niet kan', async () => {
+    speler.set((nu) => ({ ...nu, plaat: plaat(), apparaat: sonos }))
+    lokaal.doe.mockRejectedValueOnce(new Error('nee'))
+    expect(await wissel()).toBe(false)
+    expect(currentToast.get()).toMatchObject({ text: 'Keuken + 1 luistert niet naar deze app.', action: { label: 'Speel hier' } })
+    antwoord = (wat) => (wat.endsWith('/devices') ? { json: { devices: [{ id: 'tel', name: 'Mijn telefoon', type: 'Smartphone' }] } } : { status: 204 })
+    expect(await speelHier(true)).toBe(true)
+    expect(vragen.at(-1)).toEqual({ wat: 'PUT /me/player', lijf: JSON.stringify({ device_ids: ['tel'], play: true }) })
+  })
   it('legt alles terug als het niet lukt', async () => {
     await leg(plaat())
     antwoord = () => ({ status: 403, json: { error: { reason: 'PREMIUM_REQUIRED' } } })
@@ -211,7 +238,7 @@ describe('spelen', () => {
     expect(wachttijd({ ...s, speelt: false })).toBe(12000)
   })
   it('herkent deze telefoon tussen de andere', () => {
-    const d = (naam: string, soort = 'Smartphone') => ({ id: naam, naam, soort, actief: false, volume: 1 })
+    const d = (naam: string, soort = 'Smartphone') => ({ id: naam, naam, soort, actief: false, volume: 1, vast: false })
     expect(dezeTelefoon([d('Keuken', 'Speaker'), d('Ander'), d('Mijn telefoon')])?.naam).toBe('Mijn telefoon')
     expect(dezeTelefoon([d('Ander'), d('Nog een')])).toBeUndefined()
     expect(dezeTelefoon([d('Zomaar')])?.naam).toBe('Zomaar')

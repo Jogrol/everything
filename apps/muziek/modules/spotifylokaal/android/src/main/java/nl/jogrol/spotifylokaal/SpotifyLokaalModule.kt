@@ -10,6 +10,9 @@ import com.spotify.android.appremote.api.error.AuthenticationFailedException
 import com.spotify.android.appremote.api.error.CouldNotFindSpotifyApp
 import com.spotify.android.appremote.api.error.NotLoggedInException
 import com.spotify.android.appremote.api.error.UserNotAuthorizedException
+import com.spotify.protocol.client.CallResult
+import com.spotify.protocol.types.Empty
+import com.spotify.protocol.types.Repeat
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -52,13 +55,25 @@ class SpotifyLokaalModule : Module() {
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("speel") { uri: String, plek: Int, belofte: Promise ->
-      val speler = spotify?.playerApi
-      if (speler == null) {
-        belofte.reject(CodedException("GeenVerbinding", "De Spotify-app is niet verbonden", null))
-      } else {
-        val opdracht = if (plek > 0) speler.skipToIndex(uri, plek) else speler.play(uri)
-        opdracht.setResultCallback { belofte.resolve(null) }
-        opdracht.setErrorCallback { belofte.reject(CodedException("Spelen", it.message ?: "Spelen lukte niet", it)) }
+      geef(belofte) { if (plek > 0) it.playerApi.skipToIndex(uri, plek) else it.playerApi.play(uri) }
+    }.runOnQueue(Queues.MAIN)
+
+    /** Bedient wat er speelt via de Spotify-app; die mag ook speakers aansturen die niet naar het web luisteren. */
+    AsyncFunction("doe") { wat: String, waarde: Double, uri: String, belofte: Promise ->
+      geef(belofte) {
+        when (wat) {
+          "hervat" -> it.playerApi.resume()
+          "pauze" -> it.playerApi.pause()
+          "volgende" -> it.playerApi.skipNext()
+          "vorige" -> it.playerApi.skipPrevious()
+          "spoel" -> it.playerApi.seekTo(waarde.toLong())
+          "hussel" -> it.playerApi.setShuffle(waarde > 0)
+          "herhaal" -> it.playerApi.setRepeat(if (waarde > 0) Repeat.ONE else Repeat.OFF)
+          "volume" -> it.connectApi.connectSetVolume((waarde / 100).toFloat())
+          "erbij" -> it.playerApi.queue(uri)
+          "hier" -> it.connectApi.connectSwitchToLocalDevice()
+          else -> throw CodedException("Opdracht", "Onbekende opdracht: $wat", null)
+        }
       }
     }.runOnQueue(Queues.MAIN)
 
@@ -77,6 +92,14 @@ class SpotifyLokaalModule : Module() {
     }
 
     OnDestroy { losmaken() }
+  }
+
+  private fun geef(belofte: Promise, opdracht: (SpotifyAppRemote) -> CallResult<Empty>) {
+    val remote = spotify?.takeIf { it.isConnected }
+      ?: return belofte.reject(CodedException("GeenVerbinding", "De Spotify-app is niet verbonden", null))
+    opdracht(remote)
+      .setResultCallback { belofte.resolve(null) }
+      .setErrorCallback { belofte.reject(CodedException("Opdracht", it.message ?: "Dat lukte niet in de Spotify-app", it)) }
   }
 
   private fun losmaken() {

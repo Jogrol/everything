@@ -123,7 +123,10 @@ export const haalAlbum = (id: string) =>
     const a = await vraag('GET', `/albums/${id}`)
     const album = naarAlbum(a)
     const rest = a.tracks.next ? await alles(`/albums/${id}/tracks`, 50, 500, a.tracks.items.length) : []
-    return { album, nummers: [...a.tracks.items, ...rest].flatMap((t: any) => naarNummer(t, album) ?? []) }
+    return { album, nummers: [...a.tracks.items, ...rest].flatMap((t: any, plek) => {
+      const n = naarNummer(t, album)
+      return n ? [{ ...n, plek }] : []
+    }) }
   })
 
 export const haalArtiest = (id: string) =>

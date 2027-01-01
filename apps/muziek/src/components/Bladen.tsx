@@ -14,7 +14,7 @@ import { aantalNummers, klok } from '../muziek/kanten'
 import { uitleg } from '../spotify/api'
 import { bekendeLijsten, bewaarNummer, FAVORIETEN, favorieten, haalUitLijst, lijsten, maakLijst, zetInLijst, vergeetAlles } from '../spotify/bieb'
 import { logUit } from '../spotify/inlog'
-import { apparaten, nummerNu, speelHierna, speelOp, springNaar, stopSpeler, useSpeler, wachtrij, zetVolume } from '../spotify/speler'
+import { apparaten, dezeTelefoon, nummerNu, speelHier, speelHierna, speelOp, springNaar, stopSpeler, useSpeler, wachtrij, zetVolume } from '../spotify/speler'
 import type { Apparaat, Nummer } from '../spotify/vormen'
 import { Hoes, naarSpotify, Namen, styles } from './Basis'
 import { sluit, toon, useBlad } from './bladStand'
@@ -233,14 +233,17 @@ function Waar({ open }: { open: boolean }) {
     apparaten().then((r) => !weg && zetLijst(r), mis)
     return () => void (weg = true)
   }, [open])
+  // Een speaker die alleen naar de Spotify-app luistert kun je hier niet kiezen, maar als hij aanstaat hoort hij er wel bij
+  const rij = lijst && (nu?.vast && !lijst.some((a) => a.id === nu.id) ? [nu, ...lijst] : lijst)
   return (
     <Blad open={open} title="Waar klinkt het?">
-      {lijst?.length ? (
+      {rij?.length ? (
         <Group>
-          {lijst.map((a) => {
+          {rij.map((a) => {
             const aan = a.id === nu?.id
             return <Option key={a.id ?? a.naam} accessibilityRole="radio" accessibilityState={{ checked: aan }} label={a.naam} right={<Vinkje aan={aan} />} onPress={() => !aan && void speelOp(a)} />
           })}
+          {nu && !dezeTelefoon(rij) && <Option label="Deze telefoon" onPress={() => void speelHier()} />}
         </Group>
       ) : (
         <Txt style={{ paddingVertical: 12 }}>{lijst ? 'Spotify staat nergens aan. Zet een plaat op, dan begint deze telefoon.' : 'Even zoeken.'}</Txt>

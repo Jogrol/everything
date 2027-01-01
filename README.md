@@ -96,6 +96,7 @@ Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is he
 - **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
 - **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
 - **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.
+- **Speakers als Sonos** laat Spotify niet via de Web API bedienen (403, `is_restricted`). Opdrachten gaan dan via de Spotify-app op de telefoon; lukt dat ook niet, dan kun je het geluid naar de telefoon halen.
 - **Hoezen** blijven heel, stil en zonder iets eroverheen, en er staat overal een weg terug naar Spotify. Dat zijn hun regels; alleen de getekende plaat draait.
 - **Ontkoppelen** kan onderaan de bibliotheek en wist alles wat de app van Spotify onthield.
 - **Via een AI-agent** gaat alles met de Spotify-connector van Claude. Zet die iets op terwijl de app open is, dan wisselt de plaat mee en kun je terug.

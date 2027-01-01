@@ -5,7 +5,7 @@ import { Linking } from 'react-native'
 import { albumKanten, lijstKanten, zoekPlek } from '../muziek/kanten'
 import { SpotifyFout, uitleg, vraag } from './api'
 import { FAVORIETEN, favorieten, haalAlbum, haalLijst } from './bieb'
-import { lokaal } from './lokaal'
+import { lokaal, type Opdracht } from './lokaal'
 import { naarApparaat, naarNummer, naarStand, type Apparaat, type Nummer, type Stand } from './vormen'
 
 /** Waar de plaat vandaan komt. `los` is een enkel nummer, als single. */
@@ -102,10 +102,57 @@ interface Opzet {
   position_ms?: number
 }
 
+/** Een speaker als Sonos neemt via het web niets aan. De Spotify-app op deze telefoon mag hem wel bedienen. */
+const weigert = (fout: unknown) => fout instanceof SpotifyFout && fout.status === 403 && fout.reden !== 'PREMIUM_REQUIRED'
+
+async function ofViaApp(web: () => Promise<unknown>, app: () => Promise<unknown>) {
+  if (!speler.get().apparaat?.vast) {
+    try {
+      return await web()
+    } catch (fout) {
+      if (!weigert(fout)) throw fout
+    }
+  }
+  await maakVast()
+  try {
+    // De Spotify-app antwoordt soms niet; dan niet eeuwig wachten
+    return await Promise.race([app(), slaap(8000).then(() => Promise.reject(new Error('stil')))])
+  } catch {
+    toast(`${speler.get().apparaat?.naam ?? 'Deze speaker'} luistert niet naar deze app.`, { label: 'Speel hier', run: () => void speelHier(true) }, 8000)
+    throw new Gemeld()
+  }
+}
+const bedien = (methode: 'PUT' | 'POST', pad: string, velden: Record<string, string | number | boolean>, wat: Opdracht, waarde = 0, uri = '') =>
+  ofViaApp(
+    () => vraag(methode, `/me/player/${pad}`, velden),
+    () => lokaal.doe(wat, waarde, uri),
+  )
+
+/** De Spotify-app kent geen losse rij nummers: het eerste speelt, de rest gaat in de wachtrij. */
+const MAX_RIJ = 30
+async function speelViaApp(wat: Opzet) {
+  const plek = wat.offset && 'position' in wat.offset ? wat.offset.position : 0
+  if (wat.context_uri) await lokaal.speel(wat.context_uri, plek)
+  else if (wat.uris?.[plek]) {
+    await lokaal.speel(wat.uris[plek]!, 0)
+    void (async () => {
+      const mijn = opdracht
+      for (const uri of wat.uris!.slice(plek + 1, plek + 1 + MAX_RIJ)) {
+        if (mijn !== opdracht) return
+        await lokaal.doe('erbij', 0, uri)
+      }
+    })().catch(() => {})
+  }
+  if (wat.position_ms) await lokaal.doe('spoel', wat.position_ms)
+}
+
 async function speelAf(wat: Opzet) {
   const op = speler.get().apparaat?.id ?? undefined
   try {
-    return await vraag('PUT', '/me/player/play', { device_id: op }, wat)
+    return await ofViaApp(
+      () => vraag('PUT', '/me/player/play', { device_id: op }, wat),
+      () => speelViaApp(wat),
+    )
   } catch (fout) {
     if (!(fout instanceof SpotifyFout) || fout.status !== 404) throw fout
   }
@@ -115,7 +162,8 @@ async function speelAf(wat: Opzet) {
 
 const openSpotify = () => void Linking.openURL('spotify:').catch(() => Linking.openURL('https://open.spotify.com'))
 
-async function maakWakker(wat: Opzet) {
+/** Verbindt met de Spotify-app op deze telefoon, en zegt het als dat niet kan. */
+async function maakVast() {
   if (!lokaal.geinstalleerd()) {
     toast('Zet de Spotify-app op deze telefoon, die speelt de muziek.', { label: 'Haal op', run: () => void Linking.openURL('https://play.google.com/store/apps/details?id=com.spotify.music') }, 8000)
     throw new Gemeld()
@@ -127,19 +175,38 @@ async function maakWakker(wat: Opzet) {
     toast(niet ? 'Log eerst in bij de Spotify-app.' : 'De Spotify-app reageert niet. Open hem een keer.', { label: 'Open Spotify', run: openSpotify }, 8000)
     throw new Gemeld()
   }
+}
+
+/** Een net gewekte Spotify-app staat pas na even in de lijst. */
+async function wachtOpTelefoon() {
   for (let i = 0; i < 6; i++) {
     const hier = dezeTelefoon(await apparaten())
-    if (hier?.id) {
-      zet({ apparaat: hier })
-      return vraag('PUT', '/me/player/play', { device_id: hier.id }, wat)
-    }
+    if (hier?.id) return hier
     await slaap(600)
   }
-  // Spotify is wakker maar staat nog niet in de lijst; dan rechtstreeks
-  const plek = wat.offset && 'position' in wat.offset ? wat.offset.position : 0
-  const uri = wat.context_uri ?? wat.uris?.[0]
-  if (uri) await lokaal.speel(uri, plek)
 }
+
+async function maakWakker(wat: Opzet) {
+  await maakVast()
+  const hier = await wachtOpTelefoon()
+  if (!hier) return speelViaApp(wat)
+  zet({ apparaat: hier })
+  return vraag('PUT', '/me/player/play', { device_id: hier.id! }, wat)
+}
+
+/** Haalt de muziek van een speaker naar deze telefoon. */
+export const speelHier = (speel = speler.get().speelt) =>
+  opdrachtAan(async () => {
+    await maakVast()
+    const hier = await wachtOpTelefoon()
+    try {
+      if (hier) return await vraag('PUT', '/me/player', {}, { device_ids: [hier.id], play: speel })
+    } catch (fout) {
+      if (!weigert(fout)) throw fout
+    }
+    await lokaal.doe('hier')
+    if (speel) await lokaal.doe('hervat')
+  })
 
 /** Spotify zegt niet welk toestel dit is; de naam klopt meestal, anders de enige telefoon. */
 export function dezeTelefoon(lijst: Apparaat[], naam: string | null | undefined = Constants.deviceName) {
@@ -169,7 +236,7 @@ export function leg(plaat: Plaat, kant = 0, nr = 0, hussel = false) {
   return opdrachtAan(
     async () => {
       await speelAf(opzetVan(plaat, kant, nr))
-      if (nu.door !== hussel) await vraag('PUT', '/me/player/shuffle', { state: hussel })
+      if (nu.door !== hussel) await bedien('PUT', 'shuffle', { state: hussel }, 'hussel', +hussel)
     },
     { plaat, kant, nr, ms: 0, op: Date.now(), speelt: true, door: hussel, opgezet: nu.opgezet + 1 },
   )
@@ -185,7 +252,7 @@ export function naar(kant: number, nr: number, ms = 0) {
   const nu = speler.get()
   if (!nu.plaat?.kanten[kant]?.[nr]) return Promise.resolve(false)
   const plek = { kant, nr, ms, op: Date.now(), speelt: true }
-  if (kant === nu.kant && nr === nu.nr && nu.speelt) return opdrachtAan(() => vraag('PUT', '/me/player/seek', { position_ms: Math.round(ms) }), plek)
+  if (kant === nu.kant && nr === nu.nr && nu.speelt) return opdrachtAan(() => bedien('PUT', 'seek', { position_ms: Math.round(ms) }, 'spoel', Math.round(ms)), plek)
   return opdrachtAan(() => speelAf(opzetVan(nu.plaat!, kant, nr, Math.round(ms))), plek)
 }
 
@@ -193,11 +260,11 @@ export function wissel() {
   const nu = speler.get()
   if (!nu.plaat) return Promise.resolve(false)
   const ms = plekNu(nu)
-  if (nu.speelt) return opdrachtAan(() => vraag('PUT', '/me/player/pause'), { speelt: false, ms, op: Date.now() })
+  if (nu.speelt) return opdrachtAan(() => bedien('PUT', 'pause', {}, 'pauze'), { speelt: false, ms, op: Date.now() })
   return opdrachtAan(
     async () => {
       try {
-        await vraag('PUT', '/me/player/play', {})
+        await bedien('PUT', 'play', {}, 'hervat')
       } catch (fout) {
         // Na een tijdje stilte is Spotify de draad kwijt; dan zetten we de plaat opnieuw op
         if (!(fout instanceof SpotifyFout) || fout.status !== 404) throw fout
@@ -218,21 +285,21 @@ export function buur(s: Speler, stap: 1 | -1) {
 
 export function volgende() {
   const plek = buur(speler.get(), 1)
-  return opdrachtAan(() => vraag('POST', '/me/player/next'), plek ? { ...plek, ms: 0, op: Date.now() } : {})
+  return opdrachtAan(() => bedien('POST', 'next', {}, 'volgende'), plek ? { ...plek, ms: 0, op: Date.now() } : {})
 }
 export function vorige() {
   const nu = speler.get()
   const plek = buur(nu, -1)
-  if (plekNu(nu) > 4000 || (!plek && !nu.door)) return opdrachtAan(() => vraag('PUT', '/me/player/seek', { position_ms: 0 }), { ms: 0, op: Date.now() })
-  return opdrachtAan(() => vraag('POST', '/me/player/previous'), plek ? { ...plek, ms: 0, op: Date.now() } : {})
+  if (plekNu(nu) > 4000 || (!plek && !nu.door)) return opdrachtAan(() => bedien('PUT', 'seek', { position_ms: 0 }, 'spoel'), { ms: 0, op: Date.now() })
+  return opdrachtAan(() => bedien('POST', 'previous', {}, 'vorige'), plek ? { ...plek, ms: 0, op: Date.now() } : {})
 }
 
-export const zetDoor = (door: boolean) => opdrachtAan(() => vraag('PUT', '/me/player/shuffle', { state: door }), { door })
-export const zetHerhaal = (herhaal: boolean) => opdrachtAan(() => vraag('PUT', '/me/player/repeat', { state: herhaal ? 'track' : 'off' }), { herhaal })
-export const speelHierna = (n: Nummer) => opdrachtAan(() => vraag('POST', '/me/player/queue', { uri: n.uri }))
+export const zetDoor = (door: boolean) => opdrachtAan(() => bedien('PUT', 'shuffle', { state: door }, 'hussel', +door), { door })
+export const zetHerhaal = (herhaal: boolean) => opdrachtAan(() => bedien('PUT', 'repeat', { state: herhaal ? 'track' : 'off' }, 'herhaal', +herhaal), { herhaal })
+export const speelHierna = (n: Nummer) => opdrachtAan(() => bedien('POST', 'queue', { uri: n.uri }, 'erbij', 0, n.uri))
 export const zetVolume = (v: number) => {
   const a = speler.get().apparaat
-  return opdrachtAan(() => vraag('PUT', '/me/player/volume', { volume_percent: Math.round(v) }), { apparaat: a && { ...a, volume: v } })
+  return opdrachtAan(() => bedien('PUT', 'volume', { volume_percent: Math.round(v) }, 'volume', Math.round(v)), { apparaat: a && { ...a, volume: v } })
 }
 export const speelOp = (a: Apparaat) => opdrachtAan(() => vraag('PUT', '/me/player', {}, { device_ids: [a.id], play: speler.get().speelt }), { apparaat: a })
 
@@ -246,7 +313,7 @@ export function springNaar(n: Nummer, hoeveelste: number) {
   const plek = s.plaat && zoekPlek(s.plaat.kanten, n.uri, { kant: s.kant, nr: s.nr + 1 })
   if (plek) return naar(plek.kant, plek.nr)
   return opdrachtAan(async () => {
-    for (let i = 0; i <= hoeveelste; i++) await vraag('POST', '/me/player/next')
+    for (let i = 0; i <= hoeveelste; i++) await bedien('POST', 'next', {}, 'volgende')
   })
 }
 

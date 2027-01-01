@@ -50,6 +50,8 @@ export interface Apparaat {
   soort: string
   actief: boolean
   volume: number | null
+  /** Sonos en zo: luistert alleen naar de Spotify-app, niet naar opdrachten via het web. */
+  vast: boolean
 }
 export interface Stand {
   nummer: Nummer | null
@@ -116,7 +118,7 @@ export const naarLijst = (p: Rauw, ik: string | null): Lijst => ({
   vanMij: (!!ik && p.owner?.id === ik) || !!p.collaborative,
 })
 
-export const naarApparaat = (d: Rauw): Apparaat => ({ id: d.id ?? null, naam: d.name, soort: d.type ?? '', actief: !!d.is_active, volume: d.supports_volume === false ? null : (d.volume_percent ?? null) })
+export const naarApparaat = (d: Rauw): Apparaat => ({ id: d.id ?? null, naam: d.name, soort: d.type ?? '', actief: !!d.is_active, volume: d.supports_volume === false ? null : (d.volume_percent ?? null), vast: !!d.is_restricted })
 
 export function naarStand(p: Rauw): Stand {
   return {

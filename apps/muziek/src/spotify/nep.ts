@@ -1,4 +1,5 @@
 import { SpotifyFout } from './api'
+import { isProef } from './inlog'
 
 /**
  * Een Spotify van papier: verzonnen platen met getekende hoezen, voor werken aan het ontwerp en voor de kliktest.
@@ -41,7 +42,7 @@ const lijstVan = (l: (typeof lijsten)[number]) => ({ id: l.id, uri: `spotify:pla
 
 const speler = { uit: null as string | null, rij: [] as any[], i: 0, erbij: [] as any[], nu: null as any, ms: 0, op: 0, speelt: false, door: false, herhaal: 'off', waar: 'tel', volume: 45 }
 const TOESTELLEN = [['tel', 'Deze telefoon', 'Smartphone'], ['woon', 'Woonkamer', 'Speaker'], ['keuken', 'Keuken', 'Speaker'], ['tv', 'Televisie', 'TV']]
-const toestel = ([id, name, type]: string[]) => ({ id, name, type, is_active: id === speler.waar, volume_percent: speler.volume, supports_volume: true })
+const toestel = ([id, name, type]: string[]) => ({ id, name, type, is_active: id === speler.waar, volume_percent: speler.volume, supports_volume: true, is_restricted: id === 'keuken' })
 const blad = (items: any[], q: URLSearchParams) => {
   const [van, n] = [Number(q.get('offset') ?? 0), Number(q.get('limit') ?? 20)]
   return { items: items.slice(van, van + n), total: items.length, next: van + n < items.length ? 'meer' : null }
@@ -120,6 +121,9 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
     return { item: speler.nu, context: speler.uit ? { uri: speler.uit } : null, progress_ms: speler.ms + (speler.speelt ? Date.now() - speler.op : 0), is_playing: speler.speelt, shuffle_state: speler.door, repeat_state: speler.herhaal, device: toestel(TOESTELLEN.find((t) => t[0] === speler.waar)!) }
   }
   if (wat === 'GET /me/player/devices') return { devices: TOESTELLEN.map(toestel) }
+  // Zo doet een Sonos het ook: meekijken mag, bedienen alleen vanuit de Spotify-app
+  const doel = q.get('device_id') ?? lijf?.device_ids?.[0] ?? speler.waar
+  if (methode !== 'GET' && doel === 'keuken') throw new SpotifyFout(403, 'DEVICE_NOT_CONTROLLABLE')
   if (wat === 'PUT /me/player') {
     speler.waar = lijf.device_ids[0]
     return null
@@ -146,3 +150,32 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
   if (wat === 'PUT /me/player/volume') speler.volume = Number(q.get('volume_percent'))
   return null
 }
+
+/** De Spotify-app op de telefoon, die wel alles mag. */
+async function viaApp<T>(doe: () => Promise<T>) {
+  const waar = speler.waar
+  speler.waar = 'tel'
+  try {
+    return await doe()
+  } finally {
+    if (speler.waar === 'tel') speler.waar = waar
+  }
+}
+export const nepSpeel = async (uri: string, position: number) => void (await viaApp(() => nepHaal('PUT', '/me/player/play', uri.includes(':track:') ? { uris: [uri] } : { context_uri: uri, offset: { position } })))
+export async function nepHier(wat: string, waarde: number, uri: string) {
+  if (wat === 'hier') return void (speler.waar = 'tel')
+  const [methode, pad] = {
+    hervat: ['PUT', 'play'],
+    pauze: ['PUT', 'pause'],
+    volgende: ['POST', 'next'],
+    vorige: ['POST', 'previous'],
+    spoel: ['PUT', `seek?position_ms=${waarde}`],
+    hussel: ['PUT', `shuffle?state=${waarde > 0}`],
+    herhaal: ['PUT', `repeat?state=${waarde > 0 ? 'track' : 'off'}`],
+    volume: ['PUT', `volume?volume_percent=${waarde}`],
+    erbij: ['POST', `queue?uri=${encodeURIComponent(uri)}`],
+  }[wat]!
+  await viaApp(() => nepHaal(methode!, `/me/player/${pad}`))
+}
+/** Voor de kliktest: alsof iemand in de Spotify-app een andere speaker koos. */
+if (isProef) (globalThis as any).nepWaar = (id: string) => void (speler.waar = id)
