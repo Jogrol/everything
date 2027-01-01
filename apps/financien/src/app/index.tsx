@@ -68,12 +68,17 @@ export default function WallScreen() {
           </Txt>
           <Segment fit options={[['month', 'Maand'], ['year', 'Jaar']]} value={period} onChange={periodStore.set} />
         </View>
-        <View style={{ height: 78, marginTop: 14, justifyContent: 'center' }}>
-          <Amount cents={total} size={74} room={inner} />
-        </View>
-        <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
-          {money(total - varies)} vast, {money(varies)} wisselt
-        </Txt>
+        {/* Nul euro is ook een antwoord; als we het niet weten staat er niets */}
+        {!missing && (
+          <>
+            <View style={{ height: 78, marginTop: 14, justifyContent: 'center' }}>
+              <Amount cents={total} size={74} room={inner} />
+            </View>
+            <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
+              {money(total - varies)} vast, {money(varies)} wisselt
+            </Txt>
+          </>
+        )}
       </View>
 
       <View style={[styles.wall, { bottom }]}>
