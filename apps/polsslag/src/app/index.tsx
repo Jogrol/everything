@@ -9,10 +9,9 @@ import { useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Animated from 'react-native-reanimated'
 import Svg, { Rect } from 'react-native-svg'
 import { Balk } from '../components/Balk'
-import { na } from '../components/Beweeg'
+import { Opkomst } from '../components/Beweeg'
 import { Balkje, Getal, Teller, Hartje, HorlogeKnop, KANT, Lijntje, Tegel } from '../components/Basis'
 import { HartLijn } from '../components/HartLijn'
 import { FOUT, HorlogeBlad } from '../components/HorlogeBlad'
@@ -113,7 +112,7 @@ function Dag() {
         )}
 
         <View style={{ marginTop: 14, paddingHorizontal: EDGE, gap: 10 }}>
-          <Animated.View entering={na(0)} style={{ flexDirection: 'row', gap: 10 }}>
+          <Opkomst n={0} style={{ flexDirection: 'row', gap: 10 }}>
             <Tegel naam="Slaap" label={d.nacht ? `Slaap, ${duurTekst(d.nacht.duur * 60)}` : 'Slaap, niet gemeten'} onPress={d.nacht ? () => router.push(`/slaap/${dag}`) : undefined}>
               <Getal w={d.nacht ? uurMin(d.nacht.duur) : '–'} e={d.nacht && 'u'} />
               <Fasen nacht={d.nacht} />
@@ -124,8 +123,8 @@ function Dag() {
                 <Balkje spoor deel={(d.stappen ?? 0) / (d.doel ?? 10000)} />
               </View>
             </Tegel>
-          </Animated.View>
-          <Animated.View entering={na(1)} style={{ flexDirection: 'row', gap: 10 }}>
+          </Opkomst>
+          <Opkomst n={1} style={{ flexDirection: 'row', gap: 10 }}>
             <Tegel naam="Energie" label={`Energie, ${en ?? 'niet gemeten'}`} onPress={naar('energie')}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <Getal w={en === undefined ? '–' : nl(en)} />
@@ -138,11 +137,11 @@ function Dag() {
                 <Lijntje punten={[rustLijn(reeksRust(dagen, dag))]} />
               </View>
             </Tegel>
-          </Animated.View>
+          </Opkomst>
           {lijst.map((x, i) => (
-            <Animated.View entering={na(2 + i)} key={x.id} style={{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: color.white, boxShadow: shadow.card }}>
+            <Opkomst n={2 + i} key={x.id} style={{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: color.white, boxShadow: shadow.card }}>
               <SportRij sport={x} sub={[isoVan(x.start) === dag ? duurTekst(x.duur) : dagTekst(isoVan(x.start)), tempoTekst(x)].filter(Boolean).join(', ')} />
-            </Animated.View>
+            </Opkomst>
           ))}
         </View>
       </ScrollView>

@@ -1,7 +1,7 @@
 import { ease } from '@mini/shared/ui/theme'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { View, type DimensionValue } from 'react-native'
-import Animated, { cancelAnimation, Easing, FadeInDown, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated'
+import Animated, { cancelAnimation, Easing, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated'
 import { Circle, Path } from 'react-native-svg'
 import type { XY } from '../reken/teken'
 
@@ -113,5 +113,13 @@ export function Kring({ x, y, slagen, kleur }: { x: number; y: number; slagen: n
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - 7, top: y - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: kleur }, stijl]} />
 }
 
-/** Kaarten die bij het openen na elkaar op hun plek komen. */
-export const na = (n: number) => FadeInDown.duration(280).delay(120 + n * 50).easing(ease)
+/**
+ * Kaarten die bij het openen na elkaar op hun plek komen. Met eigen waarden: `entering` van Reanimated liet de
+ * kaarten op Android onzichtbaar als er tijdens het verschijnen nieuwe gegevens binnenkwamen.
+ */
+export function Opkomst({ n, style, children }: { n: number; style?: object; children: ReactNode }) {
+  const v = useSharedValue(0)
+  useEffect(() => v.set(withDelay(120 + n * 50, withTiming(1, { duration: 280, easing: ease }))), [n, v])
+  const stijl = useAnimatedStyle(() => ({ opacity: v.get(), transform: [{ translateY: (1 - v.get()) * 25 }] }))
+  return <Animated.View style={[style, stijl]}>{children}</Animated.View>
+}
