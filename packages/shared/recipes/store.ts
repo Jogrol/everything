@@ -39,6 +39,7 @@ export function useRecipes() {
   const col = getCollection<Recipe>('recipes', household?.id ?? '')
   const items = useStore(col.items)
   const loading = useStore(col.loading)
+  const missing = useStore(col.missing)
 
   const all = useMemo(() => sorted(items), [items])
   const tags = useMemo(() => {
@@ -51,6 +52,8 @@ export function useRecipes() {
     all,
     tags,
     loading,
+    missing,
+    refresh: col.refresh,
     update: col.update,
     byId: (id: string | null) => all.find((r) => r.id === id) ?? null,
     /** Verwijdert het recept en geeft een herstelfunctie terug. Meteen, want de melding wacht niet op het net. */

@@ -9,6 +9,7 @@ import { Check, Pill, Quiet } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Appear, shift, spring } from '@mini/shared/ui/motion'
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
@@ -199,7 +200,8 @@ export default function TasksScreen() {
 
         {shared && <Choice options={[['all', 'Alles'], ...people, ['together', 'Samen']]} value={filter} onChange={setFilter} />}
 
-        {empty && !todos.loading && (
+        {empty && todos.missing && <NotLoaded title="Je taken laden niet" retry={todos.refresh} />}
+        {empty && !todos.loading && !todos.missing && (
           <EmptyCard
             title={done.length ? 'Alles is gedaan' : 'Nog geen taken'}
             text={done.length ? 'Er staat niets meer open.' : 'Zet hier neer wat er in huis moet gebeuren. Wat kan wachten, gaat naar Later.'}

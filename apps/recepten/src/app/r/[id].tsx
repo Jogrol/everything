@@ -66,7 +66,7 @@ export default function RecipeScreen() {
         <Screen ground={color.receptenGrond} bar={bar}>
           {!recipes.loading && (
             <Title size={40} style={{ marginTop: insets.top + 60, marginHorizontal: 24 }}>
-              Dit recept is er niet meer
+              {recipes.missing ? 'Dit recept laadt niet' : 'Dit recept is er niet meer'}
             </Title>
           )}
         </Screen>

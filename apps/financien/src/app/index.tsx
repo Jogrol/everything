@@ -5,6 +5,7 @@ import { useStore } from '@mini/shared/lib/store'
 import { currentToast } from '@mini/shared/lib/toast'
 import { Segment } from '@mini/shared/ui/Buttons'
 import { Appear, shift, Tap, useOrigin } from '@mini/shared/ui/motion'
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, radius } from '@mini/shared/ui/theme'
@@ -28,7 +29,7 @@ const HEAD = 167
 
 /** De muur: elke soort kosten een blok, zo groot als het bedrag. */
 export default function WallScreen() {
-  const { costs, loading } = useCosts()
+  const { costs, loading, missing, refresh } = useCosts()
   useCostNotices()
   const period = useStore(periodStore)
   const toast = useStore(currentToast)
@@ -67,12 +68,17 @@ export default function WallScreen() {
           </Txt>
           <Segment fit options={[['month', 'Maand'], ['year', 'Jaar']]} value={period} onChange={periodStore.set} />
         </View>
-        <View style={{ height: 78, marginTop: 14, justifyContent: 'center' }}>
-          <Amount cents={total} size={74} room={inner} />
-        </View>
-        <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
-          {money(total - varies)} vast, {money(varies)} wisselt
-        </Txt>
+        {/* Nul euro is ook een antwoord; als we het niet weten staat er niets */}
+        {!missing && (
+          <>
+            <View style={{ height: 78, marginTop: 14, justifyContent: 'center' }}>
+              <Amount cents={total} size={74} room={inner} />
+            </View>
+            <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
+              {money(total - varies)} vast, {money(varies)} wisselt
+            </Txt>
+          </>
+        )}
       </View>
 
       <View style={[styles.wall, { bottom }]}>
@@ -83,7 +89,8 @@ export default function WallScreen() {
             ))}
           </Appear>
         ))}
-        {!costs.length && !loading && <Empty height={room} />}
+        {!costs.length && missing && <NotLoaded title="Je kosten laden niet" retry={refresh} />}
+        {!costs.length && !loading && !missing && <Empty height={room} />}
       </View>
     </Screen>
   )

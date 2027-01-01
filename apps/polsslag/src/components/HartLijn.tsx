@@ -37,8 +37,9 @@ export function HartLijn({ dag, punten, nacht, sporten, m, stip, levend, breed, 
   const p = useTekening(punten.length ? dag : null, 900, 100)
   const nu = m === null ? punten[punten.length - 1] : punten.find((p) => p[0] >= m)
   const [px, py] = nu ? t.xy(nu) : [0, 0]
-  return (
-    <View style={{ height: HOOG + 26 }}>
+  // Bij vegen beweegt alleen de stip; de lange lijn blijft zoals hij is
+  const vast = useMemo(
+    () => (
       <Onthul p={p} breed={breed}>
         <Svg width={breed} height={HOOG + 2}>
           <Defs>
@@ -53,6 +54,21 @@ export function HartLijn({ dag, punten, nacht, sporten, m, stip, levend, breed, 
           <Path d={t.lijnen} fill="none" stroke={A} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         </Svg>
       </Onthul>
+    ),
+    [t, p, breed],
+  )
+  const uren = useMemo(
+    () =>
+      [6, 12, 18].map((u) => (
+        <Txt key={u} size={14} color={color.faint} maxFontSizeMultiplier={1.2} style={{ position: 'absolute', top: HOOG + 5, left: t.x(u * 60) - 20, width: 40, textAlign: 'center' }}>
+          {u}
+        </Txt>
+      )),
+    [t],
+  )
+  return (
+    <View style={{ height: HOOG + 26 }}>
+      {vast}
       <Slot p={p}>
         {levend && nu && <Kring x={px} y={py} slagen={nu[1]} kleur={A} />}
         <Svg width={breed} height={HOOG + 2}>
@@ -60,11 +76,7 @@ export function HartLijn({ dag, punten, nacht, sporten, m, stip, levend, breed, 
           {nu && (stip || m !== null) && <Circle cx={px} cy={py} r={6.5} fill={A} stroke={color.polsslagGrond} strokeWidth={3} />}
         </Svg>
       </Slot>
-      {[6, 12, 18].map((u) => (
-        <Txt key={u} size={14} color={color.faint} maxFontSizeMultiplier={1.2} style={{ position: 'absolute', top: HOOG + 5, left: t.x(u * 60) - 20, width: 40, textAlign: 'center' }}>
-          {u}
-        </Txt>
-      ))}
+      {uren}
       {eind > 0 && (
         <Veeg
           label="Kijk terug op je dag"

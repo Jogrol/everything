@@ -67,6 +67,21 @@ describe('gedeelde lijst', () => {
     return list
   }
 
+  it('zegt niet dat de lijst leeg is als laden nog nooit lukte', async () => {
+    server.fail = { message: 'FetchError: fetch failed: Unable to resolve host' }
+    const list = await open()
+    expect(list.missing.get()).toBe(true)
+    expect(list.loading.get()).toBe(false)
+    server.fail = null
+    await list.refresh()
+    expect(list.missing.get()).toBe(false)
+    // Met een kopie van een vorige keer is er wel iets om te laten zien
+    server.fail = { message: 'FetchError: fetch failed: Unable to resolve host' }
+    const again = await open()
+    expect(again.missing.get()).toBe(false)
+    expect(again.items.get()).toHaveLength(2)
+  })
+
   const offline = { message: 'FetchError: fetch failed: Unable to resolve host' }
   const ticked = (rows: Row[]) => rows.map((r) => r.checked)
 

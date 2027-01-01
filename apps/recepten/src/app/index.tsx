@@ -25,7 +25,7 @@ const FOOT = 262
 
 /** De stapel: elk recept een kaart. Vegen of met de pijlen naar het volgende. */
 export default function DeckScreen() {
-  const { all, byId, loading } = useRecipes()
+  const { all, byId, loading, missing, refresh } = useRecipes()
   const router = useRouter()
   const { width, height } = useFrame()
   const insets = useSafeAreaInsets()
@@ -95,7 +95,7 @@ export default function DeckScreen() {
           </View>
         )}
       />
-      {!all.length && !loading && <EmptyState />}
+      {!all.length && !loading && <EmptyState retry={missing ? refresh : undefined} />}
     </Screen>
   )
 }

@@ -1,3 +1,4 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { Segment } from '@mini/shared/ui/Buttons'
 import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Screen } from '@mini/shared/ui/Screen'
@@ -5,7 +6,7 @@ import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams } from 'expo-router'
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
@@ -14,10 +15,12 @@ import { Balk } from '../components/Balk'
 import { Onthul, Slot, useTekening } from '../components/Beweeg'
 import { Teller, KANT, Veeg } from '../components/Basis'
 import { useDagen } from '../garmin/opslag'
+import type { Dagen } from '../garmin/vormen'
 import { pad, vlak, type XY } from '../reken/teken'
 import { heeftAlles, laatste, maat, MATEN, verloop, type MaatId, type Span, type Verloop } from '../reken/verloop'
 
 const HOOG = 216
+const BALK = <Balk nu="/verloop" />
 const IDS = Object.keys(MATEN) as MaatId[]
 
 export default function VerloopScherm() {
@@ -42,14 +45,18 @@ export default function VerloopScherm() {
   const m = maat(id)
   const v = useMemo(() => verloop(dagen, id, span), [dagen, id, span])
   const alles = useMemo(() => heeftAlles(dagen), [dagen])
-  const nieuwste = useMemo(() => new Map(IDS.map((k) => [k, laatste(dagen, k)])), [dagen])
+  const kies = useStable((k: MaatId) => {
+    zetId(k)
+    zetI(null)
+    rol.current?.scrollTo({ y: 0 })
+  })
   const gekozen = i === null ? null : (v.punten[i] ?? null)
   const w = gekozen ? gekozen.v : v.gemiddeld
   const spans: [Span, string][] = [['maand', 'Maand'], ['jaar', 'Jaar'], ...(alles ? [['alles', 'Alles'] as [Span, string]] : [])]
   const n = v.punten.length
 
   return (
-    <Screen ground={color.polsslagGrond} fade={color.polsslagGrond} bar={<Balk nu="/verloop" />} sheets={claudeSheet}>
+    <Screen ground={color.polsslagGrond} fade={color.polsslagGrond} bar={BALK} sheets={claudeSheet}>
       <ScrollView ref={rol} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: aboveBar(insets.bottom) + 10 }} showsVerticalScrollIndicator={false}>
         <View style={{ paddingLeft: KANT, paddingRight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <Txt weight={550} color={color.soft} numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -78,38 +85,44 @@ export default function VerloopScherm() {
           <Veeg label={`${m.naam}, kijk terug`} tekst={gekozen ? `${gekozen.naam}, ${gekozen.v === null ? 'niet gemeten' : m.toon(gekozen.v)}` : 'Gemiddeld'} nu={((i ?? n - 1) + 0.5) / n} stap={1 / n} op={(deel) => zetI(Math.min(n - 1, Math.floor(deel * n)))} style={{ left: KANT, right: KANT + 40, bottom: 30 }} />
         </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: EDGE, marginTop: 20 }}>
-          {IDS.map((k) => {
-            const aan = k === id
-            const l = nieuwste.get(k)
-            return (
-              <Pressable
-                key={k}
-                accessibilityRole="button"
-                accessibilityState={{ selected: aan }}
-                accessibilityLabel={`${MATEN[k].naam}, ${l === undefined ? 'niet gemeten' : MATEN[k].toon(l)}`}
-                onPress={() => {
-                  zetId(k)
-                  zetI(null)
-                  rol.current?.scrollTo({ y: 0 })
-                }}
-                style={{ width: (width - 2 * EDGE - 8) / 2, minHeight: 70, paddingVertical: 8, paddingHorizontal: 16, borderRadius: radius.group, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, backgroundColor: aan ? color.polsslag : color.white, boxShadow: aan ? undefined : shadow.card }}
-              >
-                <Txt size={15} weight={550} color={aan ? color.white : color.ink} style={{ flexShrink: 1, lineHeight: 18 }}>
-                  {MATEN[k].naam}
-                </Txt>
-                <Title accessibilityRole="text" size={21} color={aan ? color.white : color.ink} style={{ letterSpacing: -0.4, fontVariant: ['tabular-nums'] }}>
-                  {l === undefined ? '–' : MATEN[k].toon(l)}
-                </Title>
-              </Pressable>
-            )
-          })}
-        </View>
+        <Maten dagen={dagen} id={id} width={width} kies={kies} />
         <View style={{ marginTop: 14 }}>{claudeButton}</View>
       </ScrollView>
     </Screen>
   )
 }
+
+/** De tegels onder de grafiek. Los, zodat ze stil blijven staan terwijl je over de grafiek veegt. */
+const Maten = memo(function Maten({ dagen, id, width, kies }: { dagen: Dagen; id: MaatId; width: number; kies: (k: MaatId) => void }) {
+  const nieuwste = useMemo(() => new Map(IDS.map((k) => [k, laatste(dagen, k)])), [dagen])
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: EDGE, marginTop: 20 }}>
+      {IDS.map((k) => {
+        const aan = k === id
+        const l = nieuwste.get(k)
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="button"
+            accessibilityState={{ selected: aan }}
+            accessibilityLabel={`${MATEN[k].naam}, ${l === undefined ? 'niet gemeten' : MATEN[k].toon(l)}`}
+            onPress={() => kies(k)}
+            style={{ width: (width - 2 * EDGE - 8) / 2, minHeight: 70, paddingVertical: 8, paddingHorizontal: 16, borderRadius: radius.group, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, backgroundColor: aan ? color.polsslag : color.white, boxShadow: aan ? undefined : shadow.card }}
+          >
+            <Txt size={15} weight={550} color={aan ? color.white : color.ink} style={{ flexShrink: 1, lineHeight: 18 }}>
+              {MATEN[k].naam}
+            </Txt>
+            <Title accessibilityRole="text" size={21} color={aan ? color.white : color.ink} style={{ letterSpacing: -0.4, fontVariant: ['tabular-nums'] }}>
+              {l === undefined ? '–' : MATEN[k].toon(l)}
+            </Title>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+})
+
+const laag = { position: 'absolute', left: 0, top: 0 } as const
 
 function Grafiek({ sleutel, v, i, staaf, toon, breed }: { /** Een andere maat of periode tekent zich opnieuw. */ sleutel: string | null; v: Verloop; i: number | null; staaf: boolean; toon: (w: number) => string; breed: number }) {
   const g = useMemo(() => {
@@ -137,8 +150,20 @@ function Grafiek({ sleutel, v, i, staaf, toon, breed }: { /** Een andere maat of
   const t = useTekening(sleutel, 650)
   const op = useAnimatedStyle(() => ({ transform: [{ scaleY: t.get() }] }))
   const letter = { size: 14, color: color.faint, maxFontSizeMultiplier: 1.15 } as const
+  const vast = useMemo(
+    () => (
+      <View style={laag}>
+        <Onthul p={t} breed={breed}>
+          <Svg width={breed} height={HOOG + 2} fill="none">
+            {g && !staaf && g.lijnen.map((l, k) => <Path key={`v${k}`} d={vlak(l, HOOG - 4)} fill={color.polsslag} fillOpacity={0.09} />)}
+            {g && !staaf && g.lijnen.map((l, k) => (l.length > 1 ? <Path key={k} d={pad(l)} stroke={color.polsslag} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" /> : <Circle key={k} cx={l[0]![0]} cy={l[0]![1]} r={3} fill={color.polsslag} />))}
+          </Svg>
+        </Onthul>
+      </View>
+    ),
+    [g, t, staaf, breed],
+  )
   const p = g && v.punten[i ?? v.punten.length - 1]
-  const laag = { position: 'absolute', left: 0, top: 0 } as const
   const midden = { position: 'absolute', top: HOOG + 6 } as const
   return (
     <>
@@ -158,14 +183,7 @@ function Grafiek({ sleutel, v, i, staaf, toon, breed }: { /** Een andere maat of
             })}
         </Svg>
       </Animated.View>
-      <View style={laag}>
-        <Onthul p={t} breed={breed}>
-          <Svg width={breed} height={HOOG + 2} fill="none">
-            {g && !staaf && g.lijnen.map((l, k) => <Path key={`v${k}`} d={vlak(l, HOOG - 4)} fill={color.polsslag} fillOpacity={0.09} />)}
-            {g && !staaf && g.lijnen.map((l, k) => (l.length > 1 ? <Path key={k} d={pad(l)} stroke={color.polsslag} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" /> : <Circle key={k} cx={l[0]![0]} cy={l[0]![1]} r={3} fill={color.polsslag} />))}
-          </Svg>
-        </Onthul>
-      </View>
+      {vast}
       <Slot p={t}>
         <Svg width={breed} height={HOOG + 2} fill="none">
           {g && !staaf && i !== null && <Line x1={g.x(i)} x2={g.x(i)} y1={8} y2={HOOG - 4} stroke={color.ink} strokeWidth={1.5} opacity={0.8} />}

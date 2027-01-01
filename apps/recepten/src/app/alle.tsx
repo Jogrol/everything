@@ -142,7 +142,7 @@ export default function AllScreen() {
           </>
         }
       />
-      {!recipes.all.length && !recipes.loading && <EmptyState />}
+      {!recipes.all.length && !recipes.loading && <EmptyState retry={recipes.missing ? recipes.refresh : undefined} />}
     </Screen>
   )
 }
