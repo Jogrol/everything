@@ -1,28 +1,32 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { Round, Segment } from '@mini/shared/ui/Buttons'
-import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Icon } from '@mini/shared/ui/Icon'
-import { Title, Txt } from '@mini/shared/ui/Text'
+import { useSwap } from '@mini/shared/ui/motion'
+import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactElement } from 'react'
 import { FlatList, Pressable, RefreshControl, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTint } from '../muziek/tinten'
 import { uitleg } from '../spotify/api'
 import { albums as albumStore, alleArtiesten, FAVORIETEN, favorieten, gevolgd, laadBieb, laadFout, lijsten as lijstStore, MAX_FAVORIETEN } from '../spotify/bieb'
 import { favorietenPlaat, leg, nummerNu, useSpeler } from '../spotify/speler'
+import type { Nummer } from '../spotify/vormen'
 import { Melding, styles, Wachten } from './Basis'
 import { toon } from './bladStand'
 import { AlbumTegel, LijstRij, NummerRij } from './Rijen'
 import { TABS, tabStand } from './tabStand'
 import { Vlak } from './Vlak'
+import { useVoet } from './Voet'
 
 /** Kop en uitleg als er niets staat. */
 type Niets = [kop: string, tekst?: string]
-/** Je muziek uit Spotify, gewoon op een rij. */
+/** Je muziek uit Spotify, gewoon op een rij. Een tik vanaf de platenbak. */
 export function Bieb() {
   const k = useTone()
   const router = useRouter()
@@ -40,51 +44,37 @@ export function Bieb() {
   const tint = useTint(nu?.hoesKlein ?? null)
   const artiesten = useMemo(() => volg && albums && alleArtiesten(volg, albums), [volg, albums])
   const kolommen = Math.max(2, Math.floor((width - 24) / 200))
+  const wissel = useSwap(tab)
   const tegel = Math.floor((width - 40 - 16 * (kolommen - 1)) / kolommen)
-  const { claudeButton, claudeSheet } = useClaudeControl()
 
   const kop = (
     <View style={{ paddingBottom: tab === 'albums' ? 22 : 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <Title size={38}>
-          Muziek
-        </Title>
+        <Round icon="terug" label="Terug" box={48} size={23} fill={k.pale} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Round icon="zoek" label="Zoek muziek" box={48} size={24} fill={k.pale} onPress={() => router.push('/zoek')} />
       </View>
       <Segment tabs tall uneven options={TABS} value={tab} onChange={tabStand.set} />
     </View>
   )
-  const voet = (
-    <View style={{ alignItems: 'center', paddingTop: 20 }}>
-      {tab === 'nummers' && fav?.length === MAX_FAVORIETEN && (
-        <Txt size={15} color={k.soft} style={{ marginBottom: 8 }}>
-          Dit zijn je nieuwste {MAX_FAVORIETEN}.
-        </Txt>
-      )}
-      <Pressable accessibilityRole="button" accessibilityLabel="Je Spotify, openen of ontkoppelen" onPress={() => toon('spotify')} style={({ pressed }) => [styles.regel, { gap: 9, minHeight: 48, paddingHorizontal: 12 }, pressed && { opacity: 0.6 }]}>
-        <Icon name="spotify" />
-        <Txt size={15} color={k.soft}>
-          Uit je Spotify
-        </Txt>
-      </Pressable>
-      {claudeButton}
-    </View>
+  const { voet, claudeSheet } = useVoet(
+    tab === 'nummers' && fav?.length === MAX_FAVORIETEN && (
+      <Txt size={15} color={k.soft} style={{ marginBottom: 8 }}>
+        Dit zijn je nieuwste {MAX_FAVORIETEN}.
+      </Txt>
+    ),
   )
   const leeg = (er: unknown[] | null, [kop, tekst]: Niets) => (er ? <Melding kop={kop} tekst={tekst} /> : fout ? <Melding kop="Je muziek laadt niet" tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => void laadBieb(true)} /> : <Wachten />)
 
-  function rij<T>(data: T[] | null, sleutel: (x: T, i: number) => string, teken: (x: T, i: number) => ReactElement, niets: Niets, extra?: { kolommen: number }) {
+  // Eén lijst voor alle vier, zodat de kop blijft staan en het vlakje onder de gekozen naam kan schuiven
+  function rij<T>(data: T[] | null, sleutel: (x: T) => string, teken: (x: T, i: number) => ReactElement, niets: Niets) {
     return (
       <FlatList
-        // Een andere indeling is een andere lijst
-        key={`${tab}-${extra?.kolommen ?? 1}`}
         data={data ?? []}
-        keyExtractor={sleutel}
-        renderItem={({ item, index }) => teken(item, index)}
-        numColumns={extra?.kolommen}
-        columnWrapperStyle={extra && { gap: 16, marginBottom: 22 }}
+        keyExtractor={(x) => `${tab}-${sleutel(x)}`}
+        renderItem={({ item, index }) => <Animated.View style={wissel}>{teken(item, index)}</Animated.View>}
         ListHeaderComponent={kop}
         ListFooterComponent={voet}
-        ListEmptyComponent={leeg(data, niets)}
+        ListEmptyComponent={<Animated.View style={wissel}>{leeg(data, niets)}</Animated.View>}
         contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: aboveBar(insets.bottom), paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={ververst} onRefresh={() => (zetVerverst(true), void laadBieb(true).finally(() => zetVerverst(false)))} progressViewOffset={insets.top} />}
@@ -92,13 +82,32 @@ export function Bieb() {
     )
   }
 
+  const speel = useStable((_: Nummer, i: number) => {
+    router.push('/draaitafel')
+    void leg(favorietenPlaat(speelbaarVoor(fav!, i)))
+  })
+
   const mijnLijsten = lijsten && [{ id: FAVORIETEN, titel: 'Favoriete nummers', hoesKlein: null, aantal: fav?.length ?? 0, hart: true }, ...lijsten, null]
+  const planken = useMemo(() => albums && Array.from({ length: Math.ceil(albums.length / kolommen) }, (_, i) => albums.slice(i * kolommen, (i + 1) * kolommen)), [albums, kolommen])
   return (
     <Vlak>
-      {tab === 'lijsten' && rij(mijnLijsten, (l) => l?.id ?? 'nieuw', (l) => (l ? <LijstRij l={l} /> : <NieuweLijst />), ['Nog geen lijsten'])}
-      {tab === 'albums' && rij(albums, (a) => a.id, (a) => <AlbumTegel a={a} breed={tegel} sub={a.artiest} />, ['Nog geen albums', 'Zoek er een en bewaar hem met het plusje.'], { kolommen })}
-      {tab === 'artiesten' &&
-        rij(
+      {tab === 'lijsten'
+        ? rij(mijnLijsten, (l) => l?.id ?? 'nieuw', (l) => (l ? <LijstRij l={l} /> : <NieuweLijst />), ['Nog geen lijsten'])
+        : tab === 'albums'
+        ? rij(
+          planken,
+          (plank) => plank[0]!.id,
+          (plank) => (
+            <View style={{ flexDirection: 'row', gap: 16, marginBottom: 22 }}>
+              {plank.map((a) => (
+                <AlbumTegel key={a.id} a={a} breed={tegel} sub={a.artiest} />
+              ))}
+            </View>
+          ),
+          ['Nog geen albums', 'Zoek er een en bewaar hem met het plusje.'],
+        )
+        : tab === 'artiesten'
+        ? rij(
           artiesten,
           (a) => a.id,
           (a) => (
@@ -110,9 +119,8 @@ export function Bieb() {
             </Pressable>
           ),
           ['Nog geen artiesten', 'Ze komen hier vanzelf als je albums bewaart.'],
-        )}
-      {tab === 'nummers' &&
-        rij(
+        )
+        : rij(
           fav,
           (n) => n.uri,
           (n, i) => (
@@ -121,10 +129,8 @@ export function Bieb() {
               aan={nu?.uri === n.uri}
               accent={k.dark ? tint.tekstDonker : tint.tekst}
               lijstId={FAVORIETEN}
-              speel={() => {
-                router.push('/draaitafel')
-                void leg(favorietenPlaat(speelbaarVoor(fav!, i)))
-              }}
+              plek={i}
+              speel={speel}
             />
           ),
           ['Nog geen favorieten', 'Tik bij een nummer op de drie puntjes.'],

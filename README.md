@@ -18,20 +18,24 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 - `apps/<naam>/` is een zelfstandige Expo-app met Expo Router: schermen in `src/app`, onderdelen in `src/components`.
 - `packages/shared/` is de gezamenlijke basis:
   - `ui/` huisstijl (letter Geist, lichte grond, witte kaarten, één kleur per app), knoppen, panelen, inlogscherm
-  - `lib/` inloggen, gegevens (offline kopie, live meelopen, terugdraaien bij fouten), naar een andere app springen
+  - `lib/` inloggen, gegevens (offline kopie, live meelopen; zonder bereik blijven wijzigingen staan en gaan later in volgorde mee (`outbox.ts`), alleen bij een weigering gaan ze terug), naar een andere app springen
   - `shopping/`, `recipes/`, `costs/` en `todos/` de regels achter boodschappen, recepten, kosten en taken, dezelfde als in Thuis
   - `app.js` de instellingen die elke app deelt; een app vult in `app.config.js` alleen zijn eigen naam, kleur en versie in
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
 - `packages/samen/` is het stukje Android dat de apps delen: de login, plaatjes voor widgets en meteen bewaren wat je in een widget aantikt. Verandert daar iets in `android/`, dan is er van elke app een nieuw installatiebestand nodig.
 - Het doel: alles wat je in een app doet, kan een AI-agent ook via de Thuis-connector. Alleen het vullen van het Jumbo-mandje kan nog niet via de connector. Verandert er iets buiten de app om, dan meldt de app dat met een knop om het terug te zetten (`lib/remote.ts` en `notice.ts` per onderwerp). De app weet niet wie het deed.
 - Claude weet wat "dit" is: elke app zet in Thuis welk scherm en welk recept, welke taak, boodschap of kostenpost open staat (`lib/viewing.ts`, in een scherm: `useViewing`). De connector leest dat met `get_open_screen`. Uitzetten kan per app onder *Claude in deze app*. Zonder migratie `0008` in Thuis gebeurt er niets.
-- Claude bedient elke app via één lijst per app: `acties.ts`, met `defineAction` uit `packages/shared/agent/define.ts`. Per actie een naam, uitleg, velden en een functie, dezelfde die de knop aanroept. Geef de lijst aan `AppRoot` (`actions`) of `useClaudeLine`. De app zet hem bij je account neer, de connector in Thuis maakt er vanzelf tools van (`muziek_speel`), en de open app voert de opdracht uit met een melding en een weg terug. De connector hoeft voor een nieuwe app of actie niet aangepast te worden. Nodig: migratie `0010` in Thuis en een account in de app. Regel: geen knop zonder actie.
+- Claude bedient elke app via één lijst per app: `acties.ts`, met `defineAction` uit `packages/shared/agent/define.ts`. Per actie een naam, uitleg, velden en een functie, dezelfde die de knop aanroept. Geef de lijst aan `AppRoot` (`actions`) of `useClaudeLine`. De app zet hem bij je account neer, de connector in Thuis maakt er vanzelf tools van (`muziek_speel`), en de open app voert de opdracht uit met een melding en een weg terug. De connector hoeft voor een nieuwe app of actie niet aangepast te worden. Nodig: migratie `0010` in Thuis en een account in de app. Regel: geen knop zonder actie. Hulp bij het schrijven: `agent/find.ts` (iets op naam vinden), `agent/screen.ts` (naar een scherm gaan) en `agent/data.ts` (verse gegevens van het huishouden). Wat Claude in de gegevens zelf verandert (lijst, recepten, taken, kosten) loopt via de gewone tools van Thuis; `acties.ts` is voor wat je ziet en opent, en voor wat alleen de app kan, zoals het Jumbo-mandje. Gevoelige gegevens: zet `live: true` op de actie, dan gaat het antwoord rechtstreeks naar de connector en komt het niet in de database, en roep `offAtFirst()` aan zodat de gebruiker het zelf aanzet (zie Polsslag).
 - Het Jumbo-mandje (`apps/boodschappen/src/jumbo/`) werkt met de site van Jumbo in de app zelf: je logt daar één keer in, daarna zoekt en vult `page.ts` het mandje met de verzoeken die de site ook gebruikt. Weigert Jumbo zo'n verzoek, dan opent de app `/mandje?add=…` en legt de site het er zelf in. De regels staan in `packages/shared/shopping/basket.ts`. Welk product bij een boodschap hoort bepaalt `rank.ts` ernaast: wat je zelf koos gaat voor, dan wat je eerder bij Jumbo kocht, en anders telt naam, afdeling en hoeveelheid. Kiest de app verkeerd, zet dat geval dan eerst in `tests/rank.test.ts`. Dit is geen officiële koppeling: wijzigt Jumbo de site, kijk dan eerst in `page.ts`. Wat erin ligt onthoudt de telefoon, niet Thuis, dus een AI-agent kan het mandje nog niet vullen.
 - De database is die van Thuis. Deze repo verandert daar niets aan.
-- Je logt één keer in, met de mail van Supabase. Recepten, Boodschappen, Taken en Financiën delen die login (`packages/samen` en `lib/oneLogin.ts`): elke app bewaart een exemplaar en kijkt voor het vernieuwen of een andere app een nieuwer heeft. Alleen apps met dezelfde handtekening kunnen erbij. Uitloggen geldt ook voor allemaal.
+- Je logt één keer in, met de mail van Supabase. Recepten, Boodschappen, Taken en Financiën delen die login (`packages/samen` en `lib/oneLogin.ts`). Muziek neemt hem over, zodat Claude die app kan bedienen, maar werkt ook zonder: elke app bewaart een exemplaar en kijkt voor het vernieuwen of een andere app een nieuwer heeft. Alleen apps met dezelfde handtekening kunnen erbij. Uitloggen geldt ook voor allemaal.
   - De link in die mail opent de app zelf als `boodschappen://login`, `recepten://login`, `financien://login` en `taken://login` bij *Authentication → URL Configuration → Redirect URLs* staan. Zonder die regels opent de link Thuis.
   - De link kopiëren en in de app plakken werkt altijd, en een code ook als de mail er een bevat (`packages/shared/lib/loginLink.ts`).
 - Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
+
+## Beweging
+
+Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `<Opening>` eromheen. Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
 
 ## Werken
 
@@ -47,6 +51,32 @@ Zonder `.env.local` draaien de apps met verzonnen voorbeelden (Babyfoon niet, di
 
 De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.config.js`, in `packages/shared/app.js` (wat voor elke app geldt) of in de plugin, nooit in die map.
 
+## Live proberen op een echte telefoon
+
+De proefversie staat met een eigen icoon ("Muziek proef") naast de gewone app. De code komt rechtstreeks van je computer, dus een wijziging zie je meteen, zonder installatiebestand.
+
+1. Eén keer: koppel de telefoon met `adb pair` (Opties voor ontwikkelaars, Draadloze foutopsporing) en zet `muziek-proef.apk` in de map `installatie`. Dat bestand maakt `npm run bouw -- --proef muziek`.
+2. `npm run live -- muziek`. Installeert de proefversie als die ontbreekt, opent hem en start de ontwikkelserver. Met `--opnieuw` zet hij het bestand er nog eens op.
+
+De proefversie moet alleen opnieuw gebouwd worden als er iets diep in Android verandert. Hij heeft dezelfde handtekening als de gewone apps en neemt dus de login van Thuis over. Een echt installatiebestand zet je erop met `adb install -r bestand.apk`; je gegevens blijven staan.
+
+## Controle voor elke levering
+
+Niets gaat naar de telefoon zonder proefverslag. Zet de wijziging in git, loop de stappen na en schrijf op wat je zag:
+
+```sh
+npm run verslag -- muziek --schermen "platenbak: leeg, vol en zonder internet, naast het ontwerp gelegd" \
+  --koppeling "Spotify op de telefoon: afspelen en Sonos" --nagekeken "klein" --niet "lang achter elkaar luisteren"
+```
+
+- `schermen`: welke gewijzigde schermen je hebt doorgeklikt, en in welke staat.
+- `koppeling`: wat je met de echte dienst probeerde, of `geen` als de wijziging die niet raakt.
+- `nagekeken`: wie met frisse blik meekeek, of `klein`. Bij een nieuwe app of grote wijziging kijkt een andere Claude dan de bouwer.
+- `niet`: wat niet op een echte telefoon is getest. Dit hoort ook in het bericht bij de levering.
+- `bestand`: alleen bij een installatiebestand. Hoe het over de vorige versie heen installeerde, opende en de login hield.
+
+De opdracht draait eerst types en tests en bewaart het verslag in `proefverslagen/`. Het geldt voor precies die code: verandert de app of `packages/`, dan is een nieuw verslag nodig. `npm run stuur` weigert zonder geldig verslag. Voor een installatiebestand kijk je met `npm run controle -- --bestand muziek` of het de deur uit mag.
+
 ## Op je telefoon zetten
 
 Apps halen hun updates zelf op bij [Expo](https://expo.dev/accounts/jogrol), elk uit een eigen project. Installeren met de hand hoeft alleen als er iets diep in Android verandert.
@@ -58,7 +88,7 @@ npx eas-cli@latest login             # één keer per computer; met --device keu
 npm run stuur -- taken "Kalender begint op maandag"    # of meer namen, of: alle
 ```
 
-De opdracht controleert eerst types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
+De opdracht controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
 
 **Een installatiebestand maken**, bij een nieuwe app, een ander icoon, een nieuw pakket met Android-code of een nieuwe versie van Expo:
 
@@ -102,11 +132,14 @@ Zet daarna het adres en `LIJN_SLEUTEL` in `apps/babyfoon/.env.local`, zie `.env.
 
 Nog niet: een iPhone-versie (daarvoor moet `modules/toestel` ook in Swift) en instellingen wijzigen via de Thuis-connector.
 
+Claude kan alleen de instellingen op de telefoon van de ouder lezen en wijzigen. Aanzetten, stoppen, dempen, meekijken en koppelen zitten bewust niet in `src/acties.ts`, en de telefoon bij de baby luistert nooit naar opdrachten.
+
 ## Muziek
 
 Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is het scherm. Staat los van Thuis.
 
 - **Spotify loopt achter**: na een opdracht meldt Spotify nog seconden de oude stand. `speler.ts` houdt daarom tot tien seconden vast aan wat je koos (`verwacht`). Wat er gebeurt staat in het logboek: Uit je Spotify, Deel logboek.
+- **De platenbak** is de startpagina: tien albums uit je likes (bewaarde albums, en albums waar je een nummer van bewaarde), elke dag om 6:00 en 18:00 andere. De regels staan in `src/muziek/tien.ts`, het ophalen in `src/spotify/tien.ts`. Lijsten, albums, artiesten en nummers zitten een tik verder in `/bibliotheek`.
 - **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
 - **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
 - **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.
@@ -117,8 +150,8 @@ Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is he
 
 Eénmalig een eigen app aanmaken op [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), met Web API en Android aan:
 
-- Redirect URI `muziek://login`
-- Android-pakket `nl.jogrol.muziek` met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
+- Redirect URI `muziek://login`, en `muziekproef://login` voor de proefversie
+- Android-pakket `nl.jogrol.muziek`, en `nl.jogrol.muziek.proef` voor de proefversie, met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
 
 Zet de Client ID in `apps/muziek/.env.local`, zie `.env.example`. Het Client Secret is niet nodig en hoort nergens in deze repo. Zonder Client ID draait de app met verzonnen platen en zonder geluid.
 
@@ -133,6 +166,7 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 - **Wat Garmin niet geeft**: wanneer je in welke slaapfase zat (alleen hoelang), stappen per uur, trainingsstatus en accu. De app toont dat daarom niet.
 - **In de browser** draait `nep.ts`, een nagemaakte Garmin met verzonnen gegevens. Elke sleutel werkt, behalve `fout` en `offline`. De tests gebruiken dezelfde.
 - **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
+- **Claude** leest alleen mee als je dat in de app aanzet (Verloop, "Claude in deze app"), en alleen terwijl de app open is. Ontkoppelen en de sleutel blijven bij jou.
 
 ## Agenda
 

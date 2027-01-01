@@ -1,5 +1,6 @@
 import { centsPer } from '@mini/shared/costs/model'
 import { period as periodStore, useCosts } from '@mini/shared/costs/store'
+import { useStable } from '@mini/shared/lib/stable'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { useStore } from '@mini/shared/lib/store'
 import { Group, Quiet, Segment } from '@mini/shared/ui/Buttons'
@@ -9,8 +10,8 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
-import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Bar } from '../components/Bar'
@@ -28,11 +29,33 @@ export default function AllScreen() {
   const insets = useSafeAreaInsets()
   const { sheet, edit, add } = useEditing('alle posten')
 
+  // Claude liet je iets zien
+  const { toon, post } = useLocalSearchParams<{ toon?: Filter; post?: string }>()
+  const asked = post ? costs.find((c) => c.id === post) : undefined
+  useEffect(() => {
+    if (!toon) return
+    setFilter(toon)
+    if (!post) sheet.onClose()
+    router.setParams({ toon: undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toon])
+  useEffect(() => {
+    if (!asked) return
+    edit(asked)
+    router.setParams({ post: undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked])
+
   const { claudeButton, claudeSheet } = useClaudeSheet()
 
-  const shown = costs
-    .filter((c) => filter === 'all' || (filter === 'varies') === !!c.variable)
-    .sort((a, b) => centsPer(b, period) - centsPer(a, period) || a.name.localeCompare(b.name))
+  const open = useStable(edit)
+  const shown = useMemo(
+    () =>
+      costs
+        .filter((c) => filter === 'all' || (filter === 'varies') === !!c.variable)
+        .sort((a, b) => centsPer(b, period) - centsPer(a, period) || a.name.localeCompare(b.name)),
+    [costs, filter, period],
+  )
 
   return (
     <Screen
@@ -52,9 +75,9 @@ export default function AllScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: 4, paddingBottom: aboveBar(insets.bottom) + 20 }} showsVerticalScrollIndicator={false}>
         {shown.length > 0 && (
-          <Group>
+          <Group flow>
             {shown.map((c) => (
-              <CostRow key={c.id} cost={c} period={period} kind onPress={() => edit(c)} />
+              <CostRow key={c.id} cost={c} period={period} kind onPress={open} />
             ))}
           </Group>
         )}

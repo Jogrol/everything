@@ -14,13 +14,13 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dagbeeld, hoofdletter, opDag, uur, type Afspraak, type Stuk } from '../agenda/dag'
-import { agendas, dag as dagStand, gelezen, kiesDag, toegang, useAfspraken, useKeuze } from '../agenda/stand'
+import { agendas, dag as dagStand, gelezen, kiesDag, leesfout, toegang, useAfspraken, useKeuze } from '../agenda/stand'
 import { blad, gaNaar, maand, nieuw, open } from '../blad'
 import { Bladen } from '../components/Bladen'
 import { Maand } from '../components/Maand'
 import { Rij, rijen } from '../components/Rijen'
 import { TeDoen } from '../components/TeDoen'
-import { GeefToegang, GoogleDeeltNiets } from '../components/Toegang'
+import { GeefToegang, GoogleDeeltNiets, LezenMislukt } from '../components/Toegang'
 import { useNu } from '../components/useNu'
 import { Week } from '../components/Week'
 
@@ -30,6 +30,7 @@ export default function AgendaScherm() {
   const afspraken = useAfspraken()
   const mag = useStore(toegang)
   const klaar = useStore(gelezen)
+  const fout = useStore(leesfout)
   const metGoogle = useStore(agendas).some((a) => a.groep === 'Google Agenda')
   const isMaand = useStore(maand)
   const keuze = useKeuze()
@@ -112,6 +113,14 @@ export default function AgendaScherm() {
             <GoogleDeeltNiets />
           </>
         )}
+        {fout && !klaar && (
+          <>
+            <Title size={38} style={{ marginHorizontal: 4 }}>
+              Agenda
+            </Title>
+            <LezenMislukt oud={false} />
+          </>
+        )}
         {binnen && (
           <>
             <View style={styles.kop}>
@@ -134,8 +143,9 @@ export default function AgendaScherm() {
               <Week dag={dag} vandaag={vandaag} nu={nu} afspraken={afspraken} onKies={kiesDag} />
             )}
 
+            {fout && <LezenMislukt oud />}
             {eerst && <Eerst stuk={eerst} over={beeld.over} onOpen={() => naar(eerst)} />}
-            {leeg && <EmptyCard title={isVandaag && eerder.length ? 'Verder niets' : 'Niets gepland'} text={isVandaag ? morgen(afspraken, shift(vandaag, 1)) : 'De hele dag is nog vrij.'} />}
+            {leeg && !fout && <EmptyCard title={isVandaag && eerder.length ? 'Verder niets' : 'Niets gepland'} text={isVandaag ? morgen(afspraken, shift(vandaag, 1)) : 'De hele dag is nog vrij.'} />}
             {lijst.length > 0 && (
               <View>
                 {eerst && <SectionHead title="Daarna" ink={color.agendaInkt} />}

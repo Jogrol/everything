@@ -8,7 +8,7 @@ export interface Member {
   display_name: string
 }
 
-const members = createStore<Member[]>([])
+export const members = createStore<Member[]>([])
 let loadedFor: string | null = null
 
 async function load(householdId: string) {

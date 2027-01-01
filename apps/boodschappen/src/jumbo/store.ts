@@ -1,3 +1,4 @@
+import type { Collection } from '@mini/shared/lib/collection'
 import { record } from '@mini/shared/lib/log'
 import { createStore, useStore } from '@mini/shared/lib/store'
 import { isDemo } from '@mini/shared/lib/supabase'
@@ -38,16 +39,17 @@ function keep(next: Basket) {
   localStorage.setItem(key(), JSON.stringify(next))
 }
 
+export function loadBasket(householdId: string) {
+  if (household === householdId) return
+  household = householdId
+  try {
+    basket.set(JSON.parse(localStorage.getItem(key()) ?? '{}'))
+  } catch {
+    basket.set({})
+  }
+}
 export function useBasket(householdId: string) {
-  useEffect(() => {
-    if (household === householdId) return
-    household = householdId
-    try {
-      basket.set(JSON.parse(localStorage.getItem(key()) ?? '{}'))
-    } catch {
-      basket.set({})
-    }
-  }, [householdId])
+  useEffect(() => loadBasket(householdId), [householdId])
   return useStore(basket)
 }
 
@@ -139,11 +141,11 @@ export function loginDone(how: 'auto' | 'zelf') {
   webMode.set('achtergrond')
 }
 
-/** Ander product of aantal, of eruit (`next` is null). */
-export async function adjust(item: { id: string; name: string; quantity: string | null }, next: (Product & { count: number }) | null) {
+/** Ander product of aantal, of eruit (`next` is null). `quiet`: zonder melding, want die van Claude staat er al. */
+export async function adjust(item: { id: string; name: string; quantity: string | null }, next: (Product & { count: number }) | null, quiet = false) {
   const before = basket.get()
   const old = before[item.id]
-  if (busy.get() || filling.get()) return
+  if (busy.get() || filling.get()) return false
   busy.set(true)
   const swapped = !!next && next.sku !== old?.sku
   const placed: Placed | null = next && { ...next, asked: item.quantity, lineId: null }
@@ -156,17 +158,32 @@ export async function adjust(item: { id: string; name: string; quantity: string 
   } catch (e) {
     record('jumbo', `aanpassen mislukt: ${(e as Error)?.message ?? e}`)
     keep(left)
-    toast('Dat lukte niet bij Jumbo. Probeer het opnieuw.')
+    if (!quiet) toast('Dat lukte niet bij Jumbo. Probeer het opnieuw.')
     busy.set(false)
-    return
+    return false
   }
   busy.set(false)
   if (swapped && next) {
     saveChosen(household, item.name, next).then(
-      () => toast('Onthouden voor de volgende keer'),
-      () => toast('Gewisseld, maar niet onthouden.'),
+      () => quiet || toast('Onthouden voor de volgende keer'),
+      () => quiet || toast('Gewisseld, maar niet onthouden.'),
     )
   }
+  return true
 }
 
-export const clearBasket = () => keep({})
+/** Er is besteld: vink af wat in het mandje zat, en begin met een leeg mandje. */
+export function tickOrdered({ stored, update }: { stored: () => ShoppingItem[]; update: Collection<ShoppingItem>['update'] }) {
+  const before = basket.get()
+  const items = stored().filter((i) => !i.checked && before[i.id])
+  const mark = (checked: boolean) => items.forEach((i) => void update(i.id, { checked, checked_at: checked ? new Date().toISOString() : null }))
+  mark(true)
+  keep({})
+  return {
+    count: items.length,
+    undo: () => {
+      mark(false)
+      keep(before)
+    },
+  }
+}

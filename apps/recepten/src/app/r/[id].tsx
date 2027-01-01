@@ -5,6 +5,7 @@ import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
+import { Opening, useOpening } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, radius } from '@mini/shared/ui/theme'
@@ -17,6 +18,7 @@ import { Dish, Photo, usePhoto } from '../../components/DishImage'
 import { EditSheet } from '../../components/EditSheet'
 import { ListButton } from '../../components/ListButton'
 import { ShopSheet } from '../../components/ShopSheet'
+import { useAwake } from '../../components/useAwake'
 import { groundOf, titleSize } from '../../view'
 
 const HEADER = 386
@@ -39,13 +41,14 @@ export default function RecipeScreen() {
   const [shopping, setShopping] = useState(false)
   const [editing, setEditing] = useState(false)
   const { photo, onBroken } = usePhoto(recipe)
+  const touched = useAwake()
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'))
+  const { close, opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/')))
 
-  async function remove(gone: Recipe) {
+  function remove(gone: Recipe) {
     setEditing(false)
     close()
-    const undo = await recipes.removeWithUndo(gone)
+    const undo = recipes.removeWithUndo(gone)
     toastUndo(`${gone.title} is verwijderd`, undo)
   }
 
@@ -59,13 +62,15 @@ export default function RecipeScreen() {
 
   if (!recipe) {
     return (
-      <Screen ground={color.receptenGrond} bar={bar}>
-        {!recipes.loading && (
-          <Title size={40} style={{ marginTop: insets.top + 60, marginHorizontal: 24 }}>
-            Dit recept is er niet meer
-          </Title>
-        )}
-      </Screen>
+      <Opening {...opening} ground={color.receptenGrond}>
+        <Screen ground={color.receptenGrond} bar={bar}>
+          {!recipes.loading && (
+            <Title size={40} style={{ marginTop: insets.top + 60, marginHorizontal: 24 }}>
+              Dit recept is er niet meer
+            </Title>
+          )}
+        </Screen>
+      </Opening>
     )
   }
 
@@ -74,96 +79,98 @@ export default function RecipeScreen() {
   const ground = groundOf(recipe)
 
   return (
-    <Screen
-      ground={ground}
-      fade={color.white}
-      bar={bar}
-      sheets={
-        <>
-          <ShopSheet open={shopping} onClose={() => setShopping(false)} recipe={recipe} />
-          <EditSheet open={editing} onClose={() => setEditing(false)} recipe={recipe} onRemove={() => remove(recipe)} />
-        </>
-      }
-    >
-      <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never">
-        <View style={[styles.header, { minHeight: HEADER + insets.top, paddingTop: insets.top + 14 }]}>
-          <View style={styles.titleRow}>
-            <Title size={titleSize(recipe.title, 38, width - 96)} style={{ flex: 1, marginTop: 6 }}>
-              {recipe.title}
-            </Title>
-            <Round label="Bewerk recept" icon="pen" size={21} box={48} fill={color.glass} onPress={() => setEditing(true)} />
-          </View>
-          {photo ? (
-            <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={styles.photo} />
-          ) : (
-            <Dish recipe={recipe} size={dish} style={{ marginTop: 14, marginBottom: dish * -0.29, alignSelf: 'center' }} />
-          )}
-        </View>
-
-        <View style={[styles.article, { minHeight: height - HEADER, paddingBottom: aboveBar(insets.bottom) + 26 }]}>
-          <View style={styles.facts}>
-            {!!recipe.time_minutes && <Fact icon="klok" text={`${recipe.time_minutes} min`} />}
-            <Fact text={`${recipe.servings} ${recipe.servings === 1 ? 'persoon' : 'personen'}`} />
-            {source && (
-              <Pressable accessibilityRole="link" hitSlop={12} onPress={() => Linking.openURL(source.url).catch(() => toast('De link kon niet worden geopend.'))}>
-                <Fact icon="link" text={source.host} underline />
-              </Pressable>
+    <Opening {...opening} ground={ground}>
+      <Screen
+        ground={ground}
+        fade={color.white}
+        bar={bar}
+        sheets={
+          <>
+            <ShopSheet open={shopping} onClose={() => setShopping(false)} recipe={recipe} />
+            <EditSheet open={editing} onClose={() => setEditing(false)} recipe={recipe} onRemove={() => remove(recipe)} />
+          </>
+        }
+      >
+        <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never" onTouchStart={touched}>
+          <View style={[styles.header, { minHeight: HEADER + insets.top, paddingTop: insets.top + 14 }]}>
+            <View style={styles.titleRow}>
+              <Title size={titleSize(recipe.title, 38, width - 96)} style={{ flex: 1, marginTop: 6 }}>
+                {recipe.title}
+              </Title>
+              <Round label="Bewerk recept" icon="pen" size={21} box={48} fill={color.glass} onPress={() => setEditing(true)} />
+            </View>
+            {photo ? (
+              <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={styles.photo} />
+            ) : (
+              <Dish recipe={recipe} size={dish} style={{ marginTop: 14, marginBottom: dish * -0.29, alignSelf: 'center' }} />
             )}
           </View>
 
-          <Title size={26} style={{ marginTop: 30, marginBottom: 6 }}>
-            Nodig
-          </Title>
-          {recipe.ingredients.map((i, n) => (
-            <View key={n} style={styles.ingredient}>
-              <Txt weight={550} style={{ width: 78 }}>
-                {ingredientQuantity(i)}
-              </Txt>
-              <View style={{ flex: 1 }}>
-                <Txt>{i.name}</Txt>
-                {!!i.note && (
-                  <Txt size={15} color={color.faint}>
-                    {i.note}
-                  </Txt>
-                )}
-              </View>
+          <View style={[styles.article, { minHeight: height - HEADER, paddingBottom: aboveBar(insets.bottom) + 26 }]}>
+            <View style={styles.facts}>
+              {!!recipe.time_minutes && <Fact icon="klok" text={`${recipe.time_minutes} min`} />}
+              <Fact text={`${recipe.servings} ${recipe.servings === 1 ? 'persoon' : 'personen'}`} />
+              {source && (
+                <Pressable accessibilityRole="link" hitSlop={12} onPress={() => Linking.openURL(source.url).catch(() => toast('De link kon niet worden geopend.'))}>
+                  <Fact icon="link" text={source.host} underline />
+                </Pressable>
+              )}
             </View>
-          ))}
 
-          {recipe.steps.length > 0 && (
-            <>
-              <Title size={26} style={{ marginTop: 38, marginBottom: 14 }}>
-                Zo maak je het
-              </Title>
-              <View style={{ gap: 24 }}>
-                {recipe.steps.map((s, n) => (
-                  <View key={n} style={{ flexDirection: 'row', gap: 10 }}>
-                    <Text style={styles.number}>{n + 1}</Text>
-                    <Txt size={18} style={{ flex: 1, lineHeight: 29 }}>
-                      {stepParts(s).map((p, k) =>
-                        p.ingredient ? (
-                          <Text key={k} style={{ fontFamily: font(550), backgroundColor: MARK }}>
-                            {`\u00a0${p.text.length <= 20 ? p.text.replaceAll(' ', '\u00a0') : p.text}\u00a0`}
-                          </Text>
-                        ) : (
-                          p.text
-                        ),
-                      )}
+            <Title size={26} style={{ marginTop: 30, marginBottom: 6 }}>
+              Nodig
+            </Title>
+            {recipe.ingredients.map((i, n) => (
+              <View key={n} style={styles.ingredient}>
+                <Txt weight={550} style={{ width: 78 }}>
+                  {ingredientQuantity(i)}
+                </Txt>
+                <View style={{ flex: 1 }}>
+                  <Txt>{i.name}</Txt>
+                  {!!i.note && (
+                    <Txt size={15} color={color.faint}>
+                      {i.note}
                     </Txt>
-                  </View>
-                ))}
+                  )}
+                </View>
               </View>
-            </>
-          )}
+            ))}
 
-          {!!recipe.notes && (
-            <View style={styles.notes}>
-              <Txt size={16} style={{ lineHeight: 24 }}>{recipe.notes}</Txt>
-            </View>
-          )}
-        </View>
-      </ScrollView>
-    </Screen>
+            {recipe.steps.length > 0 && (
+              <>
+                <Title size={26} style={{ marginTop: 38, marginBottom: 14 }}>
+                  Zo maak je het
+                </Title>
+                <View style={{ gap: 24 }}>
+                  {recipe.steps.map((s, n) => (
+                    <View key={n} style={{ flexDirection: 'row', gap: 10 }}>
+                      <Text style={styles.number}>{n + 1}</Text>
+                      <Txt size={18} style={{ flex: 1, lineHeight: 29 }}>
+                        {stepParts(s).map((p, k) =>
+                          p.ingredient ? (
+                            <Text key={k} style={{ fontFamily: font(550), backgroundColor: MARK }}>
+                              {`\u00a0${p.text.length <= 20 ? p.text.replaceAll(' ', '\u00a0') : p.text}\u00a0`}
+                            </Text>
+                          ) : (
+                            p.text
+                          ),
+                        )}
+                      </Txt>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
+
+            {!!recipe.notes && (
+              <View style={styles.notes}>
+                <Txt size={16} style={{ lineHeight: 24 }}>{recipe.notes}</Txt>
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      </Screen>
+    </Opening>
   )
 }
 

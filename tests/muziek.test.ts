@@ -28,7 +28,7 @@ import { contrast, kiesKleur, tintVan } from '../apps/muziek/src/muziek/kleur'
 import { uitleg, vraag } from '../apps/muziek/src/spotify/api'
 import { voegSamen } from '../apps/muziek/src/spotify/bieb'
 import { beginInlog, inlog, rondAf } from '../apps/muziek/src/spotify/inlog'
-import { buur, dezeTelefoon, kijk, leg, losPlaat, nummerNu, plekNu, speelHier, speler, stopSpeler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
+import { apparaten, buur, dezeTelefoon, kijk, leg, losPlaat, nummerNu, plekNu, speelHier, speelOp, speler, stopSpeler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
 import { beeld, naarLijst, naarNummer, type Nummer } from '../apps/muziek/src/spotify/vormen'
 
 const nummer = (id: string, meer: Partial<Nummer> = {}): Nummer => ({ uri: `spotify:track:${id}`, titel: id, artiest: 'a', artiestId: null, album: '', albumId: null, hoes: null, hoesKlein: null, duur: 200_000, schijf: 1, speelbaar: true, ...meer })
@@ -193,6 +193,15 @@ describe('spelen', () => {
     antwoord = weiger
     expect(await wissel()).toBe(true)
     expect(lokaal.doe).toHaveBeenCalledWith('pauze', 0, '')
+  })
+  it('toont ook een speaker die het web weigert, en legt uit waar je hem kiest', async () => {
+    speler.set((nu) => ({ ...nu, plaat: plaat(), speelt: true }))
+    antwoord = (wat) => (wat.endsWith('/devices') ? { json: { devices: [{ id: 'sonos', name: 'Keuken + 1', type: 'Speaker', is_restricted: true }] } } : weiger())
+    const [keuken] = await apparaten()
+    expect(keuken).toMatchObject({ naam: 'Keuken + 1', vast: true })
+    expect(await speelOp(keuken!)).toBe(false)
+    expect(speler.get().apparaat).toBeNull()
+    expect(currentToast.get()).toMatchObject({ text: expect.stringContaining('Kies Keuken + 1 één keer in Spotify'), action: { label: 'Open Spotify' } })
   })
   it('biedt deze telefoon aan als ook de Spotify-app het niet kan', async () => {
     speler.set((nu) => ({ ...nu, plaat: plaat(), apparaat: sonos }))

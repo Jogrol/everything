@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { AnyAction } from '../agent/define'
 import { useClaudeLine } from '../agent/line'
+import { useScreenPath } from '../agent/screen'
 import { seedDemo } from '../lib/demo'
 import type { apps } from '../lib/apps'
 import { useLogSync } from '../lib/log'
@@ -16,6 +17,7 @@ seedDemo()
 export function AppRoot({ app, look, actions, children }: { app: keyof typeof apps; look: LoginLook; actions?: readonly AnyAction[]; children: ReactNode }) {
   const { ready, userId, household } = useSession()
   useClaudeLine(app, actions)
+  useScreenPath()
   useLogSync(app, userId)
   useViewingSync(app, userId, household?.id)
   return (

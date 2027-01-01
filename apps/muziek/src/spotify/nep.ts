@@ -16,28 +16,38 @@ const PLATEN = [
   { id: 'nacht', t: 'Nachttrein', a: 'Ruis & Roet', j: '2017', kl: '#B98A22', hoes: vlak(0, 0, 100, 100, '#1C1E26') + [0, 28, 56, 84].map((x) => vlak(x, 40, 20, 20, '#E9B949')).join(''), n: 'Spoor 9 268|Tussenstop 224|Nachttrein 342|Grens 197|Slaapwagen 288|Basel, 04:10 316|Koffie 169|Ochtend 255' },
   { id: 'pinkster', t: 'Tweede Pinksterdag', a: 'Familie Bloem', j: '2021', kl: '#A8446A', hoes: vlak(0, 0, 100, 100, '#F0C4CC') + [[50, 30], [69, 44], [62, 66], [38, 66], [31, 44]].map(([x, y]) => cirkel(x!, y!, 15, '#A8446A')).join('') + cirkel(50, 50, 12, '#F3D36B'), n: 'Tuinstoelen 192|Tante Ria 218|Regenbui 173|Aardbeien 205|Lampionnen 229|Iedereen blijft 262|Afwas 184|Uitzwaaien 276' },
   { id: 'glas', t: 'Glas', a: 'Otto Lind', j: '2015', kl: '#4E6186', hoes: vlak(0, 0, 100, 100, '#E6E8EC') + cirkel(38, 50, 25, '#8FA2C4') + cirkel(62, 50, 25, '#4E6186'), n: 'Helder 312|Breekpunt 288|Ruit 346|Melkglas 331|Scherven 274|Doorzicht 358' },
+  // Oude platen, voor de platenbak. Deze staan niet bij de albums, er is alleen een nummer van bewaard
+  { id: 'zilver', t: 'Zilvermeer', a: 'Ans Kaars', j: '1971', kl: '#3F6C74', hoes: vlak(0, 0, 100, 100, '#D9E2DC') + cirkel(50, 36, 17, '#F4F1E4') + vlak(0, 52, 100, 48, '#3F6C74') + vlak(34, 58, 32, 2.4, '#F4F1E4') + vlak(38, 66, 24, 2, '#C9D8D2') + vlak(42, 74, 16, 1.6, '#9DB9B6'), n: 'Roeiboot 262|Lisdodde 204|Windstil 187|Overkant 275|Mistlicht 219|Thuiswaarts 306' },
+  { id: 'motel', t: 'Motel Zeezicht', a: 'De Zonderlingen', j: '1978', kl: '#C0603A', hoes: vlak(0, 0, 100, 100, '#F1D9B5') + vlak(0, 62, 100, 10, '#E59A55') + vlak(0, 72, 100, 10, '#D27843') + vlak(0, 82, 100, 18, '#A94B2D') + vlak(22, 34, 56, 28, '#FBF3E3') + vlak(28, 42, 8, 12, '#A94B2D') + vlak(42, 42, 8, 12, '#E59A55') + vlak(56, 42, 8, 12, '#A94B2D') + vlak(20, 30, 60, 4, '#2F3E46'), n: 'Kamer 12 246|Sleutelhanger 193|Vrij uitzicht 228|Ontbijt tot tien 205|Neon uit 264|Uitchecken 177' },
+  { id: 'rook', t: 'Rookpauze', a: 'Trio Van Laer', j: '1964', kl: '#2F4C8C', hoes: vlak(0, 0, 100, 100, '#2F4C8C') + vlak(12, 12, 24, 76, '#F2EFE6') + vlak(42, 12, 20, 76, '#8EA3D2') + vlak(68, 12, 20, 76, '#E0B13C') + cirkel(24, 30, 7, '#2F4C8C') + cirkel(52, 50, 6, '#F2EFE6') + cirkel(78, 70, 6, '#2F4C8C'), n: 'Kleine zaal 418|Blauw in drieën 297|Laatste ronde 386|Garderobe 254|Van Laer loopt 433' },
+  { id: 'neon', t: 'Neonregen', a: 'Kassa 4', j: '1984', kl: '#B23A6C', hoes: vlak(0, 0, 100, 100, '#1D1B33') + vlak(14, 22, 12, 56, '#E4508A') + vlak(44, 22, 12, 56, '#57C6C9') + vlak(74, 22, 12, 56, '#F2C84B') + vlak(0, 84, 100, 1.6, '#E4508A'), n: 'Wachttoon 234|Bandje twee 206|Koplampen 283|Regenjas 212|Aftiteling 301' },
+  { id: 'grijs', t: 'Grijs gebied', a: 'Halte Noord', j: '1993', kl: '#55605A', hoes: vlak(0, 0, 100, 100, '#C6CBC6') + vlak(0, 0, 100, 46, '#9BA39D') + vlak(16, 20, 12, 66, '#3A423D') + vlak(36, 32, 18, 54, '#59645D') + vlak(62, 12, 10, 74, '#3A423D') + vlak(78, 44, 14, 42, '#59645D') + vlak(0, 86, 100, 14, '#E5E8E4'), n: 'Beton 243|Trappenhuis 198|Lijn 7 265|Galerij 231|Parkeerdek 276|Ochtendploeg 344' },
 ].map((p) => ({ ...p, hoes: hoes(p.hoes) }))
 export const NEPKLEUR: Record<string, string> = Object.fromEntries(PLATEN.map((p) => [p.hoes, p.kl]))
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- rauwe antwoorden */
 const beelden = (url: string) => [{ url, width: 640, height: 640 }]
 const artiestVan = (p: (typeof PLATEN)[number]) => ({ id: `art-${p.id}`, name: p.a, uri: `spotify:artist:art-${p.id}` })
-const albumVan = (p: (typeof PLATEN)[number]) => ({ id: p.id, uri: `spotify:album:${p.id}`, name: p.t, artists: [artiestVan(p)], release_date: `${p.j}-03-01`, images: beelden(p.hoes), total_tracks: p.n.split('|').length })
+const albumVan = (p: (typeof PLATEN)[number]) => ({ id: p.id, uri: `spotify:album:${p.id}`, name: p.t, artists: [artiestVan(p)], release_date: `${p.j}-03-01`, images: beelden(p.hoes), album_type: 'album', total_tracks: p.n.split('|').length })
 const NUMMERS: any[] = PLATEN.flatMap((p) =>
   p.n.split('|').map((regel, i) => {
     const [, naam, sec] = /^(.*) (\d+)$/.exec(regel)!
     return { type: 'track', id: `${p.id}-${i}`, uri: `spotify:track:${p.id}-${i}`, name: naam, duration_ms: Number(sec) * 1000, artists: [artiestVan(p)], album: albumVan(p), disc_number: 1 }
   }),
 )
-const kies = (n: number, van: number, stap: number) => Array.from({ length: n }, (_, i) => NUMMERS[(van + i * stap) % NUMMERS.length])
+const OUD = ['zilver', 'motel', 'rook', 'neon', 'grijs']
+const GEWOON = NUMMERS.filter((n) => !OUD.includes(n.album.id))
+const kies = (n: number, van: number, stap: number) => Array.from({ length: n }, (_, i) => GEWOON[(van + i * stap) % GEWOON.length])
+const vanOud = NUMMERS.filter((n) => OUD.includes(n.album.id) && n.id.endsWith('-0'))
 const kleurLijst: [string, string, any[], string][] = [
   ['zondag', 'Zondagochtend', kies(12, 19, 13), vlak(0, 0, 100, 100, '#F3E3BE') + cirkel(50, 100, 44, '#DDA33A')],
   ['auto', 'In de auto', kies(14, 8, 17), vlak(0, 0, 100, 100, '#3B4A57') + vlak(46, 30, 8, 70, '#8D9AA5')],
   ['koken', 'Koken', kies(9, 31, 15), vlak(0, 0, 100, 100, '#E9D5CB') + cirkel(50, 50, 30, '#A63D29') + cirkel(50, 50, 21, '#E9D5CB')],
 ]
 let lijsten = kleurLijst.map(([id, name, tracks, h]) => ({ id, name, tracks, images: beelden(hoes(h)), v: 1 }))
-let favorieten = kies(18, 2, 11)
-let albums = PLATEN.map(albumVan)
+let favorieten = [...kies(18, 2, 11), ...vanOud]
+let albums = PLATEN.filter((p) => !OUD.includes(p.id)).map(albumVan)
+const bewaardIn = (id: string) => `${2014 + (PLATEN.findIndex((p) => p.id === id) % 9)}-05-01T10:00:00Z`
 const lijstVan = (l: (typeof lijsten)[number]) => ({ id: l.id, uri: `spotify:playlist:${l.id}`, name: l.name, images: l.images, owner: { id: 'ik', display_name: 'Ik' }, snapshot_id: `${l.v}`, items: { total: l.tracks.length } })
 
 const speler = { uit: null as string | null, rij: [] as any[], i: 0, erbij: [] as any[], nu: null as any, ms: 0, op: 0, speelt: false, door: false, herhaal: 'off', waar: 'tel', volume: 45 }
@@ -82,7 +92,7 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
   const wat = `${methode} ${pad}`
   if (wat === 'GET /me') return { id: 'ik' }
   if (wat === 'GET /me/playlists') return blad(lijsten.map(lijstVan), q)
-  if (wat === 'GET /me/albums') return blad(albums.map((album) => ({ album })), q)
+  if (wat === 'GET /me/albums') return blad(albums.map((album) => ({ added_at: bewaardIn(album.id), album })), q)
   if (wat === 'GET /me/tracks') return blad(favorieten.map((track) => ({ track })), q)
   if (wat === 'GET /me/following') return { artists: { items: [] } }
   if (pad === '/me/library') {

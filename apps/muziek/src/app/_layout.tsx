@@ -1,12 +1,14 @@
 import { useClaudeLine } from '@mini/shared/agent/line'
+import { useScreenPath } from '@mini/shared/agent/screen'
 import { onActive } from '@mini/shared/lib/platform'
 import { AppShell } from '@mini/shared/ui/AppShell'
+import { screens } from '@mini/shared/ui/motion'
 import { ToastHost } from '@mini/shared/ui/ToastHost'
 import { day, night, ToneContext } from '@mini/shared/ui/tone'
 import { Stack, usePathname } from 'expo-router'
 import { useEffect } from 'react'
 import { AppState, useColorScheme, View } from 'react-native'
-import { acties, pad as padStand } from '../claude/acties'
+import { acties } from '../claude/acties'
 import { Bladen } from '../components/Bladen'
 import { laadBieb } from '../spotify/bieb'
 import { beginInlog, useInlog } from '../spotify/inlog'
@@ -18,7 +20,7 @@ export default function Layout() {
   const { klaar, binnen } = useInlog()
   const pad = usePathname()
   useEffect(() => void beginInlog(), [])
-  useEffect(() => padStand.set(pad), [pad])
+  useScreenPath()
   useClaudeLine('muziek', acties)
   useEffect(() => {
     if (!binnen) return
@@ -45,16 +47,17 @@ export default function Layout() {
     <AppShell ready={klaar}>
       <ToneContext value={tone}>
       <View style={{ flex: 1, backgroundColor: tone.ground }}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tone.ground } }}>
+        <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: tone.ground } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
           <Stack.Protected guard={binnen}>
+            <Stack.Screen name="bibliotheek" dangerouslySingular />
             <Stack.Screen name="album/[id]" dangerouslySingular />
             <Stack.Screen name="lijst/[id]" dangerouslySingular />
             <Stack.Screen name="artiest/[id]" dangerouslySingular />
-            <Stack.Screen name="zoek" options={{ animation: 'fade' }} />
+            <Stack.Screen name="zoek" options={screens.beside} />
             {/* Nooit twee draaitafels op elkaar, ook niet als je vanaf de draaitafel verder bladert */}
-            <Stack.Screen name="draaitafel" dangerouslySingular options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="draaitafel" dangerouslySingular options={screens.over} />
           </Stack.Protected>
         </Stack>
         <ToastHost atTop={pad === '/draaitafel'} />

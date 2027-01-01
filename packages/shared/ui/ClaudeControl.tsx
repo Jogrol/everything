@@ -9,11 +9,11 @@ export function ControlSwitch() {
   return <Switch label="Deze app bedienen" sub="Claude doet wat je vraagt terwijl je kijkt. Het ziet je scherm niet, alleen het antwoord van de app." icon="oog" on={on} onPress={() => setClaudeAllowed(!on)} />
 }
 
-/** Claude in een app zonder gegevens uit Thuis. Apps met gegevens uit Thuis gebruiken `useClaudeSheet`. */
-export function useClaudeControl() {
+/** Claude in een app zonder gegevens uit Thuis. Apps met gegevens uit Thuis gebruiken `useClaudeSheet`. `text`: wat er in deze app anders is. */
+export function useClaudeControl(text = 'Vraag Claude iets en deze app doet het. Met de knop op de melding draai je het terug.') {
   const linked = useClaudeLinked()
   return useClaudeNote(
-    linked ? 'Vraag Claude iets en deze app doet het. Met de knop op de melding draai je het terug.' : 'Claude kan deze app bedienen zodra de app aan je account is gekoppeld.',
+    linked ? text : 'Claude kan deze app bedienen zodra je in een van de andere apps bent ingelogd, zoals Taken of Recepten.',
     linked && (
       <Group>
         <ControlSwitch />

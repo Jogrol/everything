@@ -10,6 +10,10 @@ export interface Vast {
   open: string
   kleur: string
   inkt: string
+  /** De app gebruikt de login van Thuis niet: bij uitloggen blijft deze widget staan. */
+  eigen?: boolean
+  /** De widget is één regel hoog. */
+  laag?: boolean
 }
 export interface Vinkje {
   id: string

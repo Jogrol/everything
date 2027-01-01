@@ -19,26 +19,24 @@ export interface ListDb {
  * met de nieuwe hoeveelheid. Zelfde regels als `putOnList` in Thuis.
  */
 export async function putOnList(db: ListDb, entries: Entry[]) {
-  const touched: ShoppingItem[] = []
-  for (const { name, quantity } of entries) {
-    if (!name) continue
+  // Alles staat meteen op de lijst; het opslaan gaat tegelijk, niet om de beurt
+  const touched = entries.flatMap(({ name, quantity }): Promise<ShoppingItem>[] => {
+    if (!name) return []
     db.touch(name)
     const existing = db.items().find((i) => i.name.toLowerCase() === name.toLowerCase())
     if (existing) {
       const patch = { checked: false, checked_at: null, quantity: quantity ?? existing.quantity }
-      await db.update(existing.id, patch)
-      touched.push({ ...existing, ...patch })
-      continue
+      return [db.update(existing.id, patch).then(() => ({ ...existing, ...patch }))]
     }
-    touched.push(
-      await db.insert({
+    return [
+      db.insert({
         name,
         quantity,
         category: db.knownCategory(name) ?? categorize(name),
         checked: false,
         not_at_jumbo: false,
       }),
-    )
-  }
-  return [...new Map(touched.map((i) => [i.id, i])).values()]
+    ]
+  })
+  return [...new Map((await Promise.all(touched)).map((i) => [i.id, i])).values()]
 }

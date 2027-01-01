@@ -7,6 +7,7 @@ import { useUpdates } from '../lib/updates'
 import { fonts } from './Text'
 
 SplashScreen.preventAutoHideAsync()
+SplashScreen.setOptions({ duration: 260, fade: true })
 
 /** Lettertypen, toetsenbord, gebaren en updates; ook los te gebruiken door een app zonder Thuis-login. `calm`: zie `useUpdates`. */
 export function AppShell({ ready = true, calm, children }: { ready?: boolean; calm?: boolean; children: ReactNode }) {

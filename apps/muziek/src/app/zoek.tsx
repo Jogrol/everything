@@ -1,3 +1,4 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { Round } from '@mini/shared/ui/Buttons'
 import { SectionHead } from '@mini/shared/ui/Cards'
@@ -16,6 +17,7 @@ import { Vlak } from '../components/Vlak'
 import { uitleg } from '../spotify/api'
 import { gezocht, onthoudZoek, zoek, type Treffers } from '../spotify/bieb'
 import { leg, losPlaat, nummerNu, useSpeler } from '../spotify/speler'
+import type { Nummer } from '../spotify/vormen'
 
 export default function ZoekScherm() {
   const k = useTone()
@@ -55,6 +57,11 @@ export default function ZoekScherm() {
   const r = q ? uit?.treffers : null
   const fout = q && uit?.q === q ? uit.fout : null
   const onthoud = () => q && onthoudZoek(q)
+  const speel = useStable((n: Nummer) => {
+    onthoud()
+    router.push('/draaitafel')
+    void leg(losPlaat(n))
+  })
   const niets = !!r && uit?.q === q && !r.nummers.length && !r.albums.length && !r.lijsten.length
   const tegel = Math.min(220, Math.floor((width - 56) / 2))
 
@@ -93,11 +100,7 @@ export default function ZoekScherm() {
                   key={n.uri}
                   n={n}
                   aan={nu?.uri === n.uri}
-                  speel={() => {
-                    onthoud()
-                    router.push('/draaitafel')
-                    void leg(losPlaat(n))
-                  }}
+                  speel={speel}
                 />
               ))}
             </Stuk>

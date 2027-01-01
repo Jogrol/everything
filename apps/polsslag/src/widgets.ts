@@ -11,6 +11,8 @@ const strip = widget('PolsslagDag', 'beeld', {
   kleur: color.polsslag,
   inkt: color.white,
   icon: require('../assets/icon.png') as number,
+  eigen: true,
+  laag: true,
 })
 const WIDE = 322
 const LINE = 212

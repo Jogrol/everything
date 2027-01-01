@@ -28,7 +28,7 @@ import { dagbeeld, dagVan, gesprekIn, minuten, opDag, schoon, uur, type Afspraak
 import { lees } from '../apps/agenda/src/agenda/lezen'
 import { maakNep } from '../apps/agenda/src/agenda/nep'
 import { inWoorden, schuifbaar, stopVoor, vervolg, welkeKeuze } from '../apps/agenda/src/agenda/regel'
-import { afspraken, begin, dag, leesTussen, ververs, verborgen, zetAan, zichtbaar, zoek } from '../apps/agenda/src/agenda/stand'
+import { afspraken, begin, dag, leesTussen, gelezen, leesfout, toegang, ververs, verborgen, zetAan, zichtbaar, zoek } from '../apps/agenda/src/agenda/stand'
 import { blad } from '../apps/agenda/src/blad'
 
 const VD = '2027-01-07' // donderdag
@@ -54,6 +54,44 @@ const namen = async (d: string) => opDag(await op(d), d).map((s) => s.a.titel)
 const pak = async (titel: string, d = VD) => (await op(d)).find((a) => a.titel === titel)!
 const concept = async (a: Afspraak, x: Partial<Concept> = {}) => ({ ...conceptVan(a, (await nep.telefoon.bron(a.id))!), ...x })
 const tijd = (a?: Afspraak) => a && `${uur(minuten(a.begin))}-${uur(minuten(a.eind))}`
+
+describe('als Android de agenda niet geeft', () => {
+  const stuk = () => (houder.nu = { ...nep.telefoon, agendas: async () => Promise.reject(new Error('stuk')) })
+  const vers = () => (gelezen.set(false), toegang.set('onbekend'), afspraken.set([]))
+
+  it('probeert het zelf nog eens, zonder melding', async () => {
+    vers()
+    stuk()
+    await ververs()
+    expect([gelezen.get(), leesfout.get()]).toEqual([false, false])
+    houder.nu = nep.telefoon
+    await vi.advanceTimersByTimeAsync(1500)
+    expect([gelezen.get(), leesfout.get(), toegang.get(), afspraken.get().length > 0]).toEqual([true, false, 'ja', true])
+  })
+
+  it('zegt het als het twee keer mislukt, en herstelt met opnieuw proberen', async () => {
+    vers()
+    stuk()
+    await ververs()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect([gelezen.get(), leesfout.get()]).toEqual([false, true])
+    await ververs()
+    expect(leesfout.get()).toBe(true)
+    houder.nu = nep.telefoon
+    await ververs()
+    expect([gelezen.get(), leesfout.get()]).toEqual([true, false])
+  })
+
+  it('laat staan wat er al was', async () => {
+    const n = afspraken.get().length
+    stuk()
+    await ververs()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect([leesfout.get(), gelezen.get(), afspraken.get().length]).toEqual([true, true, n])
+    houder.nu = nep.telefoon
+    await ververs()
+  })
+})
 
 describe('wat je typt', () => {
   it.each([

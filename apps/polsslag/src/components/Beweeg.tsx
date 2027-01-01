@@ -1,12 +1,12 @@
 import { ease } from '@mini/shared/ui/theme'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { View, type DimensionValue } from 'react-native'
-import Animated, { cancelAnimation, Easing, FadeInDown, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated'
+import Animated, { cancelAnimation, Easing, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated'
 import { Circle, Path } from 'react-native-svg'
 import type { XY } from '../reken/teken'
 
 /**
- * De beweging van Polsslag. Alles wat gemeten is, tekent zichzelf één keer en staat dan stil; alleen het hart klopt door.
+ * De tekeningen van Polsslag; wat elke app doet staat in motion.tsx. Alles wat gemeten is, tekent zichzelf één keer en staat dan stil; alleen het hart klopt door.
  * Staat op de telefoon minder beweging aan, dan springt Reanimated meteen naar het eind.
  */
 
@@ -54,32 +54,6 @@ export function Groei({ naar, richting, wacht = 0, style }: { naar: number; rich
   return <Animated.View style={[style, stijl]} />
 }
 
-/** Telt naar een nieuw getal toe. Met `direct` meteen, want onder je vinger moet het kloppen. */
-export function useTeller(doel: number | null, direct = false) {
-  const rustig = useReducedMotion()
-  const [nu, zetNu] = useState(doel === null || direct || rustig ? doel : doel * 0.8)
-  const toon = useRef<number | null>(null)
-  useEffect(() => {
-    const van = toon.current ?? (doel === null ? null : doel * 0.8)
-    if (doel === null || van === null || direct || rustig || van === doel) {
-      toon.current = doel
-      zetNu(doel)
-      return
-    }
-    const begin = Date.now()
-    let beeld = 0
-    const stap = () => {
-      const t = Math.min(1, (Date.now() - begin) / 500)
-      toon.current = t < 1 ? van + (doel - van) * (1 - (1 - t) ** 3) : doel
-      zetNu(toon.current)
-      if (t < 1) beeld = requestAnimationFrame(stap)
-    }
-    beeld = requestAnimationFrame(stap)
-    return () => cancelAnimationFrame(beeld)
-  }, [doel, direct, rustig])
-  return direct ? doel : nu
-}
-
 const LijnA = Animated.createAnimatedComponent(Path)
 const CirkelA = Animated.createAnimatedComponent(Circle)
 export const lengte = (p: XY[]) => p.reduce((a, [x, y], i) => (i ? a + Math.hypot(x - p[i - 1]![0], y - p[i - 1]![1]) : 0), 0)
@@ -112,6 +86,3 @@ export function Kring({ x, y, slagen, kleur }: { x: number; y: number; slagen: n
   if (rustig) return null
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - 7, top: y - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: kleur }, stijl]} />
 }
-
-/** Kaarten die bij het openen na elkaar op hun plek komen. */
-export const na = (n: number) => FadeInDown.duration(280).delay(120 + n * 50).easing(ease)

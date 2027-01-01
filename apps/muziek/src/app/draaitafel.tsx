@@ -2,6 +2,7 @@ import { useStore } from '@mini/shared/lib/store'
 import { Round, Segment } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
+import { Tap } from '@mini/shared/ui/motion'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
@@ -107,9 +108,9 @@ function Speelt() {
               <Schakel naam="herhaal" label="Herhaal dit nummer" aan={s.herhaal} accent={accent} doe={() => void zetHerhaal(!s.herhaal)} />
             </View>
             <View style={[eigen.rij, { marginTop: 16 }]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Zet ${nu.titel} in een afspeellijst`} onPress={() => toon('erbij', { nummer: nu })} style={({ pressed }) => [styles.midden, { width: 50, height: 50 }, pressed && styles.druk]}>
+              <Tap to={0.88} accessibilityRole="button" accessibilityLabel={`Zet ${nu.titel} in een afspeellijst`} onPress={() => toon('erbij', { nummer: nu })} style={[styles.midden, { width: 50, height: 50 }]}>
                 {bewaard ? <Vinkje aan maat={25} /> : <Icon name="erbij" size={26} stroke={1.6} />}
-              </Pressable>
+              </Tap>
               {bron.soort === 'album' && kanten.length > 1 && <Kanten kant={s.kant} aantal={kanten.length} />}
               <Round icon="speaker" label={`Geluid uit: ${s.apparaat?.naam ?? 'nog niets'}`} box={50} size={25} onPress={() => toon('waar')} />
               <Round icon="posten" label="Wat speelt hierna" box={50} size={25} onPress={() => toon('rij')} />
@@ -147,10 +148,10 @@ function Tijd({ sleep, kleur, maat = 17 }: { sleep: Sleep | null; kleur: string;
 function Schakel({ naam, label, aan, accent, doe }: { naam: IconName; label: string; aan: boolean; accent: string; doe: () => void }) {
   const k = useTone()
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: aan }} onPress={doe} style={({ pressed }) => [styles.midden, { width: 50, height: 50 }, pressed && styles.druk]}>
+    <Tap to={0.88} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: aan }} onPress={doe} style={[styles.midden, { width: 50, height: 50 }]}>
       <Icon name={naam} size={25} color={aan ? accent : k.soft} />
       {aan && <View style={{ position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, backgroundColor: accent }} />}
-    </Pressable>
+    </Tap>
   )
 }
 

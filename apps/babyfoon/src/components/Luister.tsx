@@ -11,7 +11,7 @@ import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { donker, licht, type Kleuren } from '../kleuren'
 import { duur } from '../lijn/geluid'
-import { keuzes } from '../lijn/keuzes'
+import { bladOpen, keuzes } from '../lijn/keuzes'
 import { alarmStil, demp, kijk, ouderStand } from '../lijn/ouder'
 import { Accu } from './Accu'
 import { Instellingen } from './Instellingen'
@@ -34,7 +34,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
   const { top, bottom } = useSafeAreaInsets()
   const net = useNetworkState()
   const [nacht, setNacht] = useState(false)
-  const [open, setOpen] = useState(false)
+  const open = useStore(bladOpen)
   const [nu, setNu] = useState(Date.now)
   useEffect(() => {
     const t = setInterval(() => setNu(Date.now()), 1000)
@@ -59,12 +59,12 @@ export function Luister({ onStop }: { onStop: () => void }) {
         ground={k.ground}
         bar={
           <>
-            {s.fase === 'aan' && horen !== 'uit' && <Pill pale fill="transparent" label={s.gedempt ? 'Hoor' : 'Demp'} icon={s.gedempt ? 'luid' : 'demp'} onPress={() => demp(!s.gedempt)} />}
-            {s.fase === 'aan' && camera !== 'uit' && <Pill pale fill={s.kijk ? undefined : 'transparent'} label={s.kijk ? 'Sluit' : 'Kijk'} icon="oog" onPress={() => kijk(!s.kijk)} />}
-            <Pill label="Stop" icon="stop" onPress={onStop} />
+            {s.fase === 'aan' && horen !== 'uit' && <Pill style={smal} pale fill="transparent" label={s.gedempt ? 'Hoor' : 'Demp'} icon={s.gedempt ? 'luid' : 'demp'} onPress={() => demp(!s.gedempt)} />}
+            {s.fase === 'aan' && camera !== 'uit' && <Pill style={smal} pale fill={s.kijk ? undefined : 'transparent'} label={s.kijk ? 'Sluit' : 'Kijk'} icon="oog" onPress={() => kijk(!s.kijk)} />}
+            <Pill style={smal} label="Stop" icon="stop" onPress={onStop} />
           </>
         }
-        sheets={<Instellingen open={open} onClose={() => setOpen(false)} />}
+        sheets={<Instellingen open={open} onClose={() => bladOpen.set(false)} />}
       >
         {nacht && <HoudWakker />}
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: top + 18, paddingBottom: aboveBar(bottom), paddingHorizontal: EDGE }}>
@@ -84,7 +84,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
               )}
             </View>
             <Round label={nacht ? 'Licht scherm' : 'Donker scherm'} icon={nacht ? 'zon' : 'maan'} size={22} box={48} fill={k.pale} onPress={() => setNacht(!nacht)} />
-            <Round label="Instellingen" icon="schuif" size={22} box={48} fill={k.pale} onPress={() => setOpen(true)} />
+            <Round label="Instellingen" icon="schuif" size={22} box={48} fill={k.pale} onPress={() => bladOpen.set(true)} />
           </View>
 
           {kijkt ? (
@@ -100,6 +100,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
           {s.fase === 'aan' && (
             <View style={{ gap: 12 }}>
               {!s.mic && <Let tekst="De microfoon bij de baby geeft niets door. Ga even kijken en zet de babyfoon daar uit en weer aan." k={k} />}
+              {!s.mic && !s.alarmStil && <Pill label="Zet het alarm stil" pale wide onPress={alarmStil} />}
               {accuLaag && <Let tekst={`De telefoon bij de baby heeft nog ${s.accu}%. Leg hem aan de lader.`} k={k} />}
               {stil && !kijkt && (
                 <Txt size={15} color={k.soft} style={{ textAlign: 'center' }}>
@@ -129,6 +130,9 @@ export function Luister({ onStop }: { onStop: () => void }) {
     </ToneContext>
   )
 }
+
+/** Drie knoppen met tekst passen anders niet op een telefoon van 360 breed. */
+const smal = { paddingHorizontal: 6, gap: 7 }
 
 const Let = ({ tekst, k }: { tekst: string; k: Kleuren }) => (
   <View accessibilityLiveRegion="polite" style={{ borderRadius: radius.group, paddingVertical: 14, paddingHorizontal: 20, backgroundColor: k.dangerPale }}>

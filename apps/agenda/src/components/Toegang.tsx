@@ -40,6 +40,18 @@ export function GoogleDeeltNiets() {
   )
 }
 
+/** Android gaf de agenda niet. `oud`: wat je eerder zag staat er nog, maar klopt misschien niet meer. */
+export function LezenMislukt({ oud }: { oud: boolean }) {
+  return (
+    <EmptyCard
+      title={oud ? 'Bijwerken lukt niet' : 'Je agenda openen lukt niet'}
+      text={oud ? 'Je ziet misschien niet je nieuwste afspraken.' : 'Je telefoon gaf geen antwoord. Je afspraken staan nog gewoon in Google Agenda en Outlook.'}
+    >
+      <Pill wide label="Probeer opnieuw" onPress={kijkWeer} />
+    </EmptyCard>
+  )
+}
+
 const styles = StyleSheet.create({
   icoon: { width: 98, height: 98, borderRadius: 49, backgroundColor: color.agenda, alignItems: 'center', justifyContent: 'center' },
   kaart: { paddingTop: 22, paddingHorizontal: 18, paddingBottom: 20, gap: 18, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card },

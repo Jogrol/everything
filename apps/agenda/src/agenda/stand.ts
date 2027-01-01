@@ -10,6 +10,8 @@ export type Toegang = 'onbekend' | 'ja' | 'nee' | 'nooit'
 export const toegang = createStore<Toegang>('onbekend')
 /** Pas waar als de agenda's een keer gelezen zijn. */
 export const gelezen = createStore(false)
+/** De laatste keer lezen mislukte, ook na nog een poging. Wat er al stond, blijft staan. */
+export const leesfout = createStore(false)
 export const agendas = createStore<Agenda[]>([])
 export const afspraken = createStore<Afspraak[]>([])
 /** De dag waar je naar kijkt. */
@@ -63,6 +65,13 @@ export const mislukt = (wat: string) => (e: unknown) => record(wat, String((e as
 
 let bezig: Promise<void> | null = null
 let nogEens = false
+/** Loopt er nog een tweede poging? Android geeft soms even geen antwoord, bijvoorbeeld net na het opstarten. */
+let poging: ReturnType<typeof setTimeout> | null = null
+const klaarMetProberen = () => {
+  if (poging) clearTimeout(poging)
+  poging = null
+  leesfout.set(false)
+}
 /** Leest opnieuw wat er om de gekozen dag heen staat. Vaker aanroepen mag: het wordt er hoogstens één extra. */
 export function ververs(): Promise<void> {
   nogEens = true
@@ -72,6 +81,7 @@ export function ververs(): Promise<void> {
         nogEens = false
         if (!telefoon.mag()) {
           if (toegang.get() !== 'nooit') toegang.set('nee')
+          klaarMetProberen()
           return
         }
         await leesAgendas()
@@ -83,10 +93,15 @@ export function ververs(): Promise<void> {
         afspraken.set(ver ? [...om, ...(await leesTussen(vandaag, shift(vandaag, 1))).filter((a) => !om.some((b) => b.sleutel === a.sleutel))] : om)
         toegang.set('ja')
         gelezen.set(true)
+        klaarMetProberen()
       }
     } catch (e) {
       mislukt('agenda lezen mislukt')(e)
-      gelezen.set(true)
+      if (poging || leesfout.get()) {
+        if (poging) clearTimeout(poging)
+        poging = null
+        leesfout.set(true)
+      } else poging = setTimeout(() => void ververs(), 1500)
     } finally {
       bezig = null
     }

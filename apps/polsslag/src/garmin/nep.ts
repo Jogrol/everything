@@ -193,6 +193,6 @@ export function nep({ jaren = 3, nu = () => Date.now(), leeg = false } = {}) {
       return l ? new Response(zipSync({ [`${l.id}_ACTIVITY.fit`]: maakFit(l, true, 0.004) }) as BodyInit) : new Response('', { status: 404 })
     }
     const x = antwoord(url.pathname, url.searchParams)
-    return x === null ? new Response(null, { status: 204 }) : Response.json(x)
+    return x === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(x))
   }
 }

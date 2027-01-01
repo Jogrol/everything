@@ -4,21 +4,28 @@ import { Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { useTint } from '../muziek/tinten'
 import { nummerNu, useSpeler, wissel } from '../spotify/speler'
 import { styles } from './Basis'
 import { MiniPlaat } from './MiniPlaat'
 
-/** Een gewone pagina, met onderaan de balk als er een plaat op ligt. De melding staat al in de schil. */
-export function Vlak({ children }: { children: ReactNode }) {
+/** Een gewone pagina, met onderaan de balk als er een plaat op ligt. De melding staat al in de schil. `kleur` laat de grond meekleuren. */
+export function Vlak({ children, kleur }: { children: ReactNode; kleur?: string }) {
   const { ground } = useTone()
   const ligt = !!nummerNu(useSpeler())
   return (
-    <Screen ground={ground} fade={ground} toast={false} bar={ligt && <Balk />}>
+    <Screen ground={ground} fade={kleur ? undefined : ground} toast={false} bar={ligt && <Balk />}>
+      {kleur && <Grond kleur={kleur} />}
       {children}
     </Screen>
   )
+}
+
+function Grond({ kleur }: { kleur: string }) {
+  const stijl = useAnimatedStyle(() => ({ backgroundColor: withTiming(kleur, { duration: 700 }) }))
+  return <Animated.View style={[StyleSheet.absoluteFill, stijl]} />
 }
 
 function Balk() {

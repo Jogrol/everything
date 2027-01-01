@@ -3,6 +3,7 @@ import { createStore, useStore, type Store } from '@mini/shared/lib/store'
 import { useEffect, useState } from 'react'
 import { SpotifyFout, vraag } from './api'
 import { isProef } from './inlog'
+import type { Kaart } from '../muziek/tien'
 import { naarAlbum, naarLijst, naarNummer, type Album, type Artiest, type Lijst, type Nummer } from './vormen'
 
 /** Bewaart op het toestel wat Spotify vertelde, zodat alles er direct staat en er weinig verkeer nodig is. */
@@ -34,10 +35,15 @@ export const lijsten = bewaard<Lijst[] | null>('lijsten', null)
 export const albums = bewaard<Album[] | null>('albums', null)
 export const gevolgd = bewaard<Artiest[] | null>('artiesten', null)
 export const favorieten = bewaard<Nummer[] | null>('favorieten', null)
+/** Wat er nu in de platenbak ligt en bij welk dagdeel dat hoort; `tien.ts` vult hem. */
+export const tien = bewaard<{ deel: string; platen: Kaart[] } | null>('tien', null)
+/** Wat er laatst in de bak lag, nieuwste eerst. */
+export const gezien = bewaard<string[]>('gezien', [])
 export const gezocht = bewaard<string[]>('gezocht', [])
 /** De laatste fout bij het laden, tot het weer lukt. */
 export const laadFout = createStore<unknown>(null)
 export const MAX_FAVORIETEN = 1000
+export const MAX_ALBUMS = 500
 export const FAVORIETEN = 'favorieten'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- antwoorden van Spotify, uitgelezen in vormen.ts */
@@ -83,7 +89,7 @@ export function laadBieb(nu = false) {
       ik.set(mij)
       const stukken = await Promise.allSettled([
         alles('/me/playlists', 50, 500).then((l) => lijsten.set(l.filter(Boolean).map((p) => naarLijst(p, mij)))),
-        alles('/me/albums', 50, 500).then((l) => albums.set(l.filter((i) => i?.album).map((i) => naarAlbum(i.album)))),
+        alles('/me/albums', 50, MAX_ALBUMS).then((l) => albums.set(l.filter((i) => i?.album).map((i) => ({ ...naarAlbum(i.album), sinds: i.added_at?.slice(0, 4) })))),
         vraag('GET', '/me/following', { type: 'artist', limit: 50 }).then((r) => gevolgd.set(r.artists.items.map((a: any) => ({ id: a.id, naam: a.name })))),
         laadFavorieten(),
       ])
@@ -230,6 +236,8 @@ export function vergeetAlles() {
   albums.set(null)
   gevolgd.set(null)
   favorieten.set(null)
+  tien.set(null)
+  gezien.set([])
   gezocht.set([])
   bekendeLijsten.set({})
   laadFout.set(null)

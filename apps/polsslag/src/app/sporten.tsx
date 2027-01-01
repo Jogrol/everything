@@ -4,7 +4,8 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
-import { useMemo, useState } from 'react'
+import { useLocalSearchParams } from 'expo-router'
+import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Balk } from '../components/Balk'
@@ -26,6 +27,12 @@ export default function Sporten() {
   const [i, zetI] = useState(0)
   const sport = useMemo(() => hoofdsport(sporten), [sporten])
   const W = useMemo(() => weken(sporten, sport), [sporten, sport])
+  const { week } = useLocalSearchParams<{ week?: string }>()
+  useEffect(() => {
+    const k = W.findIndex((x) => x.id === week)
+    if (k >= 0) zetI(k)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [week])
   const top = Math.max(1, ...W.map((w) => w.km))
   const w = W[i] ?? W[0]!
   const breed = (width - 2 * KANT + 6) / 9

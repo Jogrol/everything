@@ -30,10 +30,11 @@ export function ShopSheet({ open, onClose, recipe }: { open: boolean; onClose: (
       const entries = recipe.ingredients
         .filter((_, n) => picked.includes(n))
         .map((i) => ({ name: listName(i.name), quantity: ingredientQuantity(i, factor) }))
-      const items = await shop.addMany(entries)
+      const { count, later } = await shop.addMany(entries)
       haptic('success')
       onClose()
-      toast(`${items.length} op de lijst gezet`, { label: 'Bekijk', run: () => openApp('boodschappen') }, 5000, 'lijst')
+      if (later) toast(`Geen bereik. ${count === 1 ? 'Het gaat' : `De ${count} gaan`} later naar de lijst.`, undefined, 5000)
+      else toast(`${count} op de lijst gezet`, { label: 'Bekijk', run: () => openApp('boodschappen') }, 5000, 'lijst')
     } catch {
       toast('Op de lijst zetten lukte niet.')
     } finally {

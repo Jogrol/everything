@@ -293,13 +293,15 @@ export const speelHier = (speel = speler.get().speelt) =>
 
 /** Spotify zegt niet welk toestel dit is; de naam klopt meestal, anders de enige telefoon. */
 export function dezeTelefoon(lijst: Apparaat[], naam: string | null | undefined = Constants.deviceName) {
-  const telefoons = lijst.filter((d) => d.soort.toLowerCase() === 'smartphone')
+  const telefoons = lijst.filter((d) => !d.vast && d.soort.toLowerCase() === 'smartphone')
   return telefoons.find((d) => d.naam === naam) ?? (telefoons.length === 1 ? telefoons[0] : undefined)
 }
 
 export async function apparaten(): Promise<Apparaat[]> {
   const r = await vraag('GET', '/me/player/devices')
-  return (r?.devices ?? []).filter((d: { is_restricted?: boolean }) => !d.is_restricted).map(naarApparaat)
+  const lijst: Apparaat[] = (r?.devices ?? []).map(naarApparaat)
+  record('speakers', lijst.map((d) => [d.naam, d.soort, d.vast ? 'alleen via Spotify-app' : 'web', d.actief ? 'actief' : ''].filter(Boolean).join(', ')))
+  return lijst
 }
 
 function opzetVan(p: Plaat, kant: number, nr: number, ms = 0): Opzet {
@@ -388,7 +390,23 @@ export const zetVolume = (v: number) => {
   const a = speler.get().apparaat
   return opdrachtAan('volume', () => bedien('PUT', 'volume', { volume_percent: Math.round(v) }, 'volume', Math.round(v)), { apparaat: a && { ...a, volume: v } })
 }
-export const speelOp = (a: Apparaat) => opdrachtAan('andere speaker', () => vraag('PUT', '/me/player', {}, { device_ids: [a.id], play: speler.get().speelt }), { apparaat: a })
+/** Een speaker als Sonos kiezen mag alleen Spotify zelf. Staat hij daar eenmaal aan, dan bedient deze app hem gewoon. */
+const kiesInSpotify = (naam: string) => toast(`Kies ${naam} één keer in Spotify, bij het speakertje onderin. Daarna bedien je hem hier.`, { label: 'Open Spotify', run: openSpotify }, 15_000)
+
+export const speelOp = (a: Apparaat) =>
+  opdrachtAan(
+    `naar ${a.naam}`,
+    async () => {
+      try {
+        await vraag('PUT', '/me/player', {}, { device_ids: [a.id], play: speler.get().speelt })
+      } catch (fout) {
+        if (!weigert(fout) && !a.vast) throw fout
+        kiesInSpotify(a.naam)
+        throw new Gemeld()
+      }
+    },
+    { apparaat: a },
+  )
 
 export async function wachtrij(): Promise<Nummer[]> {
   const r = await vraag('GET', '/me/player/queue')
@@ -452,6 +470,7 @@ export async function kijk() {
       }
       record(achter ? 'niet overgenomen' : 'overgenomen', { opdracht: mijn, op: achter ?? undefined, ms: nu - verwacht.sinds })
       bleef = achter === 'nummer'
+      if (achter === 'speaker' && voor.apparaat?.vast) kiesInSpotify(voor.apparaat.naam)
       verwacht = null
     }
     if (!stand.nummer) {

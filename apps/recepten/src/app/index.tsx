@@ -1,15 +1,19 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipeNotices, useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
+import { useOrigin } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
+import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 import { Dish, Photo, usePhoto } from '../components/DishImage'
 import { EmptyState } from '../components/EmptyState'
 import { ListButton } from '../components/ListButton'
@@ -45,6 +49,19 @@ export default function DeckScreen() {
     deck.current?.scrollToOffset({ offset: next * width, animated: Math.abs(next - latest.current) === 1 })
   }
 
+  const open = useStable((r: Recipe) => router.push(`/r/${r.id}`))
+  const step = useStable(go)
+  const scroll = useSharedValue(place * width)
+  const show = (at: number) => all[at] && frontId.set(all[at].id)
+  const nearest = useSharedValue(place)
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scroll.set(e.contentOffset.x)
+    const at = Math.round(e.contentOffset.x / width)
+    if (at === nearest.get()) return
+    nearest.set(at)
+    scheduleOnRN(show, at)
+  })
+
   return (
     <Screen
       ground={color.receptenGrond}
@@ -58,7 +75,7 @@ export default function DeckScreen() {
       }
       sheets={front && <ShopSheet open={shopping} onClose={() => setShopping(false)} recipe={front} />}
     >
-      <FlatList
+      <Animated.FlatList
         ref={deck}
         horizontal
         pagingEnabled
@@ -70,14 +87,11 @@ export default function DeckScreen() {
         windowSize={5}
         initialScrollIndex={place || undefined}
         getItemLayout={(_, index) => ({ length: width, offset: index * width, index })}
-        scrollEventThrottle={32}
-        onScroll={(e) => {
-          const at = all[Math.round(e.nativeEvent.contentOffset.x / width)]
-          if (at) frontId.set(at.id)
-        }}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
         renderItem={({ item, index }) => (
           <View style={{ width, alignItems: 'center' }}>
-            <Card recipe={item} {...card} place={`${index + 1} van ${all.length}`} onPress={() => router.push(`/r/${item.id}`)} onGo={all.length > 1 ? go : null} />
+            <Card recipe={item} {...card} scroll={scroll} at={index * width} step={width} place={`${index + 1} van ${all.length}`} onPress={open} onGo={all.length > 1 ? step : null} />
           </View>
         )}
       />
@@ -91,23 +105,36 @@ interface CardProps {
   width: number
   height: number
   place: string
-  onPress: () => void
+  /** Hoe ver de stapel is geveegd, waar deze kaart ligt, en hoe breed een stap is. */
+  scroll: SharedValue<number>
+  at: number
+  step: number
+  onPress: (recipe: Recipe) => void
   onGo: ((by: 1 | -1) => void) | null
 }
 
-function Card({ recipe, width, height, place, onPress, onGo }: CardProps) {
+const Card = memo(function Card({ recipe, width, height, place, scroll, at, step, onPress, onGo }: CardProps) {
+  const { ref, from } = useOrigin(radius.card)
   const { photo, onBroken } = usePhoto(recipe)
   const room = height - FOOT
   const dish = Math.min(width + 2, room - 54)
+  // Onder je vinger wijkt de kaart iets terug; het bord rolt erin en eruit
+  const back = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(Math.abs(scroll.get() - at) / step, [0, 1], [1, 0.94], 'clamp') }] }))
+  const roll = useAnimatedStyle(() => {
+    const d = Math.max(-1, Math.min(1, (at - scroll.get()) / step))
+    return { transform: [{ translateX: d * 46 }, { rotate: `${d * 38}deg` }] }
+  })
   return (
-    <View style={[styles.card, { width, height, backgroundColor: groundOf(recipe) }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} onPress={onPress} style={StyleSheet.absoluteFill}>
+    <Animated.View ref={ref} collapsable={false} style={[styles.card, { width, height, backgroundColor: groundOf(recipe) }, back]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} onPress={() => from(() => onPress(recipe))} style={StyleSheet.absoluteFill}>
         {photo ? (
           <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ width, height: room - 22 }} />
         ) : (
           <>
             <View style={[styles.under, { left: (width - dish * 0.94) / 2, top: 34 + dish * 0.03, width: dish * 0.94, height: dish * 0.94 }]} />
-            <Dish recipe={recipe} size={dish} style={{ position: 'absolute', left: (width - dish) / 2, top: 34 }} />
+            <Animated.View style={[{ position: 'absolute', left: (width - dish) / 2, top: 34 }, roll]}>
+              <Dish recipe={recipe} size={dish} />
+            </Animated.View>
           </>
         )}
         <View style={styles.text}>
@@ -133,9 +160,9 @@ function Card({ recipe, width, height, place, onPress, onGo }: CardProps) {
           <Round label="Volgend recept" icon="door" size={22} box={48} fill={color.glass} onPress={() => onGo(1)} />
         </View>
       )}
-    </View>
+    </Animated.View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, overflow: 'hidden' },

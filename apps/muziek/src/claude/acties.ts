@@ -1,21 +1,21 @@
 import { defineAction, Refusal, type AnyAction, type Call, type Done } from '@mini/shared/agent/define'
-import { createStore } from '@mini/shared/lib/store'
+import { best } from '@mini/shared/agent/find'
+import { go, goBack, path } from '@mini/shared/agent/screen'
 import { currentToast } from '@mini/shared/lib/toast'
-import { router, type Href } from 'expo-router'
+import { router } from 'expo-router'
 import { AppState } from 'react-native'
 import { sluit, toon } from '../components/bladStand'
 import { tabStand, type Tab } from '../components/tabStand'
+import { bakTekst } from '../muziek/tien'
 import { uitleg } from '../spotify/api'
-import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, zetInLijst, zoek } from '../spotify/bieb'
+import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, tien, zetInLijst, zoek } from '../spotify/bieb'
 import { inlog } from '../spotify/inlog'
 import * as sp from '../spotify/speler'
+import { tienAndere, vooraan, zorgTien } from '../spotify/tien'
 import type { Nummer } from '../spotify/vormen'
-import { beste, plaatVan, vindAlbum, vindArtiest, vindLijst, vindNummer } from './vind'
+import { plaatVan, vindAlbum, vindArtiest, vindLijst, vindNummer } from './vind'
 
 /** Alles wat je in Muziek kunt doen, voor Claude. Roept dezelfde functies aan als de knoppen. */
-
-/** Het scherm dat open is; de schil houdt dit bij. */
-export const pad = createStore('/')
 
 const WAT = ['artiest', 'album', 'lijst', 'nummer'] as const
 const naam = { type: 'string', optional: true, description: 'Naam zoals de gebruiker hem noemde. Weglaten betekent: van wat er nu speelt.' } as const
@@ -25,9 +25,8 @@ const DICHT = 'Wil de gebruiker het nu horen, gebruik dan de Spotify-koppeling a
 const kort = (n: Nummer) => ({ titel: n.titel, artiest: n.artiest })
 const ga = (naarPad: string) => {
   sluit()
-  if (pad.get() !== naarPad) router.push(naarPad as Href)
+  go(naarPad)
 }
-const terug = { label: 'Terug', run: () => router.canGoBack() && router.back() } as const
 /** Even laten zien waar we zijn. Is de app niet in beeld, dan valt er niets te laten zien en staan wekkers stil. */
 const laatZien = (ms: number) => (AppState.currentState === 'active' ? new Promise<void>((klaar) => setTimeout(klaar, ms)) : Promise.resolve())
 
@@ -122,12 +121,32 @@ const speel = defineAction({
   }),
 })
 
+const naarBak = () => {
+  sluit()
+  if (path.get() !== '/') router.dismissTo('/')
+}
+const inBak = () => {
+  const platen = tien.get()?.platen ?? []
+  return { voor: bakTekst(new Date(), platen.length).onder, platen: platen.map((a) => ({ titel: a.titel, artiest: a.artiest, jaar: a.jaar, waarom: a.waarom })), vooraan: platen[vooraan.get()]?.titel ?? null }
+}
+
+const tienAnderePlaten = defineAction({
+  name: 'tien_andere_platen',
+  description: 'Legt meteen tien andere albums uit de likes in de platenbak, de startpagina van Muziek. Voor "verras me", "geef me iets anders om te ontdekken". Speelt niets af; dat doe je daarna met speel.',
+  input: {},
+  run: met(async () => {
+    naarBak()
+    const terug = await tienAndere()
+    return { result: inBak(), said: 'legde tien andere platen in de bak', back: { label: 'Zet terug', run: terug } }
+  }),
+})
+
 const TABS = ['lijsten', 'albums', 'artiesten', 'nummers'] as const satisfies readonly Tab[]
 const open = defineAction({
   name: 'open',
   description: 'Gaat in Muziek naar een scherm zonder iets af te spelen, en geeft terug wat erop staat. Voor "laat ... zien", "ga naar ...", "wat staat er op ...".',
   input: {
-    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
+    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'platenbak', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'platenbak is de startpagina met tien albums uit de likes, die elke ochtend en avond om zes uur wisselen; met naam erbij komt die plaat vooraan; artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
     naam,
     artiest,
   },
@@ -136,20 +155,20 @@ const open = defineAction({
       const a = await vindArtiest(naam ?? artiest)
       ga(`/artiest/${a.id}`)
       const { albums: platen } = await haalArtiest(a.id)
-      return { result: { artiest: a.naam, albums: platen.map((p) => ({ titel: p.titel, jaar: p.jaar })) }, said: `opende ${a.naam}`, back: terug }
+      return { result: { artiest: a.naam, albums: platen.map((p) => ({ titel: p.titel, jaar: p.jaar })) }, said: `opende ${a.naam}`, back: goBack }
     }
     if (scherm === 'album') {
       const a = await vindAlbum(naam, artiest)
       ga(`/album/${a.id}`)
       const { nummers } = await haalAlbum(a.id)
-      return { result: { album: a.titel, artiest: a.artiest, jaar: a.jaar, nummers: nummers.map((n) => n.titel) }, said: `opende ${a.titel}`, back: terug }
+      return { result: { album: a.titel, artiest: a.artiest, jaar: a.jaar, nummers: nummers.map((n) => n.titel) }, said: `opende ${a.titel}`, back: goBack }
     }
     if (scherm === 'lijst') {
       if (!naam) throw new Refusal('Welke lijst?')
       const l = await vindLijst(naam)
       ga(`/lijst/${l.id}`)
       const nummers = l.id === FAVORIETEN ? (favorieten.get() ?? []) : (await haalLijst(l.id)).nummers
-      return { result: { lijst: l.titel, aantal: nummers.length, nummers: nummers.slice(0, 100).map(kort) }, said: `opende ${l.titel}`, back: terug }
+      return { result: { lijst: l.titel, aantal: nummers.length, nummers: nummers.slice(0, 100).map(kort) }, said: `opende ${l.titel}`, back: goBack }
     }
     if (scherm === 'wachtrij' || scherm === 'speakers') {
       toon(scherm === 'wachtrij' ? 'rij' : 'waar')
@@ -160,13 +179,22 @@ const open = defineAction({
       ga('/draaitafel')
       return { result: { open: 'draaitafel' } }
     }
+    if (scherm === 'platenbak') {
+      naarBak()
+      await zorgTien()
+      const platen = tien.get()?.platen ?? []
+      const doel = naam ? best(platen, naam, (a) => a.titel) : null
+      if (naam && !doel) throw new Refusal(`"${naam}" ligt nu niet in de platenbak.`)
+      if (doel) vooraan.set(platen.indexOf(doel))
+      return { result: inBak(), said: doel ? `legde ${doel.titel} vooraan` : 'opende de platenbak' }
+    }
     const was = tabStand.get()
-    sluit()
-    if (pad.get() !== '/') router.dismissTo('/')
+    const open = path.get() === '/bibliotheek'
     tabStand.set(scherm)
+    ga('/bibliotheek')
     await laadBieb()
     const inhoud = { lijsten: () => (lijsten.get() ?? []).map((l) => l.titel), albums: () => (albums.get() ?? []).map((a) => ({ titel: a.titel, artiest: a.artiest })), artiesten: () => null, nummers: () => (favorieten.get() ?? []).slice(0, 100).map(kort) }[scherm]()
-    return { result: { open: scherm, inhoud }, said: `opende je ${scherm === 'nummers' ? 'favorieten' : scherm}`, back: { label: 'Terug', run: () => tabStand.set(was) } }
+    return { result: { open: scherm, inhoud }, said: `opende je ${scherm === 'nummers' ? 'favorieten' : scherm}`, back: open ? { label: 'Terug', run: () => tabStand.set(was) } : goBack }
   }),
 })
 
@@ -176,18 +204,16 @@ const zoekActie = defineAction({
   input: { tekst: { type: 'string', description: 'Waar je op zoekt' } },
   run: met(async ({ tekst }) => {
     sluit()
-    const naarPad = { pathname: '/zoek', params: { q: tekst } } as const
-    if (pad.get() === '/zoek') router.setParams({ q: tekst })
-    else router.push(naarPad)
+    go('/zoek', { q: tekst })
     const r = await zoek(tekst)
     onthoudZoek(tekst)
-    return { result: { nummers: r.nummers.map(kort), albums: r.albums.map((a) => ({ titel: a.titel, artiest: a.artiest })), lijsten: r.lijsten.map((l) => l.titel) }, said: `zocht op ${tekst}`, back: terug }
+    return { result: { nummers: r.nummers.map(kort), albums: r.albums.map((a) => ({ titel: a.titel, artiest: a.artiest })), lijsten: r.lijsten.map((l) => l.titel) }, said: `zocht op ${tekst}`, back: goBack }
   }),
 })
 
 const stand = defineAction({
   name: 'stand',
-  description: 'Wat er nu speelt in Muziek, op welke speaker, en welk scherm open is. Roep dit aan bij "dit nummer", "wat is dit" of "wat speelt er".',
+  description: 'Wat er nu speelt in Muziek, op welke speaker, en welk scherm open is. Roep dit aan bij "dit nummer", "deze plaat", "wat is dit" of "wat speelt er".',
   input: {},
   readOnly: true,
   run: met(async () => {
@@ -196,7 +222,8 @@ const stand = defineAction({
     const n = sp.nummerNu(s)
     return {
       result: {
-        scherm: pad.get(),
+        scherm: path.get() === '/' ? 'platenbak' : path.get(),
+        vooraan_in_de_bak: path.get() === '/' ? inBak().vooraan : undefined,
         speelt: s.speelt,
         nummer: n && { ...kort(n), album: n.album, seconden: Math.round(sp.plekNu(s) / 1000), duur: Math.round(n.duur / 1000) },
         van: s.plaat?.bron.titel ?? null,
@@ -242,7 +269,7 @@ const spoel = defineAction({
     if (!s.plaat) throw new Refusal('Er ligt niets op de draaitafel.')
     if (seconden === undefined && !nummer) throw new Refusal('Waarheen?')
     const alle = s.plaat.kanten.flatMap((k, kant) => k.map((n, nr) => ({ n, kant, nr })))
-    const doel = nummer ? beste(alle, nummer, (x) => x.n.titel) : { n: sp.nummerNu(s)!, kant: s.kant, nr: s.nr }
+    const doel = nummer ? best(alle, nummer, (x) => x.n.titel) : { n: sp.nummerNu(s)!, kant: s.kant, nr: s.nr }
     if (!doel) throw new Refusal(`"${nummer}" staat niet op ${s.plaat.bron.titel}.`)
     const ms = (seconden ?? 0) * 1000
     if (ms >= doel.n.duur) throw new Refusal(`${doel.n.titel} duurt maar ${Math.round(doel.n.duur / 1000)} seconden.`)
@@ -269,7 +296,7 @@ const instellen = defineAction({
       if (/telefoon/i.test(speaker)) await lukt(sp.speelHier())
       else {
         const lijst = await sp.apparaten()
-        const doel = beste(lijst, speaker, (a) => a.naam)
+        const doel = best(lijst, speaker, (a) => a.naam)
         if (!doel) throw new Refusal(`Spotify ziet "${speaker}" nu niet. Wel: ${lijst.map((a) => a.naam).join(', ') || 'geen enkele speaker'}.`)
         await lukt(sp.speelOp(doel))
       }
@@ -349,7 +376,7 @@ const haalUitLijstActie = defineAction({
     const l = await vindLijst(lijst, true)
     const erin = l.id === FAVORIETEN ? (favorieten.get() ?? []) : (await haalLijst(l.id)).nummers
     const nu = naam ? null : await vindNummer()
-    const n = nu ? erin.find((x) => x.uri === nu.uri) : beste(erin, naam!, (x) => x.titel)
+    const n = nu ? erin.find((x) => x.uri === nu.uri) : best(erin, naam!, (x) => x.titel)
     if (!n) throw new Refusal(`${nu ? nu.titel : `"${naam}"`} staat niet in ${l.titel}.`)
     await haalUit(l.id, n)
     return { result: { weggehaald: kort(n), lijst: l.titel }, said: `haalde ${n.titel} uit ${l.titel}`, back: { label: 'Zet terug', run: () => zetIn(l.id, n) } }
@@ -368,4 +395,4 @@ const bewaarAlbumActie = defineAction({
   }),
 })
 
-export const acties: readonly AnyAction[] = [speel, open, zoekActie, stand, bedien, spoel, instellen, speelHierna, maakLijstActie, zetInLijstActie, haalUitLijstActie, bewaarAlbumActie]
+export const acties: readonly AnyAction[] = [speel, open, tienAnderePlaten, zoekActie, stand, bedien, spoel, instellen, speelHierna, maakLijstActie, zetInLijstActie, haalUitLijstActie, bewaarAlbumActie]

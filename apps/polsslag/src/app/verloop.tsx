@@ -1,5 +1,5 @@
 import { Segment } from '@mini/shared/ui/Buttons'
-import { useClaudeNote } from '@mini/shared/ui/ClaudeSheet'
+import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
@@ -21,7 +21,7 @@ const HOOG = 216
 const IDS = Object.keys(MATEN) as MaatId[]
 
 export default function VerloopScherm() {
-  const params = useLocalSearchParams<{ maat?: string }>()
+  const params = useLocalSearchParams<{ maat?: string; periode?: string }>()
   const dagen = useDagen()
   const insets = useSafeAreaInsets()
   const { width } = useFrame()
@@ -29,15 +29,20 @@ export default function VerloopScherm() {
   const [span, zetSpan] = useState<Span>('maand')
   const [i, zetI] = useState<number | null>(null)
   const rol = useRef<ComponentRef<typeof ScrollView>>(null)
-  const { claudeButton, claudeSheet } = useClaudeNote('Claude kan je gezondheidsgegevens nog niet lezen. Ze staan alleen op deze telefoon, want wat in Thuis staat kan je hele huishouden zien.')
+  const { claudeButton, claudeSheet } = useClaudeControl(
+    'Je gezondheid staat alleen op deze telefoon. Zet je dit aan, dan krijgt Claude te horen waar je naar vraagt, terwijl deze app open is. Dat antwoord wordt niet in Thuis bewaard; het staat daarna wel in je gesprek met Claude.',
+  )
 
   useEffect(() => {
     if (params.maat && params.maat in MATEN) zetId(params.maat as MaatId)
-  }, [params.maat])
+    if (params.periode) zetSpan(params.periode as Span)
+    zetI(null)
+  }, [params.maat, params.periode])
 
   const m = maat(id)
   const v = useMemo(() => verloop(dagen, id, span), [dagen, id, span])
   const alles = useMemo(() => heeftAlles(dagen), [dagen])
+  const nieuwste = useMemo(() => new Map(IDS.map((k) => [k, laatste(dagen, k)])), [dagen])
   const gekozen = i === null ? null : (v.punten[i] ?? null)
   const w = gekozen ? gekozen.v : v.gemiddeld
   const spans: [Span, string][] = [['maand', 'Maand'], ['jaar', 'Jaar'], ...(alles ? [['alles', 'Alles'] as [Span, string]] : [])]
@@ -76,7 +81,7 @@ export default function VerloopScherm() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: EDGE, marginTop: 20 }}>
           {IDS.map((k) => {
             const aan = k === id
-            const l = laatste(dagen, k)
+            const l = nieuwste.get(k)
             return (
               <Pressable
                 key={k}
