@@ -17,7 +17,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 - `apps/<naam>/` is een zelfstandige Expo-app met Expo Router: schermen in `src/app`, onderdelen in `src/components`.
 - `packages/shared/` is de gezamenlijke basis:
   - `ui/` huisstijl (letter Geist, lichte grond, witte kaarten, één kleur per app), knoppen, panelen, inlogscherm
-  - `lib/` inloggen, gegevens (offline kopie, live meelopen, terugdraaien bij fouten), naar een andere app springen
+  - `lib/` inloggen, gegevens (offline kopie, live meelopen; zonder bereik blijven wijzigingen staan en gaan later in volgorde mee (`outbox.ts`), alleen bij een weigering gaan ze terug), naar een andere app springen
   - `shopping/`, `recipes/`, `costs/` en `todos/` de regels achter boodschappen, recepten, kosten en taken, dezelfde als in Thuis
   - `app.js` de instellingen die elke app deelt; een app vult in `app.config.js` alleen zijn eigen naam, kleur en versie in
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
