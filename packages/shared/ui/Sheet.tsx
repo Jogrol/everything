@@ -18,6 +18,10 @@ interface Props {
   /** Vast onderaan, boven het toetsenbord. */
   footer?: ReactNode
   children: ReactNode
+  /** Kleur van het paneel, voor een donkere app. */
+  fill?: string
+  /** Tekstkleur van de titel. */
+  ink?: string
 }
 
 /** Paneel van onderen: sluit met de terugknop, een tik ernaast of door het omlaag te vegen. */
@@ -27,7 +31,7 @@ export function Sheet(props: Props) {
   return mounted ? <Panel {...props} onGone={() => setMounted(false)} /> : null
 }
 
-function Panel({ open, onClose, onGone, title, top, footer, children }: Props & { onGone: () => void }) {
+function Panel({ open, onClose, onGone, title, top, footer, children, fill, ink }: Props & { onGone: () => void }) {
   const insets = useSafeAreaInsets()
   const { height: screen } = useFrame()
   // Negatief zolang het toetsenbord open is
@@ -68,10 +72,10 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#17191B52' }, backdrop]}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Sluit" accessibilityRole="button" />
       </Animated.View>
-      <Animated.View onLayout={(e) => height.set(e.nativeEvent.layout.height)} style={[styles.panel, room, panel]}>
+      <Animated.View onLayout={(e) => height.set(e.nativeEvent.layout.height)} style={[styles.panel, fill ? { backgroundColor: fill } : null, room, panel]}>
         <GestureDetector gesture={drag}>
           <View style={styles.header} collapsable={false}>
-            {typeof title === 'string' ? <Title>{title}</Title> : title}
+            {typeof title === 'string' ? <Title color={ink}>{title}</Title> : title}
           </View>
         </GestureDetector>
         {top && <View style={styles.top}>{top}</View>}

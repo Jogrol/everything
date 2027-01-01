@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet } from 'react-native'
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated'
+import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStore } from '../lib/store'
 import { currentToast, dismissToast } from '../lib/toast'
@@ -8,18 +8,19 @@ import { aboveBar, color, EDGE, shadow } from './theme'
 
 export const TOAST_HEIGHT = 70
 
-export function ToastHost({ lift = 0 }: { lift?: number }) {
+/** `atTop` voor een scherm met de bediening onderaan. */
+export function ToastHost({ lift = 0, atTop }: { lift?: number; atTop?: boolean }) {
   const toast = useStore(currentToast)
-  const { bottom } = useSafeAreaInsets()
+  const { top, bottom } = useSafeAreaInsets()
   if (!toast) return null
   const list = toast.tone === 'lijst'
   return (
     <Animated.View
       key={toast.id}
-      entering={FadeInDown.duration(250)}
-      exiting={FadeOutDown.duration(180)}
+      entering={(atTop ? FadeInUp : FadeInDown).duration(250)}
+      exiting={(atTop ? FadeOutUp : FadeOutDown).duration(180)}
       accessibilityLiveRegion="polite"
-      style={[styles.toast, { bottom: aboveBar(bottom) + lift, backgroundColor: list ? color.boodschappen : color.white }]}
+      style={[styles.toast, atTop ? { top: top + 8 } : { bottom: aboveBar(bottom) + lift }, { backgroundColor: list ? color.boodschappen : color.white }]}
     >
       <Txt size={16} weight={550} style={{ flex: 1, lineHeight: 20 }}>
         {toast.text}

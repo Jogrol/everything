@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'nl.jogrol.spotifylokaal'
+version = '1.0.0'
+
+android {
+  namespace "nl.jogrol.spotifylokaal"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    consumerProguardFiles "consumer-rules.pro"
+  }
+}
+
+dependencies {
+  // Expo maakt dit project van de aar in expo-module.config.json, met de naam van de module ervoor
+  implementation project(':spotifylokaal$spotify-app-remote')
+  implementation 'com.google.code.gson:gson:2.11.0'
+}
