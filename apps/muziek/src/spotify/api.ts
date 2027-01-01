@@ -1,3 +1,4 @@
+import { record } from '@mini/shared/lib/log'
 import { isProef, toegang } from './inlog'
 import { nepHaal } from './nep'
 
@@ -18,8 +19,27 @@ const slaap = (ms: number) => new Promise((klaar) => setTimeout(klaar, ms))
 /** Is de dagelijkse ruimte op, dan vragen we niets meer tot het weer mag. */
 let dicht = 0
 
+/** Elke opdracht en elke weigering komt in het logboek; gewone vragen niet, en nooit de sleutel of wat je zocht. */
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- wordt uitgelezen in vormen.ts */
 export async function vraag(methode: Methode, pad: string, velden: Velden = {}, lijf?: unknown): Promise<any> {
+  const begin = Date.now()
+  const schrijf = (uitkomst: string) => record(`${methode} ${pad}`, { ...(methode === 'GET' ? {} : { ...velden, ...kort(lijf) }), uitkomst, ms: Date.now() - begin })
+  try {
+    const r = await haal(methode, pad, velden, lijf)
+    if (methode !== 'GET') schrijf('ok')
+    return r
+  } catch (fout) {
+    schrijf(fout instanceof Error ? fout.message : String(fout))
+    throw fout
+  }
+}
+const kort = (lijf: unknown) => {
+  const { uris, ...rest } = (lijf ?? {}) as { uris?: unknown[] }
+  return uris ? { ...rest, uris: uris.length, eerste: uris[0] } : rest
+}
+
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- wordt uitgelezen in vormen.ts */
+async function haal(methode: Methode, pad: string, velden: Velden, lijf?: unknown): Promise<any> {
   const zoek = new URLSearchParams(Object.entries(velden).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]]))).toString()
   const adres = zoek ? `${pad}?${zoek}` : pad
   if (isProef) return nepHaal(methode, adres, lijf)
