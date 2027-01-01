@@ -43,6 +43,10 @@ const lines = {
   erbij: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   album: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
   hart: '<path d="M12 19.5C7 16 4.5 13 4.5 9.8A3.8 3.8 0 0 1 12 8.300a3.800 3.800 0 0 1 7.500 1.500C19.500 13 17 16 12 19.500Z"/>',
+  horloge: '<circle cx="12" cy="12" r="6"/><path d="m9 6.700.6-4.200h4.800l.6 4.200M9 17.300l.6 4.200h4.800l.6-4.200"/>',
+  puls: '<path d="M3 12.500h4l2.300-6 4 11.500 2.700-5.500h5"/>',
+  sport: '<path d="M6 19c-2.500 0-3-3.500-.5-4.200l10-2.600C18 11.500 17.500 8 15 8H9"/><circle cx="18.500" cy="5.500" r="2"/><path d="M9 19h9"/>',
+  staven: '<path d="M5 19v-5M10 19V9M15 19v-7M20 19V5"/>',
 }
 /** Gevuld, voor de bediening van muziek. Het teken van Spotify blijft zoals Spotify het tekent, in één kleur en minstens 21 breed. */
 const solids = {

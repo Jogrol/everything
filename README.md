@@ -10,6 +10,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Taken | `apps/taken` | `nl.jogrol.taken` | blauw |
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
+| Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
 
 ## Zo zit het in elkaar
 
@@ -34,7 +35,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -99,6 +100,18 @@ Eénmalig een eigen app aanmaken op [developer.spotify.com/dashboard](https://de
 - Android-pakket `nl.jogrol.muziek` met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
 
 Zet de Client ID in `apps/muziek/.env.local`, zie `.env.example`. Het Client Secret is niet nodig en hoort nergens in deze repo. Zonder Client ID draait de app met verzonnen platen en zonder geluid.
+
+## Polsslag
+
+Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
+
+- **De weg**: horloge, Garmin Connect op de telefoon, Garmins server, Polsslag. Connect blijft dus geïnstalleerd, maar je hoeft het niet te openen. Het is nooit live: het horloge geeft af en toe door.
+- **De koppeling** is Garmins [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api): officieel, alleen lezen, alleen je eigen gegevens. Je plakt de sleutel één keer in de app en die bewaart hem versleuteld. Hij hoort nooit in deze repo. Een sleutel werkt hoogstens een jaar; daarna vraagt de app om een nieuwe en blijven je gegevens staan.
+- **Ophalen** (`src/garmin/sync.ts`): eerst vandaag, dan de laatste week, dan jaar voor jaar de geschiedenis. Bij openen, elke vijf minuten zolang de app open is, en als Android het toelaat af en toe op de achtergrond.
+- **Lezen** (`lees.ts`, `fit.ts`): Garmin beschrijft de velden maar niet welke er altijd zijn, dus wat ontbreekt valt weg. Route, tempo en hoogte komen uit het bestand van het horloge (FIT). Klopt er iets niet, kijk dan in *Deel logboek* achter het horlogeknopje: daar staat de vorm van de antwoorden in, zonder je gegevens.
+- **Wat Garmin niet geeft**: wanneer je in welke slaapfase zat (alleen hoelang), stappen per uur, trainingsstatus en accu. De app toont dat daarom niet.
+- **In de browser** draait `nep.ts`, een nagemaakte Garmin met verzonnen gegevens. Elke sleutel werkt, behalve `fout` en `offline`. De tests gebruiken dezelfde.
+- **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
 
 ## Een app erbij
 

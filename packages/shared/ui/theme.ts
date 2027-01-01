@@ -40,6 +40,16 @@ export const color = {
   takenRand: '#7A8CAB',
   babyfoon: '#6B4263',
   babyfoonGrond: '#F8F5F7',
+  polsslag: '#0B6E78',
+  polsslagGrond: '#F4F7F7',
+  /** Spoor achter een balkje, en vlakken zonder nadruk. */
+  polsslagPale: '#DCE7E8',
+  /** Van diep naar licht, voor fasen en zones. De laatste alleen voor wakker liggen. */
+  polsslagDiep: '#0A4A51',
+  polsslagMidden: '#4E949C',
+  polsslagZacht: '#8DB9BE',
+  polsslagLicht: '#BDD6D9',
+  polsslagWakker: '#DFA66B',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {
