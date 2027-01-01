@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Zonder Client ID draait alles tegen de Spotify van papier
 vi.mock('expo-sqlite/localStorage/install', () => ({}))
+vi.mock('../packages/samen', () => ({ samen: null }))
 vi.mock('expo-constants', () => ({ default: { deviceName: 'Mijn telefoon' } }))
 vi.mock('expo-crypto', () => ({}))
 vi.mock('expo-web-browser', () => ({}))
 vi.mock('expo-haptics', () => ({}))
-vi.mock('react-native', () => ({ Linking: { openURL: async () => {} }, AppState: { currentState: 'background' } }))
+vi.mock('react-native', () => ({ Linking: { openURL: async () => {} }, AppState: { currentState: 'background', addEventListener: () => ({ remove: () => {} }) } }))
 vi.mock('../apps/muziek/src/spotify/kluis', () => ({ kluis: {} }))
 vi.mock('../apps/muziek/src/spotify/lokaal', () => ({ lokaal: { geinstalleerd: () => true, verbind: async () => {}, los: () => {} } }))
+vi.hoisted(() => {
+  const la = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => la.get(k) ?? null, setItem: (k: string, w: string) => void la.set(k, w), removeItem: (k: string) => void la.delete(k) })
+})
 const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), canGoBack: () => true, setParams: vi.fn(), dismissTo: vi.fn() }))
 vi.mock('expo-router', () => ({ router }))
 
