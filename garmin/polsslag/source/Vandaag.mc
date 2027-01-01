@@ -11,8 +11,7 @@ import Toybox.WatchUi;
 //! Eerste scherm: je hartslag nu, en de laatste twaalf uur als landschap waar je over terugschuift.
 class VandaagView extends WatchUi.View {
     private const UREN = 12;
-    private const NU_X = 212; // rechts daarvan valt de ronde rand
-    private const VAKKEN = 107; // twee pixels per vak
+    private const VAKKEN = 107; // twee pixels per vak; rechts daarvan begint de ronde rand
     private const SCHUIF = 15; // minuten per druk op de knop
     private const PER_KEER = 250; // metingen per keer: meer duurt te lang voor het horloge
 
@@ -113,7 +112,7 @@ class VandaagView extends WatchUi.View {
 
     function schuif(stap as Number) as Void {
         _terug += stap;
-        var max = UREN * 60 / SCHUIF - 2;
+        var max = 41; // verder terug valt de stip buiten het ronde scherm
         _terug = _terug < 0 ? 0 : _terug > max ? max : _terug;
         wakker();
     }

@@ -83,6 +83,10 @@ class Training {
 
     //! false als het horloge niet wil opnemen.
     function begin() as Boolean {
+        // Twee keer snel op Start: er loopt al een opname, en het horloge staat er maar één toe.
+        if (_sessie != null) {
+            return true;
+        }
         rondes = [] as Array<Array<Numeric> >;
         hartslagen = [] as Array<Number>;
         route = [] as Array<Array<Double> >;

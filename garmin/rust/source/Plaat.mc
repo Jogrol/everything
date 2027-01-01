@@ -57,7 +57,7 @@ class Plaat {
             // Geel valt weg op wit als de kleuren uitstaan; het punt aan het eind niet.
             var hoek = Math.toRadians(seconde * 6);
             dc.setColor(inkt, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(130 + 124 * Math.sin(hoek), 130 - 124 * Math.cos(hoek), 5);
+            dc.fillCircle(130 + 126 * Math.sin(hoek), 130 - 126 * Math.cos(hoek), 4);
         }
 
         if (kiest) {
@@ -110,7 +110,7 @@ class Plaat {
             onder = Keuzes.onder == Keuzes.ZON ? "Zon" : "Leeg";
         }
         if (kies >= 3) {
-            keuzevlak(dc, 46, 204, 168, 27, inkt);
+            keuzevlak(dc, -15, 203, 290, 28, inkt);
             onderKleur = 0x000000;
         }
         tekst(dc, 130, GRONDLIJN[:onder], onder, onderKleur);

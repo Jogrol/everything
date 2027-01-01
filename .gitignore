@@ -19,3 +19,4 @@ expo-env.d.ts
 *.der
 *.pem
 /garmin/*/bin
+__pycache__
