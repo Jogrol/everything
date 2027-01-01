@@ -54,5 +54,11 @@ export function fingerprint(app) {
   return marks
 }
 
+/** Een app met namen in `.env.example` heeft die waarden nodig; zonder draait hij met verzonnen gegevens. */
+export function missingEnv(app) {
+  const read = (name) => (existsSync(join(dirOf(app), name)) ? readFileSync(join(dirOf(app), name), 'utf8') : '')
+  return /^\w+=/m.test(read('.env.example')) && !/^\w+=\S/m.test(read('.env.local'))
+}
+
 export const markOf = (app) => join(dirOf(app), 'installatie.json')
 export const readMark = (app) => (existsSync(markOf(app)) ? JSON.parse(readFileSync(markOf(app), 'utf8')) : null)

@@ -19,6 +19,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
   - `ui/` huisstijl (letter Geist, lichte grond, witte kaarten, één kleur per app), knoppen, panelen, inlogscherm
   - `lib/` inloggen, gegevens (offline kopie, live meelopen, terugdraaien bij fouten), naar een andere app springen
   - `shopping/`, `recipes/`, `costs/` en `todos/` de regels achter boodschappen, recepten, kosten en taken, dezelfde als in Thuis
+  - `app.js` de instellingen die elke app deelt; een app vult in `app.config.js` alleen zijn eigen naam, kleur en versie in
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
 - Het doel: alles wat je in een app doet, kan een AI-agent ook via de Thuis-connector. Alleen het vullen van het Jumbo-mandje kan nog niet via de connector. Verandert er iets buiten de app om, dan meldt de app dat met een knop om het terug te zetten (`lib/remote.ts` en `notice.ts` per onderwerp). De app weet niet wie het deed.
 - Claude weet wat "dit" is: elke app zet in Thuis welk scherm en welk recept, welke taak, boodschap of kostenpost open staat (`lib/viewing.ts`, in een scherm: `useViewing`). De connector leest dat met `get_open_screen`. Uitzetten kan per app onder *Claude in deze app*. Zonder migratie `0008` in Thuis gebeurt er niets.
@@ -41,23 +42,28 @@ npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon o
 
 Zonder `.env.local` draaien de apps met verzonnen voorbeelden (Babyfoon niet, die heeft altijd de tussenserver nodig). Voor echte gegevens: kopieer in elke app `.env.example` naar `.env.local` en vul de waarden van Thuis in.
 
-De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.json` of de plugin, nooit in die map.
+De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.config.js`, in `packages/shared/app.js` (wat voor elke app geldt) of in de plugin, nooit in die map.
 
 ## Op je telefoon zetten
 
-Met een Expo-account, per app:
+Apps halen hun updates zelf op bij [Expo](https://expo.dev/accounts/jogrol), elk uit een eigen project. Installeren met de hand hoeft alleen als er iets diep in Android verandert.
+
+**Een update sturen**, voor alles wat in JavaScript, teksten, kleuren of plaatjes zit:
 
 ```sh
-cd apps/boodschappen
-npx eas-cli@latest init
-npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value … --environment preview --visibility plaintext
-npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value … --environment preview --visibility plaintext
-npx eas-cli@latest build -p android --profile telefoon
+npx eas-cli@latest login             # één keer per computer; met --device keur je het goed op je telefoon
+npm run stuur -- taken "Kalender begint op maandag"    # of meer namen, of: alle
 ```
 
-Aan het eind krijg je een link om de app te installeren. Android neemt een update alleen aan als die met dezelfde sleutel is ondertekend als de vorige versie. Verhoog bij een update `versionCode` in `app.json`.
+De opdracht controleert eerst types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
 
-Zonder Expo-account kan het ook op je eigen computer, met Android Studio: `npx expo run:android --variant release`. Heb je alleen `.env.local` gewijzigd, gooi dan eerst `android/app/build/generated/assets` weg, anders blijven de oude waarden staan.
+**Een installatiebestand maken**, bij een nieuwe app, een ander icoon, een nieuw pakket met Android-code of een nieuwe versie van Expo:
+
+1. Verhoog `version` en `versionCode` in `app.config.js`. Updates komen alleen aan bij dezelfde `version`.
+2. `npm run bouw -- taken`. Nodig: JDK 17, de Android SDK (`ANDROID_HOME`) en de map met de vaste sleutel (`SLEUTELMAP`). Met een andere sleutel weigert Android het bestand.
+3. Zet `installatie.json` mee in git. Daarin staat waar `npm run stuur` op vergelijkt.
+
+De waarden voor `.env.local` staan ook in Expo: `npx eas-cli@latest env:pull --environment preview --path .env.local` in de map van de app.
 
 ## Babyfoon
 
@@ -115,6 +121,14 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 
 ## Een app erbij
 
-1. Maak `apps/<naam>/` naar het voorbeeld van een bestaande app en zet hem in `packages/shared/lib/apps.ts`.
-2. Zet zijn pakketnaam bij `opens` in de `app.json` van elke app die ernaartoe springt.
-3. Balk onderin: links een hulpmiddel van de app, midden de meest gebruikte actie, rechts een andere app in zijn eigen kleur.
+```sh
+npm run nieuw -- fietsen --naam Fietsen --kleur '#9CC3DC' --icoon klok
+npm install && npm run fietsen
+```
+
+Dat maakt de app met icoon, kleuren, inlog, balk, een leeg eerste scherm en updates, en zet hem bij de andere apps. Met `--los` komt hij zonder inlog van Thuis. Daarna nog met de hand:
+
+1. Een project in Expo (`eas init` in een lege map) en het nummer bij `project` in `app.config.js`.
+2. `<naam>://login` bij de Redirect URLs van Supabase, als de app inlogt.
+3. Zijn pakketnaam bij `opens` in de `app.config.js` van elke app die ernaartoe springt.
+4. Balk onderin: links een hulpmiddel van de app, midden de meest gebruikte actie, rechts een andere app in zijn eigen kleur.

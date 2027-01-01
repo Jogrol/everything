@@ -39,9 +39,11 @@ const ground = (values.grond ?? mix(kleur, 0.05)).toUpperCase()
 
 // Het icoon: Android toont de middelste 72 van 108 delen, en daarvan vult de tekening 43%.
 const svg = (body, view = '0 0 24 24', back = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}">${back}${body}</svg>`
-const lines = (ink) => `<g fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${drawing}</g>`
-const box = new Resvg(svg(lines('#000'))).getBBox()
+const lines = (ink, width) => `<g fill="none" stroke="${ink}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${drawing}</g>`
+const box = new Resvg(svg(lines('#000', 1.6))).getBBox()
 const side = Math.max(box.width, box.height) / 0.43
+/** De lijn is ongeveer 3% van de cirkel, net als bij de andere apps. */
+const stroke = side * 0.031
 const around = (size) => `${box.x + box.width / 2 - size / 2} ${box.y + box.height / 2 - size / 2} ${size} ${size}`
 const png = (file, width, text) => writeFileSync(file, new Resvg(text, { fitTo: { mode: 'width', value: width } }).render().asPng())
 const back = (size) => {
@@ -54,10 +56,10 @@ const like = dirOf('taken')
 mkdirSync(join(dir, 'assets'), { recursive: true })
 mkdirSync(join(dir, 'src/app'), { recursive: true })
 mkdirSync(join(dir, 'src/components'), { recursive: true })
-png(join(dir, 'assets/icon-foreground.png'), 1024, svg(lines(mark), around(side * 1.5)))
-png(join(dir, 'assets/icon-monochrome.png'), 1024, svg(lines('#FFFFFF'), around(side * 1.5)))
-png(join(dir, 'assets/icon.png'), 1024, svg(lines(mark), around(side), back(side)))
-png(join(dir, 'assets/splash.png'), 512, svg(lines(mark), around(side * 0.6)))
+png(join(dir, 'assets/icon-foreground.png'), 1024, svg(lines(mark, stroke), around(side * 1.5)))
+png(join(dir, 'assets/icon-monochrome.png'), 1024, svg(lines('#FFFFFF', stroke), around(side * 1.5)))
+png(join(dir, 'assets/icon.png'), 1024, svg(lines(mark, stroke), around(side), back(side)))
+png(join(dir, 'assets/splash.png'), 512, svg(lines(mark, stroke), around(side * 0.6)))
 
 for (const file of ['tsconfig.json', 'eas.json', 'src/app/+not-found.tsx']) cpSync(join(like, file), join(dir, file))
 writeFileSync(join(dir, '.env.example'), los ? '' : readFileSync(join(like, '.env.example')))
