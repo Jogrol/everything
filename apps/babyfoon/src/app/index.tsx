@@ -9,7 +9,7 @@ import { ToonCode, TypCode } from '../components/Koppel'
 import { Luister } from '../components/Luister'
 import { licht } from '../kleuren'
 import { startBaby } from '../lijn/baby'
-import { bewaarGeheim, geheim, keuzes } from '../lijn/keuzes'
+import { bewaarGeheim, bladOpen, geheim, keuzes, rol } from '../lijn/keuzes'
 import { startOuder, stopOuder } from '../lijn/ouder'
 import { ingesteld } from '../lijn/post'
 
@@ -20,6 +20,10 @@ export default function Babyfoon() {
   const [bezig, setBezig] = useState(false)
   const samen = useStore(geheim)
   const { kamer } = useStore(keuzes)
+  useEffect(() => {
+    rol.set(waar === 'baby' || waar === 'code' ? 'baby' : waar === 'luister' ? 'ouder' : 'geen')
+    bladOpen.set(false)
+  }, [waar])
   const baby = useRef<{ stop: () => void } | null>(null)
 
   useEffect(() => {

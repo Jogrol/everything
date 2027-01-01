@@ -11,7 +11,7 @@ import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { donker, licht, type Kleuren } from '../kleuren'
 import { duur } from '../lijn/geluid'
-import { keuzes } from '../lijn/keuzes'
+import { bladOpen, keuzes } from '../lijn/keuzes'
 import { alarmStil, demp, kijk, ouderStand } from '../lijn/ouder'
 import { Accu } from './Accu'
 import { Instellingen } from './Instellingen'
@@ -34,7 +34,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
   const { top, bottom } = useSafeAreaInsets()
   const net = useNetworkState()
   const [nacht, setNacht] = useState(false)
-  const [open, setOpen] = useState(false)
+  const open = useStore(bladOpen)
   const [nu, setNu] = useState(Date.now)
   useEffect(() => {
     const t = setInterval(() => setNu(Date.now()), 1000)
@@ -64,7 +64,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
             <Pill label="Stop" icon="stop" onPress={onStop} />
           </>
         }
-        sheets={<Instellingen open={open} onClose={() => setOpen(false)} />}
+        sheets={<Instellingen open={open} onClose={() => bladOpen.set(false)} />}
       >
         {nacht && <HoudWakker />}
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: top + 18, paddingBottom: aboveBar(bottom), paddingHorizontal: EDGE }}>
@@ -84,7 +84,7 @@ export function Luister({ onStop }: { onStop: () => void }) {
               )}
             </View>
             <Round label={nacht ? 'Licht scherm' : 'Donker scherm'} icon={nacht ? 'zon' : 'maan'} size={22} box={48} fill={k.pale} onPress={() => setNacht(!nacht)} />
-            <Round label="Instellingen" icon="schuif" size={22} box={48} fill={k.pale} onPress={() => setOpen(true)} />
+            <Round label="Instellingen" icon="schuif" size={22} box={48} fill={k.pale} onPress={() => bladOpen.set(true)} />
           </View>
 
           {kijkt ? (

@@ -1,17 +1,25 @@
+import { offAtFirst, useClaudeLine } from '@mini/shared/agent/line'
+import { useScreenPath } from '@mini/shared/agent/screen'
 import { onActive } from '@mini/shared/lib/platform'
 import { AppShell } from '@mini/shared/ui/AppShell'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
 import { useEffect } from 'react'
+import { acties } from '../acties'
 import { planAchtergrond } from '../garmin/achtergrond'
 import { useStand } from '../garmin/opslag'
 import { begin, ververs } from '../garmin/sync'
+
+// Gezondheid: Claude mag er pas bij als je dat zelf aanzet
+offAtFirst()
 
 export const unstable_settings = { initialRouteName: 'index' }
 
 export default function Layout() {
   const { klaar, gekoppeld } = useStand()
   useEffect(() => void begin(), [])
+  useScreenPath()
+  useClaudeLine('polsslag', gekoppeld ? acties : undefined)
   useEffect(() => {
     if (!gekoppeld) return
     void ververs()

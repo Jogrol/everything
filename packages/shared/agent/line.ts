@@ -28,6 +28,7 @@ const SETTING = 'mini:claude-bedient'
 /** Langer geleden gevraagd dan dit: de app was dicht, en je hebt misschien al iets anders gedaan. */
 const LATE = 15
 
+/** Staat aan tot je hem uitzet; een app met gevoelige gegevens begint uit, zie `offAtFirst`. */
 const allowed = createStore(localStorage.getItem(SETTING) !== 'uit')
 /** Heeft deze app een lijst met acties en een account? Dan kan Claude hem bedienen. */
 const linked = createStore(false)
@@ -52,7 +53,23 @@ async function perform(o: Owner, c: Command) {
   } catch (error) {
     answer = { status: 'failed', result: error instanceof Refusal ? error.message : 'Dat lukte niet in de app.' }
   }
+  if (o.actions.find((a) => a.name === c.action)?.live) {
+    await tell(c.id, answer)
+    answer = { ...answer, result: null }
+  }
   await supabase!.from('app_commands').update(answer).eq('id', c.id)
+}
+
+/** Rechtstreeks naar de connector, die hierop wacht. Alleen wie de opdracht kent, kent de naam van dit kanaal; Supabase bewaart zo'n bericht niet. */
+async function tell(id: string, answer: object) {
+  const channel = supabase!.channel(`antwoord:${id}`)
+  try {
+    await channel.httpSend('antwoord', answer)
+  } catch {
+    // De connector zegt dan zelf dat het antwoord niet aankwam
+  } finally {
+    void supabase!.removeChannel(channel)
+  }
 }
 
 /** Voert uit wat er klaarstaat, op volgorde en één tegelijk. */
@@ -74,6 +91,9 @@ function work(): Promise<void> {
     }
   })())
 }
+
+/** Voor een app met gevoelige gegevens: Claude mag er pas bij als je de schakelaar zelf aanzet. Roep dit aan voor de schil. */
+export const offAtFirst = () => allowed.set(localStorage.getItem(SETTING) === 'aan')
 
 /** Eén keer per app, in de schil. `actions` is een vaste lijst; zonder lijst of account staat de lijn stil. */
 export function useClaudeLine(app: string, actions: readonly AnyAction[] | undefined) {

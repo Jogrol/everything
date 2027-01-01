@@ -32,6 +32,8 @@ export interface Action<S extends Fields = Fields> {
   input: S
   readOnly?: boolean
   destructive?: boolean
+  /** Voor gevoelige gegevens: het antwoord gaat rechtstreeks naar de connector en komt niet in de database. */
+  live?: boolean
   /** Wat Claude intussen kan doen als de app dicht is. */
   whenClosed?: string
   run(input: Input<S>, call: Call): Promise<Done>
@@ -65,7 +67,7 @@ export function checkInput(fields: Fields, given: unknown) {
 
 /** Zo staat de lijst bij de connector: alles behalve de uitvoering. */
 export const describeActions = (actions: readonly AnyAction[]) =>
-  actions.map(({ name, description, input, readOnly = false, destructive = false, whenClosed }) => ({ name, description, input, readOnly, destructive, whenClosed }))
+  actions.map(({ name, description, input, readOnly = false, destructive = false, live, whenClosed }) => ({ name, description, input, readOnly, destructive, live, whenClosed }))
 
 export async function runAction(actions: readonly AnyAction[], name: string, given: unknown, call: Call): Promise<Done> {
   const action = actions.find((a) => a.name === name)

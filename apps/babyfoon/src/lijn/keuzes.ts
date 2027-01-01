@@ -27,6 +27,11 @@ export function kies(deel: Partial<Keuzes>) {
   localStorage.setItem(PLEK, JSON.stringify(keuzes.get()))
 }
 
+/** Wat deze telefoon nu doet. */
+export const rol = createStore<'geen' | 'baby' | 'ouder'>('geen')
+/** Het blad met instellingen op het luisterscherm; Claude opent het als het iets verandert. */
+export const bladOpen = createStore(false)
+
 /** Het geheim van dit paar telefoons; leeg zolang er nog niet gekoppeld is. */
 export const geheim = createStore(localStorage.getItem(GEHEIM) ?? '')
 export function bewaarGeheim(nieuw: string) {
