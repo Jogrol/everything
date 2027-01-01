@@ -30,5 +30,7 @@ export interface Afspeler {
   toon(snelheid: number, stiltes: boolean): Promise<void>
   slaap(na: number): Promise<void>
   kleuren(url: string): Promise<{ kleur: string; deel: number }[]>
+  /** Welke adressen op het wifi op deze poort opendoen. */
+  open(adressen: string[], poort: number): Promise<string[]>
   luister(oor: (s: SpelerStand) => void): () => void
 }

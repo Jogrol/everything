@@ -2,7 +2,7 @@ import { record } from '@mini/shared/lib/log'
 import { haptic, isOffline, onActive } from '@mini/shared/lib/platform'
 import { createStore, useStore } from '@mini/shared/lib/store'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { afspeler } from './afspeler'
 import { duurVan, houd, nieuweLijst, plek as plekVan, vind, zetGehoord } from './kast'
 import type { Klank, SpelerStand } from './klank'
@@ -15,6 +15,8 @@ export type Stand = Omit<SpelerStand, 'id' | 'klaar'>
 const STIL: Stand = { plek: 0, duur: 0, speelt: false, laadt: false, fout: null, slaap: 0 }
 export const stand = createStore<Stand>({ ...STIL, plek: plekVan(nu.get() ?? '') })
 export const useStand = () => useStore(stand)
+/** Eén ding uit de stand, zodat een scherm niet elke seconde opnieuw tekent. `kies` geeft tekst, een getal of ja of nee. */
+export const useUitStand = <T extends string | number | boolean>(kies: (s: Stand) => T) => useSyncExternalStore(stand.subscribe, () => kies(stand.get()))
 
 /** Of de speler van de telefoon de aflevering al vast heeft. Na het openen van de app laden we pas als je op speel tikt. */
 let geladen = false
@@ -60,7 +62,7 @@ function rijBij() {
   else if (geladen) void afspeler.rij(klanken(rij.get()))
 }
 
-/** Legt iets op de speler, op de plek waar je was of op een vaste seconde. */
+/** Legt iets op de speler, op de plek waar je was of op een vaste seconde. Zegt of het lukte. */
 async function leg(id: string, vanaf: number, speel: boolean) {
   wisselt++
   const d = duurVan(vind(id)!.a)
@@ -77,9 +79,11 @@ async function leg(id: string, vanaf: number, speel: boolean) {
       await afspeler.zet(klanken([id, ...rij.get()]), plek, speel)
       geladen = true
     }
+    return true
   } catch (e) {
     stand.set((s) => ({ ...s, speelt: false, laadt: false }))
     mis('afspelen mislukt', e)
+    return false
   } finally {
     wisselt--
   }
@@ -115,7 +119,7 @@ export async function wissel(): Promise<void> {
     return eerste ? speel(eerste) : undefined
   }
   const aan = !stand.get().speelt
-  if (aan && !geladen && !opSonos()) return leg(id, begin(id), true)
+  if (aan && !geladen && !opSonos()) return void (await leg(id, begin(id), true))
   stand.set((s) => ({ ...s, speelt: aan, fout: null }))
   try {
     const op = opSonos()
@@ -279,12 +283,12 @@ async function kijkOpSonos() {
   }
 }
 
-/** Verplaatst het geluid, op dezelfde plek. `null` is deze telefoon. */
+/** Verplaatst het geluid, op dezelfde plek, en zegt of dat lukte. `null` is deze telefoon. */
 export async function speelOp(doel: { baas: Kamer; naam: string } | null) {
   const s = stand.get()
   const was = opSonos()
   const id = nu.get()
-  if ((doel?.baas.adres ?? null) === was) return
+  if ((doel?.baas.adres ?? null) === was) return true
   bewaarNu()
   const speelde = s.speelt
   wisselt++
@@ -300,20 +304,23 @@ export async function speelOp(doel: { baas: Kamer; naam: string } | null) {
   geladen = false
   sonos.set((n) => ({ ...n, op: doel?.baas.adres ?? null, naam: doel?.naam ?? '' }))
   stand.set((n) => ({ ...n, slaap: 0 }))
-  if (id && (doel || speelde)) await leg(id, s.plek, doel ? true : speelde)
+  let goed = true
+  if (id && (doel || speelde)) goed = await leg(id, s.plek, doel ? true : speelde)
   else if (id) stand.set((n) => ({ ...n, speelt: false }))
   kijkMee(true)
+  return goed
 }
 /** Alle kamers bij elkaar, met deze als leider. */
 export async function overal(groepen: Groep[]) {
   const baas = (groepen.find((g) => g.baas.adres === opSonos()) ?? groepen[0]!).baas
   for (const k of groepen.flatMap((g) => g.kamers)) if (k.id !== baas.id) await sonosSpeler.mee(k, baas).catch((e) => record('sonos groep', String(e)))
-  await speelOp({ baas, naam: 'Overal in huis' })
+  const goed = await speelOp({ baas, naam: 'Overal in huis' })
   sonos.set((n) => ({ ...n, naam: 'Overal in huis' }))
+  return goed
 }
 export async function alleenHier(kamer: Kamer) {
   await sonosSpeler.alleen(kamer)
-  await speelOp({ baas: kamer, naam: kamer.naam })
+  return speelOp({ baas: kamer, naam: kamer.naam })
 }
 export const groepNaam = naamVan
 
@@ -376,10 +383,18 @@ export function beginSpeler() {
   const id = nu.get()
   if (id && !vind(id)) nu.set(null)
   else if (id) stand.set((s) => ({ ...s, duur: duurVan(vind(id)!.a) }))
-  afspeler.luister((s) => {
-    if (wisselt || opSonos()) return
-    if (s.klaar || (s.id && s.id !== nu.get())) return void bij()
-    if (s.id) neem(s)
+  // Alleen de laatste melding telt: loopt de app even achter, dan haalt hij in één keer bij
+  let laatste: SpelerStand | null = null
+  afspeler.luister((m) => {
+    if (!laatste)
+      setTimeout(() => {
+        const s = laatste!
+        laatste = null
+        if (wisselt || opSonos()) return
+        if (s.klaar || (s.id && s.id !== nu.get())) return void bij()
+        if (s.id) neem(s)
+      }, 0)
+    laatste = m
   })
   // De app ging open via het vergrendelscherm of stond lang op de achtergrond
   onActive(() => void bij())

@@ -16,6 +16,7 @@ export const afspeler: Afspeler = {
   toon: (snelheid, stiltes) => kaal.toon(snelheid, stiltes),
   slaap: (na) => kaal.slaap(na),
   kleuren: (url) => kaal.kleuren(url),
+  open: (adressen, poort) => kaal.open(adressen, poort),
   luister(oor) {
     const s = kaal.addListener('stand', oor)
     return () => s.remove()

@@ -18,7 +18,11 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.InputStream
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URL
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 @OptIn(UnstableApi::class)
 class AfspelerModule : Module() {
@@ -62,6 +66,18 @@ class AfspelerModule : Module() {
       val klein = BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(1, minOf(maat.outWidth, maat.outHeight) / 80)) }
       val beeld = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, klein) ?: throw CodedException("Beeld", "Geen plaatje", null)
       tel(Bitmap.createScaledBitmap(beeld, 40, 40, true))
+    }
+
+    /** Welke van deze adressen op het eigen netwerk opendoen. Zo is een Sonos in een paar tellen gevonden. */
+    AsyncFunction("open") { adressen: List<String>, poort: Int ->
+      val ploeg = Executors.newFixedThreadPool(64)
+      try {
+        ploeg.invokeAll(adressen.map { adres ->
+          Callable { adres.takeIf { runCatching { Socket().use { it.connect(InetSocketAddress(adres, poort), 900) } }.isSuccess } }
+        }).mapNotNull { it.get() }
+      } finally {
+        ploeg.shutdownNow()
+      }
     }
 
     OnDestroy {

@@ -16,7 +16,7 @@ import { zinOp } from '../feed/tekst'
 import { bezigMet, mislukt, podcastVan, restVan, useNieuw, ververs, type vind } from '../kast'
 import { dag, klok, minuten, over } from '../model'
 import { opgehaald, volg } from '../opslag'
-import { snelheidNu, useNu, useStand, wissel } from '../speler'
+import { snelheidNu, useNu, useStand, useUitStand, wissel } from '../speler'
 import { useHoofdstukken, useTekst, verschilVan } from '../tekst/teksten'
 import { useTinten } from '../tinten'
 
@@ -31,7 +31,7 @@ export default function Start() {
   const insets = useSafeAreaInsets()
   const { start } = useLocalSearchParams<{ start?: string }>()
   const v = useNu()
-  const s = useStand()
+  const speelt = useUitStand((s) => s.speelt)
   const nieuw = useNieuw()
   const leeg = !Object.keys(useStore(volg)).length
   const online = useStore(isOnline)
@@ -45,16 +45,13 @@ export default function Start() {
     if (!start) return
     router.setParams({ start: undefined })
     if (start === 'zoek') toon('zoek', { vraag: '' })
-    if (start === 'speel' && !s.speelt) void wissel()
+    if (start === 'speel' && !speelt) void wissel()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start])
 
-  const rest = v ? (s.duur - s.plek) / snelheidNu() : 0
   const [, van, tot] = LENGTES[lengte]!
   const past = nieuw.filter((a) => (online ? true : hier[a.id])).filter((a) => restVan(a) >= van && restVan(a) <= tot)
-  const kop = v ? (s.duur ? `Nog ${minuten(rest)}` : 'Luister verder') : leeg ? 'Podcasts' : nieuw.length ? 'Iets nieuws' : 'Alles gehoord'
-  const sub = v ? (s.speelt && s.duur ? `Klaar om ${over(rest)}` : `Je was bij ${klok(s.plek)}`) : leeg ? 'Alles wat je volgt, op één plek' : nieuw.length ? `${nieuw.length} ${nieuw.length === 1 ? 'aflevering' : 'afleveringen'}` : 'Niets meer te doen'
-  const hoofd = v || nieuw.length ? { label: v ? (s.speelt ? 'Pauze' : 'Speel verder') : 'Speel nieuwste', icon: s.speelt ? 'pauze' : 'speel', doe: () => void wissel() } as const : { label: 'Zoek een podcast', icon: 'zoek', doe: () => toon('zoek', { vraag: '' }) } as const
+  const hoofd = v || nieuw.length ? { label: v ? (speelt ? 'Pauze' : 'Speel verder') : 'Speel nieuwste', icon: speelt ? 'pauze' : 'speel', doe: () => void wissel() } as const : { label: 'Zoek een podcast', icon: 'zoek', doe: () => toon('zoek', { vraag: '' }) } as const
 
   return (
     <Screen
@@ -75,12 +72,7 @@ export default function Start() {
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingLeft: 4 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Title size={38} numberOfLines={1} adjustsFontSizeToFit>
-              {kop}
-            </Title>
-            <Txt size={16} color={color.soft} style={{ marginTop: 6 }}>
-              {sub}
-            </Txt>
+            <Kop bezig={!!v} leeg={leeg} nieuw={nieuw.length} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <Rond label="Wat komt hierna" icon="hierna" onPress={() => toon('rij')} />
@@ -131,6 +123,21 @@ export default function Start() {
   )
 }
 
+function Kop({ bezig, leeg, nieuw }: { bezig: boolean; leeg: boolean; nieuw: number }) {
+  const kop = useUitStand((s) => (bezig ? (s.duur ? `Nog ${minuten((s.duur - s.plek) / snelheidNu())}` : 'Luister verder') : leeg ? 'Podcasts' : nieuw ? 'Iets nieuws' : 'Alles gehoord'))
+  const sub = useUitStand((s) => (bezig ? (s.speelt && s.duur ? `Klaar om ${over((s.duur - s.plek) / snelheidNu())}` : `Je was bij ${klok(s.plek)}`) : leeg ? 'Alles wat je volgt, op één plek' : nieuw ? `${nieuw} ${nieuw === 1 ? 'aflevering' : 'afleveringen'}` : 'Niets meer te doen'))
+  return (
+    <>
+      <Title size={38} numberOfLines={1} adjustsFontSizeToFit>
+        {kop}
+      </Title>
+      <Txt size={16} color={color.soft} style={{ marginTop: 6 }}>
+        {sub}
+      </Txt>
+    </>
+  )
+}
+
 /** Waar je mee bezig bent, in de kleur van de hoes, met de laatste zin die je hoorde. */
 function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
   const { diep } = useTinten(podcastVan(p.id) ?? p)
@@ -140,12 +147,15 @@ function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
   const regels = tekst.stand === 'klaar' ? tekst.regels : null
   const gehoord = regels?.[zinOp(regels, s.plek - verschilVan(a, s.duur, tekst.stand === 'klaar' && tekst.gemaakt) + 0.4)]?.z
   const zin = gehoord || a.titel
-  const maat = zin.length < 70 ? 33 : zin.length < 110 ? 28 : 24
+  const maat = zin.length < 62 ? 33 : zin.length < 100 ? 28 : 24
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Open ${a.titel}`} onPress={() => router.navigate('/speler')} style={({ pressed }) => [{ backgroundColor: diep, borderRadius: radius.card, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 20 }, pressed && { opacity: 0.92 }]}>
-      <Title size={maat} color={color.white} accessibilityRole="text" numberOfLines={6} style={{ lineHeight: Math.round(maat * 1.12) }}>
-        {zin}
-      </Title>
+      {/* Vaste hoogte: anders verspringt de lijst eronder bij elke zin */}
+      <View style={gehoord ? { height: 112 } : undefined}>
+        <Title size={maat} color={color.white} accessibilityRole="text" numberOfLines={gehoord ? Math.floor(112 / Math.round(maat * 1.12)) : 6} style={{ lineHeight: Math.round(maat * 1.12) }}>
+          {zin}
+        </Title>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, marginTop: 26, marginBottom: 18 }}>
         <Hoes url={a.hoes ?? p.hoes} naam={p.naam} maat={56} rond={12} />
         <View style={{ flex: 1 }}>

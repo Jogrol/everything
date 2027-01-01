@@ -434,10 +434,11 @@ function Waar({ open }: { open: boolean }) {
     )
     return () => void (weg = true)
   }, [open])
-  const kies = (wat: () => Promise<void>, naam: string) => () => {
+  const kies = (wat: () => Promise<boolean>, naam: string) => () => {
     sluit()
     wat().then(
-      () => toast(`Speelt nu op ${naam}`),
+      // Lukt het niet, dan heeft de speler dat al gezegd
+      (goed) => goed && toast(nu.get() ? `Speelt nu op ${naam}` : `Straks op ${naam}`),
       () => toast('De speaker antwoordt niet. Staat hij aan en zit je op wifi?'),
     )
   }

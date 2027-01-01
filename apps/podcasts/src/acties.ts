@@ -262,20 +262,22 @@ export const acties: readonly AnyAction[] = [
     run: async ({ waar }, { late }) => {
       if (late) throw new Refusal('De app was dicht. Vraag het opnieuw als het nog moet.')
       const q = plain(waar)
-      if (/telefoon|hier|koptelefoon/.test(q)) await speelOp(null)
+      let goed = true
+      if (/telefoon|hier|koptelefoon/.test(q)) goed = await speelOp(null)
       else {
         const groepen = await zoekGroepen()
         if (!groepen.length) throw new Refusal('Geen Sonos gevonden. Zit de telefoon op hetzelfde wifi?')
-        if (/^(overal|alles|hele huis)/.test(q)) await overal(groepen)
+        if (/^(overal|alles|hele huis)/.test(q)) goed = await overal(groepen)
         else {
           const g = groepen.find((x) => plain(groepNaam(x)) === q)
           const kamers = groepen.flatMap((x) => x.kamers.map((k) => ({ ...k, groep: x })))
           const k = g ? null : findOne(kamers, waar, (x) => x.naam, 'Speaker')
-          if (g) await speelOp({ baas: g.baas, naam: groepNaam(g) })
-          else if (k!.groep.kamers.length === 1) await speelOp({ baas: k!.groep.baas, naam: k!.naam })
-          else await alleenHier(k!)
+          if (g) goed = await speelOp({ baas: g.baas, naam: groepNaam(g) })
+          else if (k!.groep.kamers.length === 1) goed = await speelOp({ baas: k!.groep.baas, naam: k!.naam })
+          else goed = await alleenHier(k!)
         }
       }
+      if (!goed) throw new Refusal('De speaker antwoordt niet. Hij kan uit staan, of de telefoon zit niet op wifi.')
       return { result: watSpeelt(), said: `speelt op ${waarNaam()}` }
     },
   }),

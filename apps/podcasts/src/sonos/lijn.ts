@@ -1,4 +1,6 @@
+import { record } from '@mini/shared/lib/log'
 import * as Network from 'expo-network'
+import { afspeler } from '../afspeler'
 import { sonos } from '../opslag'
 import { vraag } from '../net'
 import { alsTijd, brief, DIENST, kaartje, leesGroepen, vanTijd, veld, type Dienst, type Groep, type Kamer } from './taal'
@@ -24,32 +26,18 @@ async function zoekRond(): Promise<Groep[]> {
   const ik = await Network.getIpAddressAsync()
   const deel = ik.split('.')
   if (!/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(ik)) return []
-  const over = Array.from({ length: 254 }, (_, i) => `${deel.slice(0, 3).join('.')}.${i + 1}:1400`).filter((a) => a !== `${ik}:1400`)
-  return new Promise((klaar) => {
-    let bezig = 0
-    let gevonden = false
-    const meer = () => {
-      if (gevonden) return
-      if (!over.length && !bezig) return klaar([])
-      while (bezig < 40 && over.length) {
-        const adres = over.shift()!
-        bezig++
-        groepenVan(adres, 1500)
-          .then((g) => {
-            if (gevonden || !g.length) return
-            gevonden = true
-            sonos.set((n) => ({ ...n, adres }))
-            klaar(g)
-          })
-          .catch(() => {})
-          .finally(() => {
-            bezig--
-            meer()
-          })
-      }
-    }
-    meer()
-  })
+  const adressen = Array.from({ length: 254 }, (_, i) => `${deel.slice(0, 3).join('.')}.${i + 1}`).filter((a) => a !== ik)
+  for (const a of await afspeler.open(adressen, 1400)) {
+    const adres = `${a}:1400`
+    const g = await groepenVan(adres).catch((e) => {
+      record('sonos zoeken', String(e))
+      return []
+    })
+    if (!g.length) continue
+    sonos.set((n) => ({ ...n, adres }))
+    return g
+  }
+  return []
 }
 
 /** De speakers in huis. Eerst het adres van de vorige keer, anders het hele netwerk langs. */

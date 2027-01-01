@@ -111,6 +111,7 @@ export const afspeler: Afspeler = {
       .slice(0, 12)
       .map(([r, g, b, n]) => ({ kleur: `#${[r, g, b].map((x) => Math.round(x / n).toString(16).padStart(2, '0')).join('')}`.toUpperCase(), deel: n / 1600 }))
   },
+  open: async () => [],
   luister(oor) {
     oren.add(oor)
     return () => oren.delete(oor)

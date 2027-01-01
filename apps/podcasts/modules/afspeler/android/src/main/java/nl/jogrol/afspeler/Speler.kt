@@ -90,6 +90,9 @@ object Speler {
         if (s.hasNextMediaItem()) {
           val begin = s.getMediaItemAt(s.nextMediaItemIndex).mediaMetadata.extras?.getLong("begin") ?: 0
           s.seekTo(s.nextMediaItemIndex, begin)
+        } else {
+          // Niets hierna: laat hem echt aflopen, dan is hij ook voor de app klaar
+          s.play()
         }
       }
       meld()
