@@ -47,6 +47,16 @@ const lines = {
   puls: '<path d="M3 12.500h4l2.300-6 4 11.500 2.700-5.500h5"/>',
   sport: '<path d="M6 19c-2.500 0-3-3.500-.5-4.200l10-2.600C18 11.500 17.500 8 15 8H9"/><circle cx="18.500" cy="5.500" r="2"/><path d="M9 19h9"/>',
   staven: '<path d="M5 19v-5M10 19V9M15 19v-7M20 19V5"/>',
+  podcast: '<circle cx="12" cy="11" r="2.300"/><path d="M12 15.500v5M7.900 15.100a5.800 5.800 0 1 1 8.200 0M5.200 17.800a9.600 9.600 0 1 1 13.600 0"/>',
+  lint: '<path d="M7 4.500h10v15l-5-4-5 4z"/>',
+  kort: '<path d="M5 7h14M5 12h9M5 17h5"/>',
+  boek: '<path d="M5 5.500h6.500V19H5zM12.500 5.500H19V19h-6.500zM7.500 9h1.500M7.500 12h1.500M15 9h1.500M15 12h1.500"/>',
+  hierna: '<path d="M4 7h16M4 12h10M4 17h7M17 13.500v6l4-3z"/>',
+  op: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  haal: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19.500h14"/>',
+  plaat: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.600"/><path d="M6.600 12A5.400 5.400 0 0 1 12 6.600M17.400 12a5.400 5.400 0 0 1-5.400 5.400"/>',
+  sprongterug: '<path d="M6.500 6.200A8.300 8.300 0 1 1 3.700 12M6.800 2.800v3.600h3.600" stroke-width="1.100"/>',
+  sprongdoor: '<path d="M17.500 6.200A8.300 8.300 0 1 0 20.300 12M17.200 2.800v3.600h-3.600" stroke-width="1.100"/>',
 }
 /** Gevuld, voor de bediening van muziek. Het teken van Spotify blijft zoals Spotify het tekent, in één kleur en minstens 21 breed. */
 const solids = {

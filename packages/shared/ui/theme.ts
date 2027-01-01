@@ -50,6 +50,8 @@ export const color = {
   polsslagZacht: '#8DB9BE',
   polsslagLicht: '#BDD6D9',
   polsslagWakker: '#DFA66B',
+  podcasts: '#B9D18C',
+  podcastsGrond: '#F7F9F2',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {
