@@ -102,7 +102,8 @@ class TelefoonAgendaModule : Module() {
   private fun Cursor.tekst(kolom: String) = getColumnIndexOrThrow(kolom).let { if (isNull(it)) null else getString(it) }
   private fun Cursor.getal(kolom: String) = getColumnIndexOrThrow(kolom).let { if (isNull(it)) null else getLong(it).toDouble() }
   private fun Cursor.waar(kolom: String) = (getal(kolom) ?: 0.0) != 0.0
-  private fun <T> Cursor?.elk(doe: Cursor.() -> T): List<T> = this?.use { buildList { while (it.moveToNext()) add(it.doe()) } } ?: emptyList()
+  /** Zonder antwoord is het een fout, en geen lege agenda. */
+  private fun <T> Cursor?.elk(doe: Cursor.() -> T): List<T> = (this ?: throw AgendaFout("De agenda-opslag gaf geen antwoord")).use { buildList { while (it.moveToNext()) add(it.doe()) } }
 
   private fun agendas() = opslag.query(
     Calendars.CONTENT_URI,
