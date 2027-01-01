@@ -1,4 +1,5 @@
 import { useClaudeLine } from '@mini/shared/agent/line'
+import { useScreenPath } from '@mini/shared/agent/screen'
 import { onActive } from '@mini/shared/lib/platform'
 import { AppShell } from '@mini/shared/ui/AppShell'
 import { ToastHost } from '@mini/shared/ui/ToastHost'
@@ -6,7 +7,7 @@ import { day, night, ToneContext } from '@mini/shared/ui/tone'
 import { Stack, usePathname } from 'expo-router'
 import { useEffect } from 'react'
 import { AppState, useColorScheme, View } from 'react-native'
-import { acties, pad as padStand } from '../claude/acties'
+import { acties } from '../claude/acties'
 import { Bladen } from '../components/Bladen'
 import { laadBieb } from '../spotify/bieb'
 import { beginInlog, useInlog } from '../spotify/inlog'
@@ -18,7 +19,7 @@ export default function Layout() {
   const { klaar, binnen } = useInlog()
   const pad = usePathname()
   useEffect(() => void beginInlog(), [])
-  useEffect(() => padStand.set(pad), [pad])
+  useScreenPath()
   useClaudeLine('muziek', acties)
   useEffect(() => {
     if (!binnen) return

@@ -5,7 +5,7 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -17,7 +17,7 @@ import { HartLijn } from '../components/HartLijn'
 import { FOUT, HorlogeBlad } from '../components/HorlogeBlad'
 import { Koppel, welkom } from '../components/Koppel'
 import { SportRij } from '../components/SportRij'
-import { dagNaam, datumTekst, isoVan, minuutVan, plus, vandaag } from '../garmin/datum'
+import { dagNaam, datumTekst, isoVan, minuutVan, plus, vandaag, verschil } from '../garmin/datum'
 import { leesLijn, lijnen, stand, useDagen, useSporten, useStand } from '../garmin/opslag'
 import { ververs, zorgLijn } from '../garmin/sync'
 import type { Nacht, Punt } from '../garmin/vormen'
@@ -44,6 +44,17 @@ function Dag() {
   const [m, zetM] = useState<number | null>(null)
   const [blad, zetBlad] = useState(false)
   const nu = vandaag()
+  // Claude kiest een dag of opent het paneel van het horloge
+  const gevraagd = useLocalSearchParams<{ dag?: string; paneel?: string }>()
+  useEffect(() => {
+    if (!gevraagd.dag && !gevraagd.paneel) return
+    router.setParams({ dag: undefined, paneel: undefined })
+    if (gevraagd.dag) {
+      zetTerug(Math.max(0, verschil(gevraagd.dag, vandaag())))
+      zetM(null)
+    }
+    zetBlad(gevraagd.paneel === 'horloge')
+  }, [gevraagd.dag, gevraagd.paneel, router])
   const dag = plus(nu, -terug)
   const lijn = useStore(lijnen)[dag]
 

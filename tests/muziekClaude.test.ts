@@ -18,8 +18,10 @@ const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), canGoBack: () =
 vi.mock('expo-router', () => ({ router }))
 
 import { describeActions, runAction } from '../packages/shared/agent/define'
-import { acties, pad } from '../apps/muziek/src/claude/acties'
-import { beste, plaatVan, plat } from '../apps/muziek/src/claude/vind'
+import { best, plain } from '../packages/shared/agent/find'
+import { path } from '../packages/shared/agent/screen'
+import { acties } from '../apps/muziek/src/claude/acties'
+import { plaatVan } from '../apps/muziek/src/claude/vind'
 import { favorieten, laadBieb } from '../apps/muziek/src/spotify/bieb'
 import { inlog } from '../apps/muziek/src/spotify/inlog'
 import { nummerNu, speler } from '../apps/muziek/src/spotify/speler'
@@ -92,11 +94,11 @@ describe('Claude bedient Muziek', () => {
   it('zoekt zichtbaar, en opent niet nog eens wat al open is', async () => {
     await doe('zoek', { tekst: 'av' })
     expect(router.push).toHaveBeenCalledWith({ pathname: '/zoek', params: { q: 'av' } })
-    pad.set('/artiest/art-zuid')
+    path.set('/artiest/art-zuid')
     router.push.mockClear()
     await doe('open', { scherm: 'artiest', naam: 'De Kade' })
     expect(router.push).not.toHaveBeenCalled()
-    pad.set('/')
+    path.set('/')
   })
   it('wacht bij het openen tot Spotify bekend is', async () => {
     inlog.set({ klaar: false, binnen: false })
@@ -116,9 +118,9 @@ describe('Claude bedient Muziek', () => {
 })
 
 it('hoort namen zoals je ze uitspreekt', () => {
-  expect(plat('The Beatles')).toBe('beatles')
-  expect(plat('Beyoncé & JAY-Z')).toBe('beyonce en jay z')
-  expect(beste(['Avondlicht live', 'Avondlicht'], 'avondlicht', (x) => x)).toBe('Avondlicht')
+  expect(plain('The Beatles')).toBe('beatles')
+  expect(plain('Beyoncé & JAY-Z')).toBe('beyonce en jay z')
+  expect(best(['Avondlicht live', 'Avondlicht'], 'avondlicht', (x) => x)).toBe('Avondlicht')
   const a = (id: string, jaar: string, aantal: number) => ({ id, jaar, aantal }) as Album
   const platen = [a('single', '2026', 1), a('oud', '2010', 10), a('nieuw', '2024', 9)]
   expect(plaatVan(platen, [])?.id).toBe('nieuw')

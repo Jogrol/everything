@@ -1,5 +1,5 @@
 import { Quiet } from '@mini/shared/ui/Buttons'
-import { useClaudeNote } from '@mini/shared/ui/ClaudeSheet'
+import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
 import { Screen } from '@mini/shared/ui/Screen'
@@ -10,11 +10,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { licht } from '../kleuren'
 
 const CLAUDE =
-  'Claude kan Babyfoon niet bedienen. Het geluid en het beeld gaan versleuteld van de ene telefoon naar de andere, dus Claude hoort en ziet niets. De microfoon zet je altijd zelf aan.'
+  'Claude kan de instellingen veranderen op de telefoon die bij jou ligt. Het geluid en het beeld gaan versleuteld van de ene telefoon naar de andere, dus Claude hoort en ziet niets. Aanzetten, stoppen en koppelen doe je altijd zelf.'
 
 export function Kies({ bezig, gekoppeld, onBaby, onOuder, onOntkoppel }: { bezig: boolean; gekoppeld: boolean; onBaby: () => void; onOuder: () => void; onOntkoppel: () => void }) {
   const { top, bottom } = useSafeAreaInsets()
-  const { claudeButton, claudeSheet } = useClaudeNote(CLAUDE)
+  const { claudeButton, claudeSheet } = useClaudeControl(CLAUDE)
   return (
     <Screen ground={licht.ground} toastLift={-60} sheets={claudeSheet}>
       <View style={{ flex: 1, paddingTop: top + 30, paddingBottom: bottom + 8, paddingHorizontal: EDGE, gap: 12 }}>

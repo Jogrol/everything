@@ -9,8 +9,8 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
-import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Bar } from '../components/Bar'
@@ -27,6 +27,23 @@ export default function AllScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { sheet, edit, add } = useEditing('alle posten')
+
+  // Claude liet je iets zien
+  const { toon, post } = useLocalSearchParams<{ toon?: Filter; post?: string }>()
+  const asked = post ? costs.find((c) => c.id === post) : undefined
+  useEffect(() => {
+    if (!toon) return
+    setFilter(toon)
+    if (!post) sheet.onClose()
+    router.setParams({ toon: undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toon])
+  useEffect(() => {
+    if (!asked) return
+    edit(asked)
+    router.setParams({ post: undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked])
 
   const { claudeButton, claudeSheet } = useClaudeSheet()
 

@@ -18,11 +18,12 @@ internal object Widgets {
     return if (id == 0) emptyList() else context.resources.getStringArray(id).toList()
   }
 
-  /** Alleen naam, icoon en adres blijven staan; je gegevens gaan van het beginscherm. */
+  /** Een app met eigen gegevens doet niet mee. Verder blijven alleen naam, icoon en adres staan; je gegevens gaan van het beginscherm. */
   fun uitgelogd(context: Context) {
     for (naam in namen(context)) {
       val oud = stand(context, naam) ?: continue
       val vast = runCatching { JSONObject(oud).optJSONObject("vast") }.getOrNull() ?: continue
+      if (vast.optBoolean("eigen")) continue
       vak(context).edit(commit = true) { putString(sleutel(naam), JSONObject().put("vast", vast).put("uit", true).toString()) }
       Hertekenen.widget(context.applicationContext, naam)
     }

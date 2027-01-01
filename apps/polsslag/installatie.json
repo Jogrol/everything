@@ -1,12 +1,12 @@
 {
- "version": "1.1.0",
- "versionCode": 2,
+ "version": "1.2.0",
+ "versionCode": 3,
  "afdruk": {
   "../../packages/shared/plugin/withHomeScreen.js": "05d04489c81bdfca183f89f4b1ebb8eb38d8f842",
   "assets/icon.png": "72336cef68c30f9c648b806b8f57b5dd110169fd",
   "assets/icon-foreground.png": "5b6d1ca0bdc249078208e802a70548d10be8704b",
   "assets/splash.png": "532d6804081be18a54caeac496240cbf4e151767",
-  "../../packages/samen/android": "37f1b8f033bf90bf807a128e603e86088d06f454",
+  "../../packages/samen/android": "c7e58a75adbffa7533d2d102bcf47f82bae1a4d0",
   "expoAutolinkingConfig:android": "2b8a558cdbafbe62516861d1ed7416b92181235c",
   "expoConfig": "dd03e454bb9da0873c3e014099b460efc3019d09",
   "rncoreAutolinkingConfig:android": "248ac2668b306eea391a03932c8ddcd700470bf8",
