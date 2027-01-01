@@ -12,6 +12,7 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, ease, radius, shadow } from '@mini/shared/ui/theme'
+import { Waiting } from '@mini/shared/ui/Waiting'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -192,6 +193,8 @@ export default function TasksScreen() {
             </Txt>
           )}
         </View>
+
+        <Waiting count={todos.waiting} />
 
         {shared && <Choice options={[['all', 'Alles'], ...people, ['together', 'Samen']]} value={filter} onChange={setFilter} />}
 

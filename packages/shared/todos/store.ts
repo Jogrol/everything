@@ -6,7 +6,7 @@ import { difference, type Difference } from '../lib/remote'
 import { useSession } from '../lib/session'
 import { useStore } from '../lib/store'
 import { toast, toastUndo } from '../lib/toast'
-import { finished, inList, positionBefore, positionLast, readyParent, stepsOf, type ListId, type StepDraft, type Todo, type TodoValues } from './model'
+import { byPosition, finished, inList, positionBefore, positionLast, readyParent, stepsOf, type ListId, type StepDraft, type Todo, type TodoValues } from './model'
 import { describeTodos, joinSteps } from './notice'
 
 /** Wat een melding waard is; alleen een andere volgorde is dat niet. */
@@ -61,10 +61,11 @@ export function useTodos() {
   return {
     todos,
     loading,
+    waiting: col.waiting,
     toggle,
     done: finished(todos),
     inList: (list: ListId) => inList(todos, list),
-    stepsOf: (id: string) => stepsOf(todos, id),
+    stepsOf: (id: string) => stepsPerTask(todos).get(id) ?? none,
 
     move(id: string, list: ListId, beforeId: string | null) {
       col.update(id, { list, position: positionBefore(inList(now(), list), id, beforeId) })
@@ -121,6 +122,20 @@ export function useTodos() {
 export type Todos = ReturnType<typeof useTodos>
 
 const blank = { notes: null, due_date: null, assignee: null, done: false, done_at: null, list: 'soon' as ListId, parent_id: null }
+
+/** Elke regel vraagt zijn stappen; zo lopen we alle taken maar één keer langs. */
+const perTask = new WeakMap<Todo[], Map<string, Todo[]>>()
+const none: Todo[] = []
+function stepsPerTask(todos: Todo[]) {
+  let found = perTask.get(todos)
+  if (!found) {
+    found = new Map()
+    for (const t of todos) if (t.parent_id) found.get(t.parent_id)?.push(t) ?? found.set(t.parent_id, [t])
+    for (const steps of found.values()) steps.sort(byPosition)
+    perTask.set(todos, found)
+  }
+  return found
+}
 
 const SHOWN = 9000
 

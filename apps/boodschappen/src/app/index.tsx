@@ -14,6 +14,7 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
+import { Waiting } from '@mini/shared/ui/Waiting'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
@@ -132,6 +133,8 @@ export default function ListScreen() {
             </Title>
           </View>
         </View>
+
+        <Waiting count={shop.waiting} />
 
         {empty && done.length > 0 && (
           <EmptyCard title="Alles ligt in het mandje">
