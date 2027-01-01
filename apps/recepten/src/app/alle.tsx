@@ -7,6 +7,7 @@ import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Appear, Tap, useOrigin } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
@@ -124,7 +125,11 @@ export default function AllScreen() {
             )}
           </>
         }
-        renderItem={({ item }) => <Tile recipe={item} width={(width - 42) / 2} onPress={open} />}
+        renderItem={({ item, index }) => (
+          <Appear key={tag ?? ''} n={index}>
+            <Tile recipe={item} width={(width - 42) / 2} onPress={open} />
+          </Appear>
+        )}
         ListFooterComponent={
           <>
             {recipes.all.length > 0 && !shown.length && (
@@ -142,12 +147,14 @@ export default function AllScreen() {
 
 const Tile = memo(function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPress: (recipe: Recipe) => void }) {
   const { photo, onBroken } = usePhoto(recipe)
+  const { ref, from } = useOrigin(radius.group)
   return (
-    <Pressable
+    <Tap
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={recipe.title}
-      onPress={() => onPress(recipe)}
-      style={({ pressed }) => [styles.tile, { width, backgroundColor: groundOf(recipe) }, pressed && { opacity: 0.85 }]}
+      onPress={() => from(() => onPress(recipe))}
+      style={[styles.tile, { width, backgroundColor: groundOf(recipe) }]}
     >
       {photo ? (
         <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ position: 'absolute', left: 0, right: 0, top: 112, bottom: 0 }} />
@@ -162,7 +169,7 @@ const Tile = memo(function Tile({ recipe, width, onPress }: { recipe: Recipe; wi
           {recipe.time_minutes} min
         </Txt>
       )}
-    </Pressable>
+    </Tap>
   )
 })
 

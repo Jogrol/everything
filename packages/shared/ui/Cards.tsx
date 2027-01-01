@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Icon } from './Icon'
+import { Appear, Turn } from './motion'
 import { Title, Txt } from './Text'
 import { radius } from './theme'
 import { useTone } from './tone'
@@ -24,9 +25,9 @@ export function SectionHead({ title, count, ink, open, onToggle, children }: { t
       {onToggle ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: !!open }} onPress={onToggle} style={styles.fold}>
           {text}
-          <View style={open && { transform: [{ rotate: '180deg' }] }}>
+          <Turn open={!!open}>
             <Icon name="neer" size={18} color={soft} />
-          </View>
+          </Turn>
         </Pressable>
       ) : (
         text
@@ -40,7 +41,7 @@ export function SectionHead({ title, count, ink, open, onToggle, children }: { t
 export function EmptyCard({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   const tone = useTone()
   return (
-    <View style={[styles.empty, { backgroundColor: tone.card, boxShadow: tone.cardShadow }]}>
+    <Appear style={[styles.empty, { backgroundColor: tone.card, boxShadow: tone.cardShadow }]}>
       <Title size={40}>{title}</Title>
       {!!text && (
         <Txt color={tone.soft} style={{ marginTop: 12, lineHeight: 24 }}>
@@ -48,7 +49,7 @@ export function EmptyCard({ title, text, children }: { title: string; text?: str
         </Txt>
       )}
       {children && <View style={{ marginTop: 22 }}>{children}</View>}
-    </View>
+    </Appear>
   )
 }
 

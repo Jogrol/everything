@@ -2,6 +2,7 @@ import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { Round, Segment } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { useSwap } from '@mini/shared/ui/motion'
 import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
@@ -9,6 +10,7 @@ import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactElement } from 'react'
 import { FlatList, Pressable, RefreshControl, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTint } from '../muziek/tinten'
 import { uitleg } from '../spotify/api'
@@ -42,6 +44,7 @@ export function Bieb() {
   const tint = useTint(nu?.hoesKlein ?? null)
   const artiesten = useMemo(() => volg && albums && alleArtiesten(volg, albums), [volg, albums])
   const kolommen = Math.max(2, Math.floor((width - 24) / 200))
+  const wissel = useSwap(tab)
   const tegel = Math.floor((width - 40 - 16 * (kolommen - 1)) / kolommen)
 
   const kop = (
@@ -62,19 +65,16 @@ export function Bieb() {
   )
   const leeg = (er: unknown[] | null, [kop, tekst]: Niets) => (er ? <Melding kop={kop} tekst={tekst} /> : fout ? <Melding kop="Je muziek laadt niet" tekst={uitleg(fout)} knop="Probeer opnieuw" doe={() => void laadBieb(true)} /> : <Wachten />)
 
-  function rij<T>(data: T[] | null, sleutel: (x: T, i: number) => string, teken: (x: T, i: number) => ReactElement, niets: Niets, extra?: { kolommen: number }) {
+  // Eén lijst voor alle vier, zodat de kop blijft staan en het vlakje onder de gekozen naam kan schuiven
+  function rij<T>(data: T[] | null, sleutel: (x: T) => string, teken: (x: T, i: number) => ReactElement, niets: Niets) {
     return (
       <FlatList
-        // Een andere indeling is een andere lijst
-        key={`${tab}-${extra?.kolommen ?? 1}`}
         data={data ?? []}
-        keyExtractor={sleutel}
-        renderItem={({ item, index }) => teken(item, index)}
-        numColumns={extra?.kolommen}
-        columnWrapperStyle={extra && { gap: 16, marginBottom: 22 }}
+        keyExtractor={(x) => `${tab}-${sleutel(x)}`}
+        renderItem={({ item, index }) => <Animated.View style={wissel}>{teken(item, index)}</Animated.View>}
         ListHeaderComponent={kop}
         ListFooterComponent={voet}
-        ListEmptyComponent={leeg(data, niets)}
+        ListEmptyComponent={<Animated.View style={wissel}>{leeg(data, niets)}</Animated.View>}
         contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: aboveBar(insets.bottom), paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={ververst} onRefresh={() => (zetVerverst(true), void laadBieb(true).finally(() => zetVerverst(false)))} progressViewOffset={insets.top} />}
@@ -88,12 +88,26 @@ export function Bieb() {
   })
 
   const mijnLijsten = lijsten && [{ id: FAVORIETEN, titel: 'Favoriete nummers', hoesKlein: null, aantal: fav?.length ?? 0, hart: true }, ...lijsten, null]
+  const planken = useMemo(() => albums && Array.from({ length: Math.ceil(albums.length / kolommen) }, (_, i) => albums.slice(i * kolommen, (i + 1) * kolommen)), [albums, kolommen])
   return (
     <Vlak>
-      {tab === 'lijsten' && rij(mijnLijsten, (l) => l?.id ?? 'nieuw', (l) => (l ? <LijstRij l={l} /> : <NieuweLijst />), ['Nog geen lijsten'])}
-      {tab === 'albums' && rij(albums, (a) => a.id, (a) => <AlbumTegel a={a} breed={tegel} sub={a.artiest} />, ['Nog geen albums', 'Zoek er een en bewaar hem met het plusje.'], { kolommen })}
-      {tab === 'artiesten' &&
-        rij(
+      {tab === 'lijsten'
+        ? rij(mijnLijsten, (l) => l?.id ?? 'nieuw', (l) => (l ? <LijstRij l={l} /> : <NieuweLijst />), ['Nog geen lijsten'])
+        : tab === 'albums'
+        ? rij(
+          planken,
+          (plank) => plank[0]!.id,
+          (plank) => (
+            <View style={{ flexDirection: 'row', gap: 16, marginBottom: 22 }}>
+              {plank.map((a) => (
+                <AlbumTegel key={a.id} a={a} breed={tegel} sub={a.artiest} />
+              ))}
+            </View>
+          ),
+          ['Nog geen albums', 'Zoek er een en bewaar hem met het plusje.'],
+        )
+        : tab === 'artiesten'
+        ? rij(
           artiesten,
           (a) => a.id,
           (a) => (
@@ -105,9 +119,8 @@ export function Bieb() {
             </Pressable>
           ),
           ['Nog geen artiesten', 'Ze komen hier vanzelf als je albums bewaart.'],
-        )}
-      {tab === 'nummers' &&
-        rij(
+        )
+        : rij(
           fav,
           (n) => n.uri,
           (n, i) => (

@@ -10,6 +10,7 @@ import { useTicking } from '@mini/shared/shopping/ticking'
 import { Group, Pill, Quiet, Round, Suggestion } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
+import { Bump, shift } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
@@ -18,6 +19,7 @@ import { Waiting } from '@mini/shared/ui/Waiting'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AddSheet } from '../components/AddSheet'
 import { ItemRow } from '../components/ItemRow'
@@ -98,10 +100,12 @@ export default function ListScreen() {
           <View>
             <Round label={fresh ? `Zet ${fresh} in je Jumbo-mandje` : 'Bekijk je Jumbo-mandje'} icon="kar" onPress={order} />
             {started && fresh > 0 && (
-              <View pointerEvents="none" style={styles.badge}>
-                <Txt size={13} weight={650} style={{ lineHeight: 21 }}>
-                  {fresh}
-                </Txt>
+              <View pointerEvents="none" style={styles.badgePlace}>
+                <Bump of={fresh} style={styles.badge}>
+                  <Txt size={13} weight={650} style={{ lineHeight: 21 }}>
+                    {fresh}
+                  </Txt>
+                </Bump>
               </View>
             )}
           </View>
@@ -127,11 +131,11 @@ export default function ListScreen() {
           <Title size={Math.min(38, width * 0.0975)} style={{ flex: 1 }}>
             Boodschappen
           </Title>
-          <View accessible accessibilityLabel={`${shop.open.length} te halen`} style={styles.count}>
+          <Bump of={shop.open.length} accessible accessibilityLabel={`${shop.open.length} te halen`} style={styles.count}>
             <Title size={24} style={{ letterSpacing: -0.5 }} accessibilityRole="text">
               {shop.open.length}
             </Title>
-          </View>
+          </Bump>
         </View>
 
         <Waiting count={shop.waiting} />
@@ -154,29 +158,29 @@ export default function ListScreen() {
         )}
 
         {shop.groupItems(listed).map((g) => (
-          <View key={g.id}>
+          <Animated.View key={g.id} layout={shift}>
             <SectionHead title={g.title} ink={color.boodschappenKop} />
-            <Group>{g.items.map(row)}</Group>
-          </View>
+            <Group flow>{g.items.map(row)}</Group>
+          </Animated.View>
         ))}
 
         {done.length > 0 && (
-          <View>
+          <Animated.View key="mandje" layout={shift}>
             <SectionHead title="In het mandje" ink={color.boodschappenKop}>
               {!empty && <Quiet label="Wis" onPress={clearBasket} />}
             </SectionHead>
-            <Group>{done.map(row)}</Group>
-          </View>
+            <Group flow>{done.map(row)}</Group>
+          </Animated.View>
         )}
 
-        <View>
+        <Animated.View key="onder" layout={shift}>
           <View style={styles.footer}>
             <Quiet label="Volgorde afdelingen" onPress={() => setOrdering(true)} />
             {shop.open.length > 0 && <Quiet label="Deel lijst" icon="deel" onPress={() => setSharing(true)} />}
           </View>
           <View style={{ marginTop: 14 }}>{claudeButton}</View>
           {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut(forgetBasket)} style={{ alignSelf: 'center' }} />}
-        </View>
+        </Animated.View>
       </ScrollView>
     </Screen>
   )
@@ -185,7 +189,8 @@ export default function ListScreen() {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   count: { minWidth: 50, height: 50, paddingHorizontal: 12, borderRadius: 25, backgroundColor: color.boodschappen, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 5, right: 5, minWidth: 21, height: 21, paddingHorizontal: 5, borderRadius: 11, backgroundColor: color.boodschappen, alignItems: 'center' },
+  badgePlace: { position: 'absolute', top: 5, right: 5 },
+  badge: { minWidth: 21, height: 21, paddingHorizontal: 5, borderRadius: 11, backgroundColor: color.boodschappen, alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 9 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
 })

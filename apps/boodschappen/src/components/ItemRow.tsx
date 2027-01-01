@@ -1,16 +1,16 @@
 import type { ShoppingItem } from '@mini/shared/shopping/store'
 import { Check } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Appear } from '@mini/shared/ui/motion'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { memo } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { FadeIn } from 'react-native-reanimated'
 
 /** Tik = afvinken, lang indrukken = menu. `atJumbo` toont of het in het Jumbo-mandje ligt; zonder mandje blijft die plek weg. */
 export const ItemRow = memo(function ItemRow({ item, atJumbo, onToggle, onHold }: { item: ShoppingItem; atJumbo?: boolean; onToggle: (item: ShoppingItem) => void; onHold: (item: ShoppingItem) => void }) {
   return (
-    <Animated.View entering={FadeIn.duration(250)}>
+    <Appear rise={0}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: item.checked }}
@@ -42,7 +42,7 @@ export const ItemRow = memo(function ItemRow({ item, atJumbo, onToggle, onHold }
           </View>
         )}
       </Pressable>
-    </Animated.View>
+    </Appear>
   )
 })
 

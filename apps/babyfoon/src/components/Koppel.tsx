@@ -1,10 +1,11 @@
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Bump, Tap } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
 import { color, radius } from '@mini/shared/ui/theme'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { licht } from '../kleuren'
 import { nieuwGeheim } from '../lijn/geheim'
@@ -88,9 +89,11 @@ export function TypCode({ onKlaar, onTerug }: { onKlaar: (geheim: string) => voi
       <View accessible accessibilityLabel={`${code.length} van 6 cijfers ingevuld`} style={{ flexDirection: 'row', gap: 8 }}>
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <View key={i} style={{ flex: 1, height: 76, borderRadius: radius.field, backgroundColor: color.white, borderWidth: i === code.length ? 2 : 1, borderColor: i === code.length ? color.babyfoon : color.edge, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt size={36} weight={500} style={{ lineHeight: 42 }}>
-              {code[i] ?? ''}
-            </Txt>
+            <Bump of={code[i]}>
+              <Txt size={36} weight={500} style={{ lineHeight: 42 }}>
+                {code[i] ?? ''}
+              </Txt>
+            </Bump>
           </View>
         ))}
       </View>
@@ -105,16 +108,17 @@ export function TypCode({ onKlaar, onTerug }: { onKlaar: (geheim: string) => voi
               c === '' ? (
                 <View key="leeg" style={{ flex: 1 }} />
               ) : (
-                <Pressable
+                <Tap
                   key={c}
+                  to={0.93}
                   accessibilityRole="button"
                   accessibilityLabel={c === 'wis' ? 'Wis laatste cijfer' : c}
                   disabled={bezig}
                   onPress={() => (c === 'wis' ? setCode((nu) => nu.slice(0, -1)) : typ(c))}
-                  style={({ pressed }) => [{ flex: 1, height: 64, borderRadius: radius.group, alignItems: 'center', justifyContent: 'center' }, c !== 'wis' && { backgroundColor: color.white, boxShadow: '0 0 0 0.5px #17191B12' }, pressed && { opacity: 0.6 }]}
+                  style={[{ flex: 1, height: 64, borderRadius: radius.group, alignItems: 'center', justifyContent: 'center' }, c !== 'wis' && { backgroundColor: color.white, boxShadow: '0 0 0 0.5px #17191B12' }]}
                 >
                   {c === 'wis' ? <Icon name="wis" size={27} /> : <Txt size={26} weight={500}>{c}</Txt>}
-                </Pressable>
+                </Tap>
               ),
             )}
           </View>

@@ -75,7 +75,7 @@ export default function AllScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: 4, paddingBottom: aboveBar(insets.bottom) + 20 }} showsVerticalScrollIndicator={false}>
         {shown.length > 0 && (
-          <Group>
+          <Group flow>
             {shown.map((c) => (
               <CostRow key={c.id} cost={c} period={period} kind onPress={open} />
             ))}
