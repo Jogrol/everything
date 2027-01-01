@@ -4,6 +4,7 @@ import { useLogSync } from '@mini/shared/lib/log'
 import { onActive } from '@mini/shared/lib/platform'
 import { useSession } from '@mini/shared/lib/session'
 import { AppShell } from '@mini/shared/ui/AppShell'
+import { screens } from '@mini/shared/ui/motion'
 import { color } from '@mini/shared/ui/theme'
 import { day, ToneContext } from '@mini/shared/ui/tone'
 import { Stack } from 'expo-router'
@@ -27,7 +28,7 @@ export default function Layout() {
   return (
     <AppShell>
       <ToneContext value={tone}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.agendaGrond } }} />
+        <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: color.agendaGrond } }} />
       </ToneContext>
     </AppShell>
   )
