@@ -23,7 +23,7 @@ export function Kies({ bezig, gekoppeld, onBaby, onOuder, onOntkoppel }: { bezig
         </Title>
         <Rol kop="Bij de baby" tekst="Deze telefoon luistert in de kamer en stuurt het geluid door." icon="baby" vol bezig={bezig} onPress={onBaby} />
         <Rol kop="Bij mij" tekst="Op deze telefoon hoor je de baby." icon="oor" bezig={bezig} onPress={onOuder} />
-        <View style={{ flexDirection: 'row', justifyContent: gekoppeld ? 'space-between' : 'center', paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: gekoppeld ? 'space-between' : 'center', paddingHorizontal: 4 }}>
           {gekoppeld && <Quiet label="Opnieuw koppelen" icon="link" ink={licht.soft} onPress={onOntkoppel} />}
           {claudeButton}
         </View>
