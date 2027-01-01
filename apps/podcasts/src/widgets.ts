@@ -10,7 +10,7 @@ import { luister, nu, volg } from './opslag'
 import { stand } from './speler'
 
 /** "Luister verder" op het beginscherm, en het werk dat met de app dicht doorgaat: nieuwe afleveringen zoeken en ophalen. */
-const strook = samen && widget('PodcastsNu', 'strook', { naam: 'Podcasts', open: 'podcasts:///', kleur: color.podcasts, inkt: color.ink, icon: require('../assets/icon.png') as number })
+const strook = samen && widget('PodcastsNu', 'strook', { naam: 'Podcasts', open: 'podcasts:///', kleur: color.podcasts, inkt: color.ink, icon: require('../assets/icon.png') as number, eigen: true })
 
 async function teken() {
   if (!strook) return

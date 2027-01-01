@@ -167,5 +167,5 @@ export const Uitleg = ({ children }: { children: ReactNode }) => (
 const styles = StyleSheet.create({
   kaart: { flexDirection: 'row', borderRadius: 28 },
   links: { flex: 1, minWidth: 0, minHeight: 116, paddingVertical: 12, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 15 },
-  rechts: { width: 78, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  rechts: { minWidth: 84, alignItems: 'center', justifyContent: 'center', gap: 6 },
 })
