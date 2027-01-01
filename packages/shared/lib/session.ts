@@ -130,6 +130,6 @@ export async function signOut() {
   // De lijst, recepten, kosten en taken horen niet op de telefoon achter te blijven
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
   for (const key of keys) {
-    if (key && (/^thuis:(shopping_items|recipes|costs|todos|members|item-prefs):/.test(key) || key === CACHE)) localStorage.removeItem(key)
+    if (key && (/^thuis:(shopping_items|recipes|costs|todos|members|item-prefs|jumbo-mandje):/.test(key) || key === CACHE)) localStorage.removeItem(key)
   }
 }

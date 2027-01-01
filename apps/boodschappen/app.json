@@ -2,7 +2,7 @@
   "expo": {
     "name": "Boodschappen",
     "slug": "boodschappen",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "scheme": "boodschappen",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "backgroundColor": "#FBF8EF",
     "android": {
       "package": "nl.jogrol.boodschappen",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#F0C552",
         "foregroundImage": "./assets/icon-foreground.png",

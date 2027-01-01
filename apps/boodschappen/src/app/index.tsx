@@ -3,7 +3,7 @@ import { haptic } from '@mini/shared/lib/platform'
 import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
-import { openInJumbo } from '@mini/shared/shopping/jumbo'
+import { outdated, waiting } from '@mini/shared/shopping/basket'
 import { useShopping, useShoppingNotices, type ShoppingItem } from '@mini/shared/shopping/store'
 import { useTicking } from '@mini/shared/shopping/ticking'
 import { Group, Pill, Quiet, Round, Suggestion } from '@mini/shared/ui/Buttons'
@@ -19,11 +19,15 @@ import { ItemRow } from '../components/ItemRow'
 import { ItemSheet } from '../components/ItemSheet'
 import { OrderSheet } from '../components/OrderSheet'
 import { ShareSheet } from '../components/ShareSheet'
+import { forgetBasket, useBasket } from '../jumbo/store'
 
 export default function ListScreen() {
   const shop = useShopping()
   useShoppingNotices()
-  const { toggle, listed, basket } = useTicking(shop)
+  const { toggle, listed, basket: done } = useTicking(shop)
+  const basket = useBasket(shop.householdId)
+  const fresh = waiting(shop.items, basket).length + outdated(shop.items, basket).length
+  const started = Object.keys(basket).length > 0
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const router = useRouter()
@@ -57,23 +61,18 @@ export default function ListScreen() {
   }
 
   function clearBasket() {
-    const items = basket
+    const items = done
     shop.remove(items.map((i) => i.id))
     haptic()
     toastUndo(`${items.length} ${items.length === 1 ? 'boodschap' : 'boodschappen'} gewist`, () => items.forEach((i) => shop.insert(i)))
   }
 
-  async function order() {
-    if (isDemo) return toast('Bestellen werkt niet met voorbeeldgegevens.')
-    if (!shop.stored().some((i) => !i.checked && !i.not_at_jumbo)) return toast('Er staat niets op de lijst voor Jumbo.')
-    try {
-      await openInJumbo(shop.householdId)
-    } catch {
-      toast('Jumbo kon niet worden geopend.')
-    }
+  function order() {
+    if (!waiting(shop.stored(), basket).length && !Object.keys(basket).length) return toast('Er staat niets op de lijst voor Jumbo.')
+    router.push('/jumbo')
   }
 
-  const row = (i: ShoppingItem) => <ItemRow key={i.id} item={i} onToggle={() => toggle(i)} onHold={() => openMenu(i)} />
+  const row = (i: ShoppingItem) => <ItemRow key={i.id} item={i} atJumbo={started ? !!basket[i.id] : undefined} onToggle={() => toggle(i)} onHold={() => openMenu(i)} />
 
   const suggestions = shop.suggestions()
   const empty = !listed.length && !shop.loading
@@ -84,7 +83,16 @@ export default function ListScreen() {
       fade={color.boodschappenGrond}
       bar={
         <>
-          <Round label="Bestel bij Jumbo" icon="kar" onPress={order} />
+          <View>
+            <Round label={fresh ? `Zet ${fresh} in je Jumbo-mandje` : 'Bekijk je Jumbo-mandje'} icon="kar" onPress={order} />
+            {started && fresh > 0 && (
+              <View pointerEvents="none" style={styles.badge}>
+                <Txt size={13} weight={650} style={{ lineHeight: 21 }}>
+                  {fresh}
+                </Txt>
+              </View>
+            )}
+          </View>
           <Pill label="Toevoegen" icon="plus" onPress={() => setAdding(true)} />
           <Round label="Open Recepten" icon="pan" ink={color.recepten} onPress={() => openApp('recepten')} />
         </>
@@ -113,7 +121,7 @@ export default function ListScreen() {
           </View>
         </View>
 
-        {empty && basket.length > 0 && (
+        {empty && done.length > 0 && (
           <View style={styles.card}>
             <Title size={40} style={{ marginTop: 4, marginBottom: 24 }}>
               Alles ligt in het mandje
@@ -123,7 +131,7 @@ export default function ListScreen() {
             </View>
           </View>
         )}
-        {empty && !basket.length && (
+        {empty && !done.length && (
           <View style={styles.card}>
             <Title size={38}>De lijst is leeg</Title>
             {suggestions.length > 0 && (
@@ -148,10 +156,10 @@ export default function ListScreen() {
           </View>
         ))}
 
-        {basket.length > 0 && (
+        {done.length > 0 && (
           <View>
             <Head title="In het mandje">{!empty && <Quiet label="Wis" onPress={clearBasket} />}</Head>
-            <Group>{basket.map(row)}</Group>
+            <Group>{done.map(row)}</Group>
           </View>
         )}
 
@@ -160,7 +168,7 @@ export default function ListScreen() {
             <Quiet label="Volgorde afdelingen" onPress={() => setOrdering(true)} />
             {shop.open.length > 0 && <Quiet label="Deel lijst" icon="deel" onPress={() => setSharing(true)} />}
           </View>
-          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center', marginTop: 14 }} />}
+          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => (forgetBasket(), signOut())} style={{ alignSelf: 'center', marginTop: 14 }} />}
         </View>
       </ScrollView>
     </Screen>
@@ -181,6 +189,7 @@ function Head({ title, children }: { title: string; children?: ReactNode }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   count: { minWidth: 50, height: 50, paddingHorizontal: 12, borderRadius: 25, backgroundColor: color.boodschappen, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 5, right: 5, minWidth: 21, height: 21, paddingHorizontal: 5, borderRadius: 11, backgroundColor: color.boodschappen, alignItems: 'center' },
   card: { paddingTop: 24, paddingHorizontal: 20, paddingBottom: 24, borderRadius: radius.card, backgroundColor: color.white, boxShadow: shadow.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 9 },
   section: { minHeight: 30, marginHorizontal: 6, marginBottom: 7, flexDirection: 'row', alignItems: 'center' },

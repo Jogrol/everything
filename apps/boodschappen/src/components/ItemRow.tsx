@@ -1,12 +1,13 @@
 import type { ShoppingItem } from '@mini/shared/shopping/store'
 import { Check } from '@mini/shared/ui/Buttons'
+import { Icon } from '@mini/shared/ui/Icon'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 
-/** Tik = afvinken, lang indrukken = menu. */
-export function ItemRow({ item, onToggle, onHold }: { item: ShoppingItem; onToggle: () => void; onHold: () => void }) {
+/** Tik = afvinken, lang indrukken = menu. `atJumbo` toont of het in het Jumbo-mandje ligt; zonder mandje blijft die plek weg. */
+export function ItemRow({ item, atJumbo, onToggle, onHold }: { item: ShoppingItem; atJumbo?: boolean; onToggle: () => void; onHold: () => void }) {
   return (
     <Animated.View entering={FadeIn.duration(250)}>
       <Pressable
@@ -33,6 +34,11 @@ export function ItemRow({ item, onToggle, onHold }: { item: ShoppingItem; onTogg
           <Txt size={16} color={color.faint}>
             {item.quantity}
           </Txt>
+        )}
+        {atJumbo !== undefined && (
+          <View accessible={atJumbo} accessibilityLabel={atJumbo ? 'In je Jumbo-mandje' : undefined} style={{ width: 20 }}>
+            {atJumbo && <Icon name="kar" size={20} color="#8A7430" />}
+          </View>
         )}
       </Pressable>
     </Animated.View>

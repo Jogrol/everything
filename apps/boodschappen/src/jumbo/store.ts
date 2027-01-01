@@ -1,0 +1,138 @@
+import { createStore, useStore } from '@mini/shared/lib/store'
+import { isDemo } from '@mini/shared/lib/supabase'
+import { toast } from '@mini/shared/lib/toast'
+import { change, match, outdated, packsFor, place, Refused, waiting, type Basket, type Placed, type Product } from '@mini/shared/shopping/basket'
+import type { ShoppingItem } from '@mini/shared/shopping/model'
+import { useEffect } from 'react'
+import { loadChosen, saveChosen } from './choices'
+import { demoJumbo } from './demo'
+import { jumbo as site, show, webMode } from './web'
+
+export const jumbo = isDemo ? demoJumbo : site
+
+/** `auto`: de app zag zelf dat je bent ingelogd. `zelf`: je zei het met "Klaar", dus dan controleren we niet. */
+const LOGIN = 'mini:jumbo-login'
+export const loggedInBefore = () => isDemo || !!localStorage.getItem(LOGIN)
+
+/** Wat er volgens deze telefoon bij Jumbo in het mandje ligt. */
+export const basket = createStore<Basket>({})
+export interface Filling {
+  /** Alles wat deze keer naar Jumbo gaat. */
+  ids: string[]
+  found: Basket
+}
+export const filling = createStore<Filling | null>(null)
+/** `half`: het ging mis tijdens het toevoegen, dus misschien ligt er al iets in. */
+export const failure = createStore<{ half: boolean; detail: string } | null>(null)
+export const needsLogin = createStore(false)
+export const busy = createStore(false)
+
+let household = ''
+const key = () => `thuis:jumbo-mandje:${household}`
+
+function keep(next: Basket) {
+  basket.set(next)
+  localStorage.setItem(key(), JSON.stringify(next))
+}
+
+export function useBasket(householdId: string) {
+  useEffect(() => {
+    if (household === householdId) return
+    household = householdId
+    try {
+      basket.set(JSON.parse(localStorage.getItem(key()) ?? '{}'))
+    } catch {
+      basket.set({})
+    }
+  }, [householdId])
+  return useStore(basket)
+}
+
+export function forgetBasket() {
+  household = ''
+  basket.set({})
+  failure.set(null)
+  localStorage.removeItem(LOGIN)
+  webMode.set('uit')
+}
+
+/** Zet alles wat nog niet bij Jumbo ligt in het mandje. Loopt door, ook als je intussen teruggaat naar de lijst. */
+export async function fill(items: ShoppingItem[]) {
+  const todo = waiting(items, basket.get())
+  const other = outdated(items, basket.get())
+  if (filling.get() || busy.get() || !(todo.length + other.length)) return
+  if (!loggedInBefore()) return needsLogin.set(true)
+  failure.set(null)
+  filling.set({ ids: todo.map((i) => i.id), found: {} })
+  let found: Basket = {}
+  let adding = false
+  try {
+    if (!isDemo && localStorage.getItem(LOGIN) === 'auto' && !(await jumbo.loggedIn())) {
+      localStorage.removeItem(LOGIN)
+      return needsLogin.set(true)
+    }
+    const chosen = await loadChosen(household)
+    found = await match(jumbo, todo, chosen, (id, placed) => filling.set((now) => now && { ...now, found: { ...now.found, [id]: placed } }))
+    adding = true
+    if (todo.length) keep(await place(jumbo, basket.get(), found))
+    for (const item of other) {
+      const p = basket.get()[item.id]
+      if (!p) continue
+      const count = packsFor(item.quantity, p)
+      if (count === p.count) keep({ ...basket.get(), [item.id]: { ...p, asked: item.quantity } })
+      else keep(await change(jumbo, basket.get(), item.id, { ...p, count, asked: item.quantity }, keep))
+    }
+  } catch (e) {
+    if (adding && e instanceof Refused && todo.some((i) => found[i.id] && !basket.get()[i.id])) viaSite(found)
+    else failure.set({ half: adding, detail: (e as Error)?.message ?? String(e) })
+  } finally {
+    filling.set(null)
+  }
+}
+
+/** Jumbo neemt ook producten aan via een adres, zoals receptensites dat doen. Werkt dus ook als het rechtstreekse verzoek wordt geweigerd. */
+function viaSite(found: Basket) {
+  const lines = Object.values(found).flatMap((p) => (p ? [{ sku: p.sku, quantity: p.count }] : []))
+  keep({ ...basket.get(), ...found })
+  show('bestellen', `/mandje?add=${encodeURIComponent(JSON.stringify(lines))}`)
+}
+
+export function startLogin() {
+  show('inloggen', '/inloggen')
+}
+export function loginDone(how: 'auto' | 'zelf') {
+  localStorage.setItem(LOGIN, how)
+  needsLogin.set(false)
+  webMode.set('achtergrond')
+}
+
+/** Ander product of aantal, of eruit (`next` is null). */
+export async function adjust(item: { id: string; name: string; quantity: string | null }, next: (Product & { count: number }) | null) {
+  const before = basket.get()
+  const old = before[item.id]
+  if (busy.get() || filling.get()) return
+  busy.set(true)
+  const swapped = !!next && next.sku !== old?.sku
+  const placed: Placed | null = next && { ...next, asked: item.quantity, lineId: null }
+  // Meteen laten zien; gaat het mis, dan komt de stand van Jumbo terug
+  basket.set({ ...before, [item.id]: placed && { ...placed, lineId: old?.lineId ?? null } })
+  let left = before
+  try {
+    keep(await change(jumbo, before, item.id, placed, (now) => (left = now)))
+    if (!next) keep({ ...basket.get(), [item.id]: null })
+  } catch {
+    keep(left)
+    toast('Dat lukte niet bij Jumbo. Probeer het opnieuw.')
+    busy.set(false)
+    return
+  }
+  busy.set(false)
+  if (swapped && next) {
+    saveChosen(household, item.name, next).then(
+      () => toast('Onthouden voor de volgende keer'),
+      () => toast('Gewisseld, maar niet onthouden.'),
+    )
+  }
+}
+
+export const clearBasket = () => keep({})
