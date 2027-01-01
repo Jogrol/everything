@@ -60,7 +60,8 @@ export async function startBaby(geheim: string, kamer: string): Promise<{ fout: 
   let cameraBezig = false
   let cameraOk = mag.camera
   let meting = { energie: -1, duur: 0, op: 0 }
-  let levendOp = Date.now()
+  /** Hoe lang de microfoon al helemaal niets geeft. Loopt door over een verbroken verbinding heen. */
+  let stilte = 0
   babyStand.set(begin)
 
   const stuur = (s: Seintje) => post?.stuur(sluit(sleutel, 'baby', s))
@@ -164,7 +165,6 @@ export async function startBaby(geheim: string, kamer: string): Promise<{ fout: 
     const lijn = [...lijnen.values()].find((l) => l.pc.connectionState === 'connected')
     if (!lijn) {
       meting = { energie: -1, duur: 0, op: 0 }
-      levendOp = Date.now()
       return -100
     }
     let db = -100
@@ -173,12 +173,13 @@ export async function startBaby(geheim: string, kamer: string): Promise<{ fout: 
       if (r.type !== 'media-source' || r.kind !== 'audio') return
       const energie = r.totalAudioEnergy ?? 0
       const duur = r.totalSamplesDuration ?? 0
+      const nu = Date.now()
       if (meting.energie >= 0 && duur >= meting.duur) {
         db = decibel(energie - meting.energie, duur - meting.duur)
         // Een echte microfoon ruist altijd een beetje; volledige stilte betekent dat hij is afgepakt
-        if (energie > meting.energie) levendOp = Date.now()
+        stilte = energie > meting.energie ? 0 : stilte + nu - meting.op
       }
-      meting = { energie, duur, op: Date.now() }
+      meting = { energie, duur, op: nu }
     })
     return db
   }
@@ -200,7 +201,7 @@ export async function startBaby(geheim: string, kamer: string): Promise<{ fout: 
         accu,
         laadt,
         lux: toestel.licht(),
-        mic: nu - levendOp < 30_000,
+        mic: stilte < 30_000,
         beeld: !!camera,
         camera: mag.camera && cameraOk,
         lamp: lamp && AppState.currentState === 'active',
