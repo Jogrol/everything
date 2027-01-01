@@ -10,11 +10,12 @@ import { useTone } from './tone'
 export const TOAST_HEIGHT = 70
 
 /** `atTop` voor een scherm met de bediening onderaan. */
-export function ToastHost({ lift = 0, atTop }: { lift?: number; atTop?: boolean }) {
+export function ToastHost({ lift = 0, atTop: high }: { lift?: number; atTop?: boolean }) {
   const tone = useTone()
   const toast = useStore(currentToast)
   const { top, bottom } = useSafeAreaInsets()
   if (!toast) return null
+  const atTop = high || toast.claude
   const list = toast.tone === 'lijst'
   const ink = list ? color.ink : tone.ink
   return (

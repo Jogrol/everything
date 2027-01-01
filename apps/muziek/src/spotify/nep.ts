@@ -120,7 +120,7 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
   if (a === 'search') {
     const z = q.get('q')!.toLowerCase()
     const past = (...x: string[]) => x.some((t) => t.toLowerCase().includes(z))
-    return { tracks: { items: NUMMERS.filter((n) => past(n.name, n.artists[0].name)).slice(0, 6) }, albums: { items: PLATEN.filter((p) => past(p.t, p.a)).map(albumVan) }, playlists: { items: lijsten.filter((l) => past(l.name)).map(lijstVan) } }
+    return { artists: { items: PLATEN.filter((p) => past(p.a)).map(artiestVan) }, tracks: { items: NUMMERS.filter((n) => past(n.name, n.artists[0].name)).slice(0, 6) }, albums: { items: PLATEN.filter((p) => past(p.t, p.a)).map(albumVan) }, playlists: { items: lijsten.filter((l) => past(l.name)).map(lijstVan) } }
   }
   if (wat === 'GET /me/player') return Date.now() < achter.tot ? achter.stand : standNu()
   if (traag && methode !== 'GET' && a === 'me' && b === 'player') achter = { tot: Date.now() + traag, stand: Date.now() < achter.tot ? achter.stand : standNu() }

@@ -1,4 +1,5 @@
 import { setViewingAllowed, useViewingAllowed } from '../lib/viewing'
+import { ControlSwitch } from './ClaudeControl'
 import { Group, Switch } from './Buttons'
 import { useClaudeNote } from './ClaudeSheet'
 
@@ -15,6 +16,7 @@ export function useClaudeSheet() {
         on={on}
         onPress={() => setViewingAllowed(!on)}
       />
+      <ControlSwitch />
     </Group>,
   )
 }
