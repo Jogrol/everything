@@ -198,6 +198,10 @@ class SportDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onSelect() as Boolean {
+        // Per ongeluk dubbel drukken bij het begin mag niet meteen pauzeren.
+        if ($.training().tijd() < 1000) {
+            return true;
+        }
         $.training().pauze();
         var view = new PauzeView();
         $.ga(view, new PauzeDelegate(view));
