@@ -234,15 +234,21 @@ function Waar({ open }: { open: boolean }) {
     apparaten().then((r) => !weg && zetLijst(r), mis)
     return () => void (weg = true)
   }, [open])
-  // Een speaker die alleen naar de Spotify-app luistert kun je hier niet kiezen, maar als hij aanstaat hoort hij er wel bij
-  const rij = lijst && (nu?.vast && !lijst.some((a) => a.id === nu.id) ? [nu, ...lijst] : lijst)
+  const zelfde = (a: Apparaat, b: Apparaat | null) => !!b && (a.id && b.id ? a.id === b.id : a.naam === b.naam)
+  // Wat er speelt hoort er altijd bij, ook als Spotify het net niet noemt
+  const rij = lijst && (nu?.vast && !lijst.some((a) => zelfde(a, nu)) ? [nu, ...lijst] : lijst)
   return (
     <Blad open={open} title="Waar klinkt het?">
       {rij?.length ? (
         <Group>
           {rij.map((a) => {
-            const aan = a.id === nu?.id
-            return <Option key={a.id ?? a.naam} accessibilityRole="radio" accessibilityState={{ checked: aan }} label={a.naam} right={<Vinkje aan={aan} />} onPress={() => !aan && void speelOp(a)} />
+            const aan = zelfde(a, nu)
+            return <Option key={a.id ?? a.naam} accessibilityRole="radio" accessibilityState={{ checked: aan }} label={a.naam} right={<Vinkje aan={aan} />} onPress={() => {
+              if (aan) return
+              // Anders ligt de uitleg achter dit blad
+              if (a.vast) sluit()
+              void speelOp(a)
+            }} />
           })}
           {nu && !dezeTelefoon(rij) && <Option label="Deze telefoon" onPress={() => void speelHier()} />}
         </Group>
