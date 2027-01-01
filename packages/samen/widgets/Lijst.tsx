@@ -54,9 +54,9 @@ export const Lijst = (p: LijstStand) => {
     wacht: [...(p.wacht ?? []).filter((w) => w.id !== id), { id, af: !af }],
   })
   return (
-    <Box modifiers={[fillMaxSize(), cornerRadius(28), background('#FFFFFF'), padding(16, 12, 10, 8)]}>
+    <Box modifiers={[fillMaxSize(), cornerRadius(28), background('#FFFFFF'), padding(16, 10, 10, 4)]}>
       <Column modifiers={[fillMaxSize()]}>
-        <Box modifiers={[fillMaxWidth(), height(40), openURL(vast.open)]} contentAlignment="centerStart">
+        <Box modifiers={[fillMaxWidth(), height(36), openURL(vast.open)]} contentAlignment="centerStart">
           <Column>
             <Text color="#17191B" maxLines={1} style={{ fontSize: 15, fontWeight: '500' }}>
               {p.titel}
@@ -68,7 +68,7 @@ export const Lijst = (p: LijstStand) => {
             ) : null}
           </Column>
           {rijen.length ? (
-            <Box modifiers={[fillMaxWidth(), height(40)]} contentAlignment="centerEnd">
+            <Box modifiers={[fillMaxWidth(), height(36)]} contentAlignment="centerEnd">
               <Box modifiers={[size(aantal > 99 ? 42 : 32, 32), cornerRadius(16), background(vast.kleur)]} contentAlignment="center">
                 <Text color={vast.inkt} maxLines={1} style={{ fontSize: 15, fontWeight: '500' }}>
                   {String(aantal)}
@@ -85,7 +85,7 @@ export const Lijst = (p: LijstStand) => {
           </Box>
         )}
         {rijen.map((r) => (
-          <Row key={r.id} verticalAlignment="center" modifiers={[fillMaxWidth(), height(46), clickable(() => tik(r.id, r.af) as unknown as void)]}>
+          <Row key={r.id} verticalAlignment="center" modifiers={[fillMaxWidth(), height(42), clickable(() => tik(r.id, r.af) as unknown as void)]}>
             <Image source={{ uri: r.af ? 'samen_af' : 'samen_open' }} tint={r.af ? vast.kleur : '#7A8086'} modifiers={[size(24, 24)]} contentDescription={r.af ? 'Afgevinkt' : 'Nog open'} />
             <Spacer modifiers={[size(9, 9)]} />
             <Column>

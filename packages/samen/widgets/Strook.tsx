@@ -17,7 +17,7 @@ export const Strook = (p: StrookStand) => {
   const { vast } = p
   const plus = p.uit ? undefined : p.plus
   return (
-    <Box modifiers={[fillMaxSize(), cornerRadius(28), background('#FFFFFF'), openURL(vast?.open ?? ''), padding(18, 8, 14, 8)]} contentAlignment="centerStart">
+    <Box modifiers={[fillMaxSize(), cornerRadius(28), background('#FFFFFF'), openURL(vast?.open ?? ''), padding(18, 6, 14, 6)]} contentAlignment="centerStart">
       <Row verticalAlignment="center">
         {vast ? <Image source={{ uri: vast.icoon }} modifiers={[size(46, 46), cornerRadius(15)]} contentDescription={null} /> : null}
         <Spacer modifiers={[size(14, 14)]} />
@@ -32,7 +32,7 @@ export const Strook = (p: StrookStand) => {
       </Row>
       {plus ? (
         <Box modifiers={[fillMaxSize()]} contentAlignment="centerEnd">
-          <Box modifiers={[size(52, 52), cornerRadius(26), background('#F1F2F0'), openURL(plus.open)]} contentAlignment="center">
+          <Box modifiers={[size(46, 46), cornerRadius(23), background('#F1F2F0'), openURL(plus.open)]} contentAlignment="center">
             <Image source={{ uri: 'samen_plus' }} tint="#17191B" modifiers={[size(24, 24)]} contentDescription={plus.label} />
           </Box>
         </Box>

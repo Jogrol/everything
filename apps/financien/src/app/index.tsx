@@ -13,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
+import Animated, { LinearTransition } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Amount } from '../components/Amount'
 import { Bar } from '../components/Bar'
@@ -99,7 +99,6 @@ function Block({ block, big, onPress }: { block: Placed; big: boolean; onPress: 
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${money(total)}`}
       onPress={onPress}
-      entering={FadeIn.duration(300)}
       layout={LinearTransition.duration(300).easing(ease)}
       style={[styles.block, { width, height, backgroundColor: groundOf(id) }, roomy ? styles.roomy : styles.tight]}
     >

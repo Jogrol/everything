@@ -16,7 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
-import Animated, { FadeIn, LinearTransition, useAnimatedStyle } from 'react-native-reanimated'
+import Animated, { LinearTransition, useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Choice } from '../components/Choice'
 import { SurpriseSheet } from '../components/SurpriseSheet'
@@ -208,7 +208,6 @@ export default function TasksScreen() {
                     <GestureDetector key={t.id} gesture={drag.gesture(t).enabled(!t.done)}>
                       <Animated.View
                         collapsable={false}
-                        entering={FadeIn.duration(250)}
                         layout={LinearTransition.duration(220).easing(ease)}
                         onLayout={drag.onRow(t.id)}
                         style={[i > 0 && styles.hair, dragging?.todo.id === t.id && { opacity: 0.28 }]}
