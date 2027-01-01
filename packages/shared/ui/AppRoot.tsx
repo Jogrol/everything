@@ -6,6 +6,7 @@ import { initSession, useSession } from '../lib/session'
 import { useViewingSync } from '../lib/viewing'
 import { AppShell } from './AppShell'
 import { Login, type LoginLook } from './Login'
+import { SignOutSheet } from './SignOut'
 
 seedDemo()
 
@@ -15,5 +16,10 @@ export function AppRoot({ app, look, children }: { app: keyof typeof apps; look:
   useEffect(() => void initSession(), [])
   useLogSync(app, userId)
   useViewingSync(app, userId, household?.id)
-  return <AppShell ready={ready}>{userId && household ? children : <Login look={look} />}</AppShell>
+  return (
+    <AppShell ready={ready}>
+      {userId && household ? children : <Login look={look} />}
+      <SignOutSheet />
+    </AppShell>
+  )
 }

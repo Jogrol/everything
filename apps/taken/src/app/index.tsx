@@ -1,4 +1,3 @@
-import { signOut } from '@mini/shared/lib/session'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { dismissToast } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
@@ -9,6 +8,7 @@ import { Check, Pill, Quiet } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Screen } from '@mini/shared/ui/Screen'
+import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, ease, radius, shadow } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
@@ -250,7 +250,7 @@ export default function TasksScreen() {
 
         <View>
           {claudeButton}
-          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
+          {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut()} style={{ alignSelf: 'center' }} />}
         </View>
       </ScrollView>
       {dragging && <Lifted todo={dragging.todo} steps={todos.stepsOf(dragging.todo.id)} y={drag.y} />}

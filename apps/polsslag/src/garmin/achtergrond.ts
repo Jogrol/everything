@@ -3,6 +3,9 @@ import * as BackgroundTask from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
 import { stand } from './opslag'
 import { begin, ververs } from './sync'
+import { tekenWidget, volgWidget } from '../widgets'
+
+volgWidget()
 
 const TAAK = 'polsslag-ophalen'
 
@@ -11,6 +14,7 @@ TaskManager.defineTask(TAAK, async () => {
   try {
     await begin()
     await ververs()
+    await tekenWidget()
     return stand.get().fout ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success
   } catch (e) {
     record('achtergrond mislukt', String(e))

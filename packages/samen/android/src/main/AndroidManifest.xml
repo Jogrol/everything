@@ -1,0 +1,28 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Alleen apps met dezelfde handtekening krijgen deze toestemming: onze eigen apps dus. -->
+  <permission android:name="nl.jogrol.samen.LOGIN" android:protectionLevel="signature" />
+  <uses-permission android:name="nl.jogrol.samen.LOGIN" />
+
+  <queries>
+    <intent>
+      <action android:name="nl.jogrol.samen.LOGIN" />
+    </intent>
+  </queries>
+
+  <application>
+    <provider
+      android:name="nl.jogrol.samen.LoginProvider"
+      android:authorities="${applicationId}.samen"
+      android:exported="true"
+      android:permission="nl.jogrol.samen.LOGIN" />
+    <!-- Doet niets, maar hieraan vinden de apps elkaar: voor een provider telt `queries` met een intent niet. -->
+    <receiver
+      android:name="nl.jogrol.samen.Aanwezig"
+      android:exported="true"
+      android:permission="nl.jogrol.samen.LOGIN">
+      <intent-filter>
+        <action android:name="nl.jogrol.samen.LOGIN" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

@@ -1,12 +1,12 @@
 import { centsPer } from '@mini/shared/costs/model'
 import { period as periodStore, useCosts } from '@mini/shared/costs/store'
 import { isDemo } from '@mini/shared/lib/supabase'
-import { signOut } from '@mini/shared/lib/session'
 import { useStore } from '@mini/shared/lib/store'
 import { Group, Quiet, Segment } from '@mini/shared/ui/Buttons'
 import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import { Screen } from '@mini/shared/ui/Screen'
+import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
 import { useRouter } from 'expo-router'
@@ -60,7 +60,7 @@ export default function AllScreen() {
         )}
         {!shown.length && !loading && <EmptyCard title={costs.length ? 'Hier staat nog niets' : 'Nog geen kosten'} text="Voeg een post toe, of vraag Claude om je kosten in te vullen." />}
         <View style={{ marginTop: 14 }}>{claudeButton}</View>
-        {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={signOut} style={{ alignSelf: 'center' }} />}
+        {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut()} style={{ alignSelf: 'center' }} />}
       </ScrollView>
     </Screen>
   )

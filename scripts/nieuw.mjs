@@ -64,7 +64,9 @@ png(join(dir, 'assets/splash.png'), 512, svg(lines(mark, stroke), around(side * 
 for (const file of ['tsconfig.json', 'eas.json', 'src/app/+not-found.tsx']) cpSync(join(like, file), join(dir, file))
 writeFileSync(join(dir, '.env.example'), los ? '' : readFileSync(join(like, '.env.example')))
 const pack = JSON.parse(readFileSync(join(like, 'package.json'), 'utf8'))
-writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ ...pack, name: id }, null, 2)}\n`)
+// Widgets komen er pas bij als de app iets te tonen heeft: zie "Widgets" in de README
+if (los) for (const name of ['@mini/samen', 'expo-widgets', '@expo/ui', 'expo-background-task', 'expo-task-manager']) delete pack.dependencies[name]
+writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ ...pack, name: id, main: 'expo-router/entry' }, null, 2)}\n`)
 writeFileSync(
   join(dir, 'app.config.js'),
   `const app = require('@mini/shared/app')
@@ -159,6 +161,7 @@ export default function Start() {
 
 edit(join(shared, 'ui/theme.ts'), "}\nexport const radius", `  ${id}: '${kleur.toUpperCase()}',\n  ${id}Grond: '${ground}',\n}\nexport const radius`)
 edit(join(shared, 'lib/apps.ts'), '\n}\n', `\n  ${id}: { name: '${naam}', package: 'nl.jogrol.${id}' },\n}\n`)
+if (!los) edit(join(shared, 'lib/apps.ts'), '\n]\n', `\n  { name: '${naam}', icon: '${icoon}', fill: color.${id}, mark: color.${dark ? 'ink' : 'white'} },\n]\n`)
 edit(join(root, 'package.json'), '"scripts": {\n', `"scripts": {\n    "${id}": "npm start -w ${id}",\n`)
 
 console.log(`apps/${id} staat klaar. Daarna:

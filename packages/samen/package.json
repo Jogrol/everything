@@ -1,0 +1,13 @@
+{
+  "name": "@mini/samen",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "expo-background-task": "*",
+    "expo-widgets": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

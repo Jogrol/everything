@@ -1,8 +1,10 @@
 import { resetCollections } from './collection'
 import { forgetLog } from './log'
 import type { LoginInput } from './loginLink'
+import { onActive } from './platform'
 import { createStore, useStore } from './store'
-import { supabase } from './supabase'
+import { shared, supabase } from './supabase'
+import { toast } from './toast'
 import { forgetViewing } from './viewing'
 
 export interface Household {
@@ -58,11 +60,11 @@ export async function loadHousehold() {
   remember()
 }
 
-let started = false
+let started: Promise<void> | null = null
+/** Kan vaker en ook zonder scherm: een widget die iets wil bewaren wacht hier ook op. */
+export const initSession = () => (started ??= begin())
 
-export async function initSession() {
-  if (started) return
-  started = true
+async function begin() {
   if (!supabase) {
     const order = localStorage.getItem(DEMO_ORDER)
     patch({ ready: true, userId: 'demo', household: { id: 'demo', name: 'Thuis', category_order: order ? JSON.parse(order) : null } })
@@ -79,6 +81,19 @@ export async function initSession() {
     // Niet binnen de callback wachten op Supabase: dat blokkeert de auth-client
     setTimeout(loadHousehold)
   })
+  if (shared) onActive(() => void followLogin())
+}
+
+/** Is er intussen in een andere app in- of uitgelogd? */
+export async function followLogin() {
+  if (!shared) return
+  const inside = await shared.check()
+  const { userId } = session.get()
+  if (!inside && userId) return forget()
+  if (!inside || userId) return
+  const { data } = await supabase!.auth.getSession()
+  patch({ userId: data.session?.user.id ?? null })
+  await loadHousehold()
 }
 
 export async function setCategoryOrder(order: string[]) {
@@ -121,6 +136,10 @@ export async function finishLogin(input: LoginInput) {
   if (error) throw error
   forgetLogin()
   patch({ userId: data.user?.id ?? null })
+  if (shared) {
+    void shared.share()
+    toast('Je bent ingelogd in al je apps.')
+  }
   await loadHousehold()
 }
 
@@ -129,6 +148,11 @@ export async function signOut() {
   await forgetViewing()
   forgetLog()
   await supabase.auth.signOut({ scope: 'local' })
+  await shared?.leave()
+  forget()
+}
+
+function forget() {
   resetCollections()
   patch({ userId: null, household: null })
   // De lijst, recepten, kosten en taken horen niet op de telefoon achter te blijven
