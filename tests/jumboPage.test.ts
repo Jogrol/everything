@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fromJumbo, pageScript } from '../apps/boodschappen/src/jumbo/page'
 
 /** Draait het script zoals in de pagina van Jumbo, met een nagemaakt antwoord. */
-function page(answer: (op: string) => unknown) {
+function page(answer: (op: string) => unknown, cookie = '') {
   const messages: Record<string, unknown>[] = []
   const asked: string[] = []
   const window: Record<string, any> = { ReactNativeWebView: { postMessage: (m: string) => messages.push(JSON.parse(m)) } }
@@ -11,13 +11,13 @@ function page(answer: (op: string) => unknown) {
     asked.push(op)
     return { status: 200, json: async () => answer(op) }
   }
-  new Function('window', 'location', 'fetch', pageScript)(window, { origin: 'https://www.jumbo.com' }, fetch)
+  new Function('window', 'location', 'fetch', 'document', pageScript)(window, { origin: 'https://www.jumbo.com', pathname: '/' }, fetch, { cookie, querySelector: () => null })
   const last = async (id: string, op: string, arg: unknown = null) => {
     window.__mini(id, op, arg)
     await new Promise((r) => setTimeout(r, 5))
     return messages.filter((m) => m.id === id && !m.got).at(-1)
   }
-  return { last, asked }
+  return { last, asked, messages }
 }
 
 describe('fromJumbo', () => {
@@ -44,6 +44,18 @@ describe('pageScript', () => {
   it('zegt welk verzoek Jumbo weigerde', async () => {
     const { last } = page(() => ({ errors: [{ message: 'PersistedQueryNotFound' }] }))
     expect(await last('a', 'search', 'melk')).toMatchObject({ refused: true })
-    expect(await last('b', 'loggedIn')).toMatchObject({ refused: true })
+  })
+  it('ziet pas dat je bent ingelogd als de site dat ook ziet', async () => {
+    const answer = () => ({ data: null })
+    expect((await page(answer, 'user-session=x; country=nl').last('a', 'loggedIn'))!.value).toBe(false)
+    expect((await page(answer, 'user-session=x; CdId=1; CustomerType=B2C').last('a', 'loggedIn'))!.value).toBe(true)
+  })
+  it('logt elk verzoek, zonder inhoud van cookies', async () => {
+    const { last, messages } = page(() => ({ errors: [{ message: 'stuk' }] }), 'CdId=geheim; CustomerType=B2C')
+    await last('a', 'search', 'melk')
+    const logs = messages.flatMap((m) => (m.log ? [String(m.log)] : []))
+    expect(logs[0]).toBe('pagina /, ingelogd')
+    expect(logs[1]).toMatch(/^SearchProducts HTTP 200 \d+ ms fout: stuk$/)
+    expect(JSON.stringify(messages)).not.toContain('geheim')
   })
 })

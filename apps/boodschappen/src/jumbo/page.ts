@@ -14,9 +14,10 @@ export const pageScript = `(function () {
   var HASH = {
     SearchProducts: 'b2e3c85e521bea5f57517c8a46a91ede79b4078bf2fee46c65134f51490bea6a',
     AddBasketItems: 'b3fa7733c84bcb9c0c4b39772c9d51c0fe3e5308c5088db132c6b1878ef19a2a',
-    RemoveBasketItems: 'aa2a512f970e67c0233e3d1856f13e63b89545c7a48cd9dcd947acc309cf2221',
-    RocOrders: 'bd45e02b23a8b2e636100493f478bd7af7db79d6dad139fdc9798bec454e0a53'
+    RemoveBasketItems: 'aa2a512f970e67c0233e3d1856f13e63b89545c7a48cd9dcd947acc309cf2221'
   }
+  var post = function (m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)) }
+  var log = function (text) { post({ log: text }) }
   var ext = function (op) { return { persistedQuery: { version: 1, sha256Hash: HASH[op] } } }
   function refused(text) { var e = new Error(text); e.refused = true; return e }
   // Een verzoek dat blijft hangen moet zelf zeggen waar het bleef
@@ -25,7 +26,17 @@ export const pageScript = `(function () {
     var timer = setTimeout(function () { stop.abort() }, 20000)
     init.headers = HEAD
     init.signal = stop.signal
-    try { return await json(await fetch(url, init)) } catch (e) {
+    var began = Date.now()
+    var status = 'geen antwoord'
+    try {
+      var r = await fetch(url, init)
+      status = 'HTTP ' + r.status
+      var answer = await json(r)
+      var wrong = answer.errors && answer.errors[0] && answer.errors[0].message
+      log(op + ' ' + status + ' ' + (Date.now() - began) + ' ms' + (wrong ? ' fout: ' + wrong : ''))
+      return answer
+    } catch (e) {
+      log(op + ' ' + status + ' ' + (Date.now() - began) + ' ms mislukt: ' + (e && e.message || e))
       if (e && e.name === 'AbortError') throw new Error('Jumbo antwoordt niet op ' + op)
       if (e && e.refused) throw refused(op + ': ' + e.message)
       throw new Error(op + ': ' + (e && e.message || e))
@@ -49,11 +60,15 @@ export const pageScript = `(function () {
     if ((answer.errors && answer.errors.length) || !answer.data) throw refused((answer.errors && answer.errors[0] && answer.errors[0].message) || 'leeg antwoord')
     return answer.data
   }
+  // Zo bepaalt de site het zelf: pas na het inloggen bestaan deze twee cookies
+  function isLoggedIn() {
+    var has = function (name) { return new RegExp('(^|; )' + name + '=[^;]').test(document.cookie) }
+    if (has('CdId') && has('CustomerType')) return true
+    try { return document.querySelector('#__nuxt').__vue_app__.$nuxt.$user.isAuthenticated.value === true } catch (e) { return false }
+  }
   var ops = {
     async loggedIn() {
-      var errors = (await read('RocOrders', {})).errors || []
-      if (errors.some(function (e) { return /persisted/i.test(e.message) })) throw refused(errors[0].message)
-      return !errors.some(function (e) { return /401|unauthorized/i.test(e.message) })
+      return isLoggedIn()
     },
     async search(terms) {
       var found = data(await read('SearchProducts', {
@@ -71,7 +86,6 @@ export const pageScript = `(function () {
     },
     async remove(ids) { data(await write('RemoveBasketItems', { ids: ids, type: 'ECOMMERCE' })) }
   }
-  var post = function (m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)) }
   var seen = {}
   window.__mini = function (id, op, arg) {
     post({ id: id, got: true })
@@ -83,5 +97,6 @@ export const pageScript = `(function () {
       function (e) { post({ id: id, error: String(e && e.message || e), refused: !!(e && e.refused) }) }
     )
   }
+  post({ boot: true, log: 'pagina ' + location.pathname + (isLoggedIn() ? ', ingelogd' : ', niet ingelogd') })
 })();
 true;`

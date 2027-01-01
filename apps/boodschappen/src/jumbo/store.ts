@@ -1,3 +1,4 @@
+import { record } from '@mini/shared/lib/log'
 import { createStore, useStore } from '@mini/shared/lib/store'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { toast } from '@mini/shared/lib/toast'
@@ -63,6 +64,7 @@ export async function fill(items: ShoppingItem[]) {
   if (filling.get() || busy.get() || !(todo.length + other.length)) return
   if (!loggedInBefore()) return needsLogin.set(true)
   failure.set(null)
+  record('jumbo', `vult mandje: ${todo.length} nieuw, ${other.length} gewijzigd`)
   filling.set({ ids: todo.map((i) => i.id), found: {} })
   let found: Basket = {}
   let adding = false
@@ -71,6 +73,7 @@ export async function fill(items: ShoppingItem[]) {
       // Zei je zelf dat je was ingelogd, dan gaat het ook door als de controle niets oplevert
       const sure = localStorage.getItem(LOGIN) === 'auto'
       const yes = sure ? await jumbo.loggedIn() : await jumbo.loggedIn().catch(() => false)
+      record('jumbo', `ingelogd: ${yes ? 'ja' : 'nee'} (${localStorage.getItem(LOGIN)})`)
       if (yes) localStorage.setItem(LOGIN, 'auto')
       else if (sure) {
         localStorage.removeItem(LOGIN)
@@ -79,6 +82,7 @@ export async function fill(items: ShoppingItem[]) {
     }
     const chosen = await loadChosen(household)
     found = await match(jumbo, todo, chosen, (id, placed) => filling.set((now) => now && { ...now, found: { ...now.found, [id]: placed } }))
+    record('jumbo', `gevonden: ${Object.values(found).filter(Boolean).length} van ${todo.length}`)
     adding = true
     if (todo.length) keep(await place(jumbo, basket.get(), found))
     for (const item of other) {
@@ -88,7 +92,9 @@ export async function fill(items: ShoppingItem[]) {
       if (count === p.count) keep({ ...basket.get(), [item.id]: { ...p, asked: item.quantity } })
       else keep(await change(jumbo, basket.get(), item.id, { ...p, count, asked: item.quantity }, keep))
     }
+    record('jumbo', `klaar: ${Object.values(basket.get()).filter((p) => p?.lineId).length} in het mandje`)
   } catch (e) {
+    record('jumbo', `vullen mislukt${adding ? ' tijdens toevoegen' : ''}: ${(e as Error)?.message ?? e}`)
     if (adding && e instanceof Refused && todo.some((i) => found[i.id] && !basket.get()[i.id])) viaSite(found)
     else failure.set({ half: adding, detail: (e as Error)?.message ?? String(e) })
   } finally {
@@ -107,6 +113,7 @@ export function startLogin() {
   show('inloggen', '/inloggen')
 }
 export function loginDone(how: 'auto' | 'zelf') {
+  record('jumbo', `inloggen klaar (${how})`)
   localStorage.setItem(LOGIN, how)
   needsLogin.set(false)
   webMode.set('achtergrond')
@@ -126,7 +133,8 @@ export async function adjust(item: { id: string; name: string; quantity: string 
   try {
     keep(await change(jumbo, before, item.id, placed, (now) => (left = now)))
     if (!next) keep({ ...basket.get(), [item.id]: null })
-  } catch {
+  } catch (e) {
+    record('jumbo', `aanpassen mislukt: ${(e as Error)?.message ?? e}`)
     keep(left)
     toast('Dat lukte niet bij Jumbo. Probeer het opnieuw.')
     busy.set(false)

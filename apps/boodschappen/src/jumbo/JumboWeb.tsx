@@ -1,3 +1,4 @@
+import { record } from '@mini/shared/lib/log'
 import { useStore } from '@mini/shared/lib/store'
 import { Quiet, Round } from '@mini/shared/ui/Buttons'
 import { Txt } from '@mini/shared/ui/Text'
@@ -60,6 +61,9 @@ export function JumboWeb() {
   )
 }
 
+/** Zonder parameters: bij het inloggen staan daar geheimen in. */
+const place = (url: string) => url.split(/[?#]/)[0]
+
 function Site() {
   const [first] = useState(startPage)
   const [round, setRound] = useState(0)
@@ -67,12 +71,18 @@ function Site() {
     <WebView<object>
       // Android ruimt de pagina op als het geheugen krap is
       key={round}
-      onRenderProcessGone={() => setRound((n) => n + 1)}
+      onRenderProcessGone={() => {
+        record('jumbo', 'pagina opgeruimd door Android')
+        setRound((n) => n + 1)
+      }}
       ref={attach}
       source={{ uri: round ? HOME : first }}
       injectedJavaScriptBeforeContentLoaded={pageScript}
       injectedJavaScript={pageScript}
       onMessage={(e) => fromJumbo(e.nativeEvent.url) && receive(e.nativeEvent.data)}
+      onError={({ nativeEvent: e }) => record('jumbo', `pagina laadt niet: ${e.code} ${e.description} ${place(e.url)}`)}
+      onHttpError={({ nativeEvent: e }) => record('jumbo', `pagina geeft HTTP ${e.statusCode} ${place(e.url)}`)}
+      onLoadEnd={({ nativeEvent: e }) => record('jumbo', `pagina geladen ${place(e.url)}`)}
       // Betalen kan een bank-app openen
       onShouldStartLoadWithRequest={({ url }) => {
         if (/^(https?|about|blob|data):/.test(url)) return true

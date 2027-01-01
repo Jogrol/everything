@@ -1,3 +1,4 @@
+import { logText } from '@mini/shared/lib/log'
 import { haptic } from '@mini/shared/lib/platform'
 import { useStore } from '@mini/shared/lib/store'
 import { isDemo } from '@mini/shared/lib/supabase'
@@ -13,7 +14,7 @@ import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ProductImage } from '../components/ProductImage'
 import { ProductSheet, type Target } from '../components/ProductSheet'
@@ -120,6 +121,7 @@ export default function JumboScreen() {
             <View style={styles.line}>
               {wrong.half ? <Pill pale fill="#F1ECDB" label="Bekijk mandje bij Jumbo" onPress={() => show('bestellen', '/mandje')} /> : <Pill pale fill="#F1ECDB" label="Terug naar de lijst" onPress={back} />}
             </View>
+            <Quiet label="Deel logboek" icon="deel" ink={color.faint} onPress={() => void Share.share({ message: logText() })} style={{ alignSelf: 'center' }} />
           </View>
         </ScrollView>
       </Screen>
