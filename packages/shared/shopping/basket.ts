@@ -1,5 +1,6 @@
 import { itemKey } from './categories'
 import type { ShoppingItem } from './model'
+import { packsForAmount, rank, searchTerms } from './rank'
 
 /** Een product zoals Jumbo het verkoopt. */
 export interface Product {
@@ -10,6 +11,7 @@ export interface Product {
   size: string | null
   cents: number | null
   category: string | null
+  brand?: string | null
 }
 
 /** Wat er voor één boodschap in het Jumbo-mandje ligt. */
@@ -38,10 +40,10 @@ export class Refused extends Error {}
 
 const PACKS = /^(\d+)\s*(st|stuks?|pak|pakken|zak|zakken|bak|bakjes?|blik|blikken|fles|flessen|pot|potten)?$/i
 
-/** Hoeveel verpakkingen er nodig zijn: "2" is twee stuks, "500 g" is één pak, en 3 eieren is één doosje van 10. */
+/** Hoeveel verpakkingen er nodig zijn: "2" is twee stuks, "500 g" is twee pakken van 300 g en 3 eieren is één doosje van 10. */
 export function packsFor(quantity: string | null, product: Pick<Product, 'title' | 'size'>): number {
   const m = quantity?.trim().match(PACKS)
-  if (!m) return 1
+  if (!m) return Math.min(packsForAmount(quantity, product) ?? 1, 20)
   const wanted = Number(m[1])
   const inside = m[2] && !/^st/i.test(m[2]) ? null : `${product.title} ${product.size ?? ''}`.match(/(\d+)\s*(?:stuks|st\b)/i)
   const packs = inside && Number(inside[1]) > 0 ? Math.ceil(wanted / Number(inside[1])) : wanted
@@ -63,8 +65,16 @@ const lineOf = (basket: Basket, sku: string) => Object.values(basket).find((p) =
 
 export const total = (basket: Basket) => Object.values(basket).reduce((n, p) => n + (p?.cents ?? 0) * (p?.count ?? 0), 0)
 
-/** Zoekt per boodschap een product: eerst wat je eerder koos, anders het eerste wat Jumbo vindt. */
-export async function match(shop: Shop, items: ShoppingItem[], chosen: Map<string, Product>, onFound: (id: string, placed: Placed | null) => void) {
+/** Wat Jumbo voor deze boodschap heeft, het beste eerst. */
+export async function searchFor(shop: Pick<Shop, 'search'>, item: Pick<ShoppingItem, 'name' | 'quantity'> & { category?: string | null }, bought: Product[]) {
+  const terms = searchTerms(item.name)
+  let found = await shop.search(terms)
+  if (!found.length && terms !== item.name) found = await shop.search(item.name)
+  return rank({ name: item.name, quantity: item.quantity, category: item.category ?? null }, found, bought)
+}
+
+/** Zoekt per boodschap een product: eerst wat je zelf koos, anders het beste wat Jumbo vindt. `bought` is wat je er vaker kocht. */
+export async function match(shop: Shop, items: ShoppingItem[], chosen: Map<string, Product>, onFound: (id: string, placed: Placed | null) => void, bought: Product[] = []) {
   const queue = [...items]
   const found: Basket = {}
   const work = async () => {
@@ -72,7 +82,7 @@ export async function match(shop: Shop, items: ShoppingItem[], chosen: Map<strin
       let product = chosen.get(itemKey(item.name)) ?? null
       if (!product) {
         try {
-          product = (await shop.search(item.name))[0] ?? null
+          product = (await searchFor(shop, item, bought))[0] ?? null
         } catch (e) {
           queue.length = 0
           throw e

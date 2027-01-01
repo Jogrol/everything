@@ -1,6 +1,6 @@
 import { useStore } from '@mini/shared/lib/store'
 import type { Product } from '@mini/shared/shopping/basket'
-import { packsFor } from '@mini/shared/shopping/basket'
+import { packsFor, searchFor } from '@mini/shared/shopping/basket'
 import { Check, Group, Quiet, StepperRow } from '@mini/shared/ui/Buttons'
 import { Field } from '@mini/shared/ui/Field'
 import { Sheet } from '@mini/shared/ui/Sheet'
@@ -8,7 +8,7 @@ import { Title, Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
-import { adjust, basket, busy, jumbo } from '../jumbo/store'
+import { adjust, basket, bought, busy, jumbo } from '../jumbo/store'
 import { euro } from '../money'
 import { ProductImage } from './ProductImage'
 
@@ -16,6 +16,7 @@ export interface Target {
   id: string
   name: string
   quantity: string | null
+  category: string | null
 }
 
 /** Ander product kiezen, het aantal wijzigen of iets uit het mandje halen. */
@@ -24,6 +25,7 @@ export function ProductSheet({ target: current, open, onClose }: { target: Targe
   if (current && current !== target) setTarget(current)
   const placed = useStore(basket)[target?.id ?? ''] ?? null
   const waiting = useStore(busy)
+  const mine = new Set(useStore(bought).map((p) => p.sku))
   const [terms, setTerms] = useState('')
   const [result, setResult] = useState<Product[] | 'bezig' | 'mis'>('bezig')
 
@@ -36,7 +38,7 @@ export function ProductSheet({ target: current, open, onClose }: { target: Targe
     setResult('bezig')
     const timer = setTimeout(
       () =>
-        jumbo.search(terms.trim() || target.name).then(
+        searchFor(jumbo, terms.trim() ? { name: terms.trim(), quantity: null } : target, bought.get()).then(
           (found) => stale || setResult(found.slice(0, 6)),
           () => stale || setResult('mis'),
         ),
@@ -95,9 +97,9 @@ export function ProductSheet({ target: current, open, onClose }: { target: Targe
                 <Txt size={16} weight={550}>
                   {p.title}
                 </Txt>
-                {!!p.size && (
+                {(!!p.size || mine.has(p.sku)) && (
                   <Txt size={14} color={color.faint}>
-                    {p.size}
+                    {[p.size, mine.has(p.sku) && 'Eerder gekocht'].filter(Boolean).join(', ')}
                   </Txt>
                 )}
               </View>

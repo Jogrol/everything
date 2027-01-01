@@ -25,6 +25,8 @@ export interface Filling {
 export const filling = createStore<Filling | null>(null)
 /** `half`: het ging mis tijdens het toevoegen, dus misschien ligt er al iets in. */
 export const failure = createStore<{ half: boolean; detail: string } | null>(null)
+/** Wat je eerder bij Jumbo kocht, het vaakst gekochte eerst. Blijft alleen in het geheugen. */
+export const bought = createStore<Product[]>([])
 export const needsLogin = createStore(false)
 export const busy = createStore(false)
 
@@ -53,8 +55,20 @@ export function forgetBasket() {
   household = ''
   basket.set({})
   failure.set(null)
+  bought.set([])
   localStorage.removeItem(LOGIN)
   webMode.set('uit')
+}
+
+/** Lukt dit niet, dan kiest de app zonder; het mandje gaat voor. */
+async function loadBought() {
+  if (bought.get().length) return
+  try {
+    bought.set(await jumbo.bought())
+    record('jumbo', `eerder gekocht: ${bought.get().length} producten`)
+  } catch (e) {
+    record('jumbo', `eerder gekocht lukt niet: ${(e as Error)?.message ?? e}`)
+  }
 }
 
 /** Zet alles wat nog niet bij Jumbo ligt in het mandje. Loopt door, ook als je intussen teruggaat naar de lijst. */
@@ -80,8 +94,14 @@ export async function fill(items: ShoppingItem[]) {
         return needsLogin.set(true)
       }
     }
-    const chosen = await loadChosen(household)
-    found = await match(jumbo, todo, chosen, (id, placed) => filling.set((now) => now && { ...now, found: { ...now.found, [id]: placed } }))
+    const [chosen] = await Promise.all([loadChosen(household), loadBought()])
+    const onFound = (id: string, placed: Placed | null) => filling.set((now) => now && { ...now, found: { ...now.found, [id]: placed } })
+    found = await match(jumbo, todo, chosen, onFound, bought.get())
+    for (const i of todo) {
+      const sku = found[i.id]?.sku
+      const why = bought.get().some((p) => p.sku === sku) ? ' (eerder gekocht)' : ''
+      record('jumbo', `kiest bij ${i.name}: ${found[i.id]?.title ?? 'niets'}${why}`)
+    }
     record('jumbo', `gevonden: ${Object.values(found).filter(Boolean).length} van ${todo.length}`)
     adding = true
     if (todo.length) keep(await place(jumbo, basket.get(), found))

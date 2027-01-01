@@ -56,6 +56,17 @@ export const pageScript = `(function () {
     var variables = { orderChannel: 'WEB', shippingCosts: null, voucherCodes: [], input: input }
     return ask(op, '/api/graphql', { method: 'POST', body: JSON.stringify({ operationName: op, variables: variables, extensions: ext(op) }) })
   }
+  // Zoals op de pagina "Eerder gekocht" van de site
+  var BOUGHT = 'query productListV2Query($productListV2Id: ID!, $pagination: PaginationInput, $sort: String) { productListV2(id: $productListV2Id, sort: $sort) { productsCount items(pagination: $pagination) { product { sku title subtitle brand image category inAssortment price { price promoPrice } availability { isAvailable } } } } }'
+  async function boughtPage(offset) {
+    var variables = { productListV2Id: 'mostorearlierbought', sort: 'timesBought', pagination: { limit: 24, offset: offset } }
+    return data(await ask('EerderGekocht', '/api/graphql', { method: 'POST', body: JSON.stringify({ operationName: 'productListV2Query', query: BOUGHT, variables: variables }) })).productListV2
+  }
+  function usable(p) { return p && !p.sponsored && p.inAssortment && !(p.availability && p.availability.isAvailable === false) }
+  function product(p) {
+    var price = p.price || {}
+    return { sku: p.sku, title: p.title, image: p.image || null, size: p.subtitle || p.packSizeDisplay || null, cents: price.promoPrice != null ? price.promoPrice : price.price != null ? price.price : null, category: p.category || null, brand: p.brand || null }
+  }
   function data(answer) {
     if ((answer.errors && answer.errors.length) || !answer.data) throw refused((answer.errors && answer.errors[0] && answer.errors[0].message) || 'leeg antwoord')
     return answer.data
@@ -76,10 +87,14 @@ export const pageScript = `(function () {
         shelfTextInput: { searchType: 'keyword', friendlyUrl: '' },
         withFacetChildren: false
       })).searchProducts.products
-      return found.filter(function (p) { return !p.sponsored && p.inAssortment && !(p.availability && p.availability.isAvailable === false) }).slice(0, 8).map(function (p) {
-        var price = p.price || {}
-        return { sku: p.sku, title: p.title, image: p.image || null, size: p.subtitle || p.packSizeDisplay || null, cents: price.promoPrice != null ? price.promoPrice : price.price != null ? price.price : null, category: p.category || null }
-      })
+      return found.filter(usable).slice(0, 24).map(product)
+    },
+    async bought() {
+      var first = await boughtPage(0)
+      var rest = []
+      for (var at = 24; at < Math.min(first.productsCount, 192); at += 24) rest.push(boughtPage(at))
+      var items = (await Promise.all(rest)).reduce(function (all, p) { return all.concat(p.items) }, first.items)
+      return items.map(function (i) { return i.product }).filter(usable).map(product)
     },
     async add(lines) {
       return data(await write('AddBasketItems', { lines: lines, type: 'ECOMMERCE' })).addBasketLines.lines.map(function (l) { return { id: l.id, sku: l.sku } })

@@ -135,7 +135,7 @@ export default function JumboScreen() {
     setChoosing(true)
   }
   const itemOf = (id: string) => shop.items.find((i) => i.id === id)
-  const targetOf = (id: string, title: string): Target => ({ id, name: itemOf(id)?.name ?? title, quantity: itemOf(id)?.quantity ?? null })
+  const targetOf = (id: string, title: string): Target => ({ id, name: itemOf(id)?.name ?? title, quantity: itemOf(id)?.quantity ?? null, category: itemOf(id)?.category ?? null })
   const placed = Object.entries({ ...basket, ...now?.found }).filter((e): e is [string, Placed] => !!e[1])
   const missing = shop.open.filter((i) => basket[i.id] === null || now?.found[i.id] === null)
   const pending = now ? now.ids.filter((id) => !(id in now.found)) : []

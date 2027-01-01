@@ -13,8 +13,9 @@ const all = Object.values(stock).flat()
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const product = ([title, size, cents]: [string, string, number]): Product => ({ sku: `${title} ${size}`, title, size, cents, image: null, category: null })
 
-export const demoJumbo: Shop & { loggedIn: (ms?: number) => Promise<boolean> } = {
+export const demoJumbo: Shop & { loggedIn: (ms?: number) => Promise<boolean>; bought: () => Promise<Product[]> } = {
   loggedIn: async () => true,
+  bought: async () => [product(stock.pasta[1])],
   async search(terms) {
     await pause(500)
     const q = terms.toLowerCase().trim()

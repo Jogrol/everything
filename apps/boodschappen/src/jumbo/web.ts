@@ -78,7 +78,7 @@ function ask<T>(op: string, arg: unknown = null, ms = 30_000): Promise<T> {
     }, ms)
     calls.set(id, {
       again:
-        op === 'loggedIn' || op === 'search'
+        op === 'loggedIn' || op === 'search' || op === 'bought'
           ? () => {
               clearInterval(again)
               again = setInterval(send, 600)
@@ -96,8 +96,9 @@ function ask<T>(op: string, arg: unknown = null, ms = 30_000): Promise<T> {
   })
 }
 
-export const jumbo: Shop & { loggedIn: (ms?: number) => Promise<boolean> } = {
+export const jumbo: Shop & { loggedIn: (ms?: number) => Promise<boolean>; bought: () => Promise<Product[]> } = {
   loggedIn: (ms) => ask<boolean>('loggedIn', null, ms),
+  bought: () => ask<Product[]>('bought'),
   search: (terms) => ask<Product[]>('search', terms),
   add: (lines) => ask<Line[]>('add', lines),
   remove: async (ids) => void (await ask('remove', ids)),

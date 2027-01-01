@@ -41,6 +41,14 @@ describe('pageScript', () => {
     await last('a', 'add', [{ sku: '1', quantity: 1 }])
     expect(asked).toEqual(['AddBasketItems'])
   })
+  it('haalt alle bladzijden van eerder gekocht op', async () => {
+    const page1 = Array.from({ length: 24 }, (_, i) => ({ product: { sku: `p${i}`, title: 'x', inAssortment: i > 0 } }))
+    let n = 0
+    const { last } = page(() => ({ data: { productListV2: { productsCount: 30, items: n++ ? [{ product: { sku: 'laatste', title: 'y', brand: 'B', inAssortment: true } }] : page1 } } }))
+    const found = (await last('a', 'bought'))!.value as { sku: string }[]
+    expect(found).toHaveLength(24)
+    expect(found.at(-1)).toMatchObject({ sku: 'laatste', brand: 'B' })
+  })
   it('zegt welk verzoek Jumbo weigerde', async () => {
     const { last } = page(() => ({ errors: [{ message: 'PersistedQueryNotFound' }] }))
     expect(await last('a', 'search', 'melk')).toMatchObject({ refused: true })
