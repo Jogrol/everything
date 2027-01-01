@@ -27,7 +27,7 @@ export default function AllScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { width } = useFrame()
-  const { zoek } = useLocalSearchParams<{ zoek?: string }>()
+  const { zoek, q, soort } = useLocalSearchParams<{ zoek?: string; q?: string; soort?: string }>()
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const field = useRef<FieldRef>(null)
@@ -41,6 +41,14 @@ export default function AllScreen() {
     router.setParams({ zoek: undefined })
     setTimeout(() => field.current?.focus(), 300)
   }, [zoek, router])
+
+  // Claude zocht voor je
+  useEffect(() => {
+    if (q === undefined) return
+    setQuery(q)
+    setTag(soort || null)
+    router.setParams({ q: undefined, soort: undefined })
+  }, [q, soort, router])
 
   // De zoekbalk schuift mee omhoog, zodat je ziet wat je typt
   const { height: keyboard } = useReanimatedKeyboardAnimation()

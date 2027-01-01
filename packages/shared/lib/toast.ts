@@ -16,16 +16,21 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 export function toast(text: string, action?: Toast['action'], ms = 3500, tone?: Toast['tone'], claude?: boolean) {
   clearTimeout(timer)
-  currentToast.set({ id: ++n, text, action, tone, claude })
-  timer = setTimeout(() => dismissToast(), ms)
+  const id = ++n
+  currentToast.set({ id, text, action, tone, claude })
+  timer = setTimeout(() => dismissToast(id), ms)
 }
 
 /** Melding met een weg terug; blijft wat langer staan. */
 export const toastUndo = (text: string, run: () => void, ms = 6000) => toast(text, { label: 'Zet terug', run }, ms)
 
-/** Met een id alleen als die melding er nog staat: de knop kan intussen een nieuwe hebben opgeroepen. */
+/**
+ * Met een id alleen als die melding er nog staat: de knop kan intussen een nieuwe hebben opgeroepen.
+ * Zonder id maakt dit plaats voor een paneel; een melding van Claude staat bovenaan en mag dan blijven.
+ */
 export function dismissToast(id?: number) {
-  if (typeof id === 'number' && currentToast.get()?.id !== id) return
+  const now = currentToast.get()
+  if (id === undefined ? now?.claude : now?.id !== id) return
   clearTimeout(timer)
   currentToast.set(null)
 }

@@ -38,7 +38,7 @@ export default function TasksScreen() {
   const insets = useSafeAreaInsets()
   const { height } = useFrame()
   const router = useRouter()
-  const { start } = useLocalSearchParams<{ start?: string }>()
+  const { start, id, voor } = useLocalSearchParams<{ start?: string; id?: string; voor?: string }>()
   const scroll = useRef<ScrollViewInstance>(null)
 
   const [filter, setFilter] = useState('all')
@@ -78,17 +78,27 @@ export default function TasksScreen() {
     if (!later.length) return
     const others = later.filter((t) => t.id !== pick.id)
     const pool = others.length ? others : later
+    propose(pool[Math.floor(Math.random() * pool.length)]!.id)
+  }
+  function propose(id: string) {
     dismissToast()
-    setPick({ id: pool[Math.floor(Math.random() * pool.length)]!.id, roll: pick.roll + 1 })
+    setPick({ id, roll: pick.roll + 1 })
     setSheet('surprise')
   }
 
-  // Vanuit het snelmenu op het beginscherm; wacht op de taken, want anders valt er niets te kiezen
+  // Vanuit het snelmenu op het beginscherm, of door Claude; wacht op de taken, want anders valt er niets te kiezen
   useEffect(() => {
-    if (!start || (start === 'verras' && todos.loading)) return
-    router.setParams({ start: undefined })
+    if (!start || (start !== 'toevoegen' && todos.loading)) return
+    router.setParams({ start: undefined, id: undefined, voor: undefined })
     if (start === 'toevoegen') add()
-    if (start === 'verras') surprise()
+    if (start === 'verras') id ? propose(id) : surprise()
+    const todo = start === 'taak' && todos.todos.find((t) => t.id === id)
+    if (todo) show({ todo })
+    if (start === 'lijst' || start === 'afgerond') {
+      setSheet(null)
+      if (voor) setFilter(voor)
+      if (start === 'afgerond') setShowDone(true)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, todos.loading])
 

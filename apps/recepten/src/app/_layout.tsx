@@ -2,6 +2,7 @@ import { AppRoot } from '@mini/shared/ui/AppRoot'
 import type { LoginLook } from '@mini/shared/ui/Login'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
+import { acties } from '../acties'
 
 const look: LoginLook = {
   name: 'Recepten',
@@ -16,7 +17,7 @@ export const unstable_settings = { initialRouteName: 'index' }
 
 export default function Layout() {
   return (
-    <AppRoot app="recepten" look={look}>
+    <AppRoot app="recepten" look={look} actions={acties}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.receptenGrond } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="alle" options={{ animation: 'fade' }} />

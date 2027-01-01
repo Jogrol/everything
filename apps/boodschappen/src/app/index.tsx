@@ -45,11 +45,14 @@ export default function ListScreen() {
   const { claudeButton, claudeSheet } = useClaudeSheet()
   useViewing(menuOpen && menuItem ? 'boodschap' : 'lijst', menuOpen ? menuItem?.id : null)
 
-  // Vanuit het snelmenu op het beginscherm; de parameter gaat weg zodat het een volgende keer weer werkt
+  // Vanuit het snelmenu op het beginscherm of door Claude; de parameter gaat weg zodat het een volgende keer weer werkt
   useEffect(() => {
     if (!start) return
     router.setParams({ start: undefined })
-    if (start === 'toevoegen') setAdding(true)
+    setMenuOpen(false)
+    setAdding(start === 'toevoegen')
+    setOrdering(start === 'volgorde')
+    setSharing(start === 'delen')
     if (start === 'jumbo') shop.refresh().then(order)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start])

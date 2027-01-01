@@ -12,13 +12,13 @@ import { Screen } from '@mini/shared/ui/Screen'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ProductImage } from '../components/ProductImage'
 import { ProductSheet, type Target } from '../components/ProductSheet'
-import { busy, clearBasket, failure, fill, filling, needsLogin, startLogin, useBasket } from '../jumbo/store'
+import { busy, failure, fill, filling, needsLogin, startLogin, tickOrdered, useBasket } from '../jumbo/store'
 import { show, webMode } from '../jumbo/web'
 import { euro } from '../money'
 
@@ -39,6 +39,8 @@ export default function JumboScreen() {
 
   useViewing('Jumbo-mandje')
 
+  const itemOf = (id: string) => shop.items.find((i) => i.id === id)
+  const targetOf = (id: string, title: string): Target => ({ id, name: itemOf(id)?.name ?? title, quantity: itemOf(id)?.quantity ?? null, category: itemOf(id)?.category ?? null })
   const start = () => void fill(shop.stored())
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
@@ -56,6 +58,16 @@ export default function JumboScreen() {
     [],
   )
 
+  // Claude laat zien wat er te kiezen valt; zonder id gaat het paneel dicht
+  const { kies } = useLocalSearchParams<{ kies?: string }>()
+  useEffect(() => {
+    if (kies === undefined) return
+    router.setParams({ kies: undefined })
+    if (shop.items.some((i) => i.id === kies)) setTarget(targetOf(kies, ''))
+    setChoosing(!!kies)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kies])
+
   const before = useRef(mode)
   useEffect(() => {
     if (before.current === 'bestellen' && mode !== 'bestellen') setAsking(true)
@@ -65,12 +77,10 @@ export default function JumboScreen() {
   const order = () => (isDemo ? setAsking(true) : show('bestellen', '/mandje'))
 
   function ordered() {
-    const items = shop.open.filter((i) => basket[i.id])
-    for (const i of items) shop.setChecked(i.id, true)
-    clearBasket()
+    const { count } = tickOrdered(shop)
     setAsking(false)
     haptic('success')
-    toast(`${items.length} ${items.length === 1 ? 'boodschap' : 'boodschappen'} afgevinkt`)
+    toast(`${count} ${count === 1 ? 'boodschap' : 'boodschappen'} afgevinkt`)
     back()
   }
 
@@ -133,8 +143,6 @@ export default function JumboScreen() {
     setTarget(t)
     setChoosing(true)
   }
-  const itemOf = (id: string) => shop.items.find((i) => i.id === id)
-  const targetOf = (id: string, title: string): Target => ({ id, name: itemOf(id)?.name ?? title, quantity: itemOf(id)?.quantity ?? null, category: itemOf(id)?.category ?? null })
   const placed = Object.entries({ ...basket, ...now?.found }).filter((e): e is [string, Placed] => !!e[1])
   const missing = shop.open.filter((i) => basket[i.id] === null || now?.found[i.id] === null)
   const pending = now ? now.ids.filter((id) => !(id in now.found)) : []
