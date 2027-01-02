@@ -1,9 +1,8 @@
 {
- "datum": "2027-01-02T02:18",
- "code": "8354ab9f8fb1eb02288841a4755b8e80995f8660",
- "schermen": "Nagebootste telefoon met deze code en echte animaties: openen, veeg naar de volgende week, maand, afspraak openen en sluiten, toevoegen door typen, verwijderen",
- "koppeling": "Android-agenda op de nagebootste telefoon met een verzonnen Google-agenda: lezen, toevoegen en verwijderen kloppen ook in de opslag zelf; geen echt account",
- "nagekeken": "De gedeelde code is door een andere Claude met frisse blik gelezen. De agenda zelf is door zijn eigen thread gebouwd en hier door een ander bekeken",
- "niet": "echte telefoon, echte Google- en Outlook-agenda, widget, bedienen via de Claude-app, wijzigen, herhalen, uitnodigingen en zoeken na het samenvoegen",
- "bestand": "zelfde sleutel als Agenda-1, versie 2 (1.1.0), echte adressen. De code draaide in een testversie; dit bestand zelf is niet geinstalleerd (arm64)"
+ "datum": "2027-01-02T05:51",
+ "code": "b2f7a02eaf10ebb889e831eff2bc15ddfbb9d621",
+ "schermen": "nagebootste telefoon: dag vegen over een afspraak heen en op een lege plek, week vegen, maand vegen, Wat je ziet met Outlook erbij, menu onderin. Browser: hetzelfde, plus te klein stukje vegen en op een dag tikken",
+ "koppeling": "Android-agenda op een nagebootste telefoon met verzonnen Google- en Outlook-agenda; geen echt account",
+ "nagekeken": "klein",
+ "niet": "echte telefoon, echte Google- en Outlook-agenda, hoe soepel het vegen voelt, bedienen via de Claude-app en de widget"
 }

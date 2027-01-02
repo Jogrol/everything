@@ -28,7 +28,7 @@ import { dagbeeld, dagVan, gesprekIn, minuten, opDag, schoon, uur, type Afspraak
 import { lees } from '../apps/agenda/src/agenda/lezen'
 import { maakNep } from '../apps/agenda/src/agenda/nep'
 import { inWoorden, schuifbaar, stopVoor, vervolg, welkeKeuze } from '../apps/agenda/src/agenda/regel'
-import { afspraken, begin, dag, leesTussen, gelezen, leesfout, toegang, ververs, verborgen, zetAan, zichtbaar, zoek } from '../apps/agenda/src/agenda/stand'
+import { afspraken, agendas, begin, dag, leesTussen, gelezen, leesfout, toegang, ververs, verborgen, zetAan, zichtbaar, zoek } from '../apps/agenda/src/agenda/stand'
 import { blad } from '../apps/agenda/src/blad'
 
 const VD = '2027-01-07' // donderdag
@@ -91,6 +91,13 @@ describe('als Android de agenda niet geeft', () => {
     houder.nu = nep.telefoon
     await ververs()
   })
+})
+
+it('laat Outlook ook zien als Android zegt dat hij niet ophaalt, een lege Google-agenda niet', async () => {
+  const alle = (await nep.telefoon.agendas()).map((a) => (a.id === '1' ? a : { ...a, loopt: false }))
+  houder.nu = { ...nep.telefoon, agendas: async () => alle }
+  await ververs()
+  expect(agendas.get().map((a) => a.naam)).toEqual([expect.any(String), 'Werk'])
 })
 
 describe('wat je typt', () => {
