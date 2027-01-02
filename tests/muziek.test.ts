@@ -24,7 +24,7 @@ vi.mock('../apps/muziek/src/spotify/lokaal', () => ({ lokaal }))
 import { logText } from '../packages/shared/lib/log'
 import { currentToast } from '../packages/shared/lib/toast'
 import { albumKanten, armHoek, banden, lijstKanten, plekOp, speelduur, straalVan, tafelVoor, zoekPlek } from '../apps/muziek/src/muziek/kanten'
-import { contrast, kiesKleur, tintVan } from '../apps/muziek/src/muziek/kleur'
+import { contrast, kiesKleur, tintVan } from '../packages/shared/lib/tint'
 import { uitleg, vraag } from '../apps/muziek/src/spotify/api'
 import { voegSamen } from '../apps/muziek/src/spotify/bieb'
 import { beginInlog, inlog, rondAf } from '../apps/muziek/src/spotify/inlog'

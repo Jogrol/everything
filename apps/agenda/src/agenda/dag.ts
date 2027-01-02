@@ -1,4 +1,4 @@
-import { addDays, isoDate, longDate, parseIso, shift, weekdayName } from '@mini/shared/todos/dates'
+import { addDays, isoDate, longDate, parseIso, shortDate, shift, weekdayName } from '@mini/shared/todos/dates'
 import { antwoorden, type Antwoord, type RuweAgenda, type RuweKeer } from './vormen'
 
 /** Hoe een dag eruitziet. Zonder React en zonder telefoon, zodat alles te testen is. */
@@ -180,6 +180,46 @@ export const hoogte = (m: number) => Math.max(0, Math.min(1, (m - 420) / 960))
 
 export const maandag = (iso: string) => shift(iso, -((parseIso(iso).getDay() + 6) % 7))
 export const weekVan = (iso: string) => Array.from({ length: 7 }, (_, i) => isoDate(addDays(parseIso(maandag(iso)), i)))
+
+/** Alle dagen van de maand waar deze dag in valt. */
+export function maandVan(iso: string) {
+  const d = parseIso(iso)
+  return Array.from({ length: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }, (_, i) => `${iso.slice(0, 7)}-${String(i + 1).padStart(2, '0')}`)
+}
+
+/** Eén of meer weken of maanden verder of terug: op de eerste dag ervan, of op vandaag als dat erin valt. */
+export function verder(iso: string, stap: number, hele: 'week' | 'maand', vandaag: string) {
+  const d = parseIso(iso)
+  const eerste = hele === 'week' ? shift(maandag(iso), stap * 7) : isoDate(new Date(d.getFullYear(), d.getMonth() + stap, 1, 12))
+  return (hele === 'week' ? weekVan(eerste) : maandVan(eerste)).includes(vandaag) ? vandaag : eerste
+}
+
+export interface Dagdeel {
+  dag: string
+  stukken: Stuk[]
+}
+/**
+ * Alles in een week of maand, per dag. Wat al voorbij is staat apart. Iets van meer dagen komt er één keer in:
+ * op de eerste dag die je ziet, of bij vandaag zolang het nog loopt.
+ */
+export function periode(afspraken: Afspraak[], dagen: string[], vandaag: string, nu: number) {
+  const gehad = new Set<string>()
+  const nieuw = (stukken: Stuk[]) => stukken.filter((s) => !gehad.has(s.a.sleutel) && gehad.add(s.a.sleutel))
+  const vol = (delen: Dagdeel[]) => delen.filter((d) => d.stukken.length)
+  const geweest = (s: Stuk) => !s.heel && s.tot <= nu && s.van < nu
+  const nog = dagen.includes(vandaag) ? dagen.filter((d) => d >= vandaag) : dagen
+  const komend = vol(nog.map((dag) => ({ dag, stukken: nieuw(opDag(afspraken, dag).filter((s) => dag !== vandaag || !geweest(s))) })))
+  const eerder = vol(dagen.filter((d) => dagen.includes(vandaag) && d <= vandaag).map((dag) => ({ dag, stukken: nieuw(opDag(afspraken, dag)) })))
+  return { komend, eerder }
+}
+export const tel = (delen: Dagdeel[]) => delen.reduce((n, d) => n + d.stukken.length, 0)
+
+/** "11 t/m 17 januari", of "28 dec t/m 3 jan" */
+export function weekNaam(iso: string) {
+  const [van, tot] = [maandag(iso), shift(maandag(iso), 6)]
+  const zonderDag = (t: string) => t.replace(/^\S+ /, '')
+  return van.slice(0, 7) === tot.slice(0, 7) ? `${parseIso(van).getDate()} t/m ${zonderDag(longDate(tot))}` : `${zonderDag(shortDate(van))} t/m ${zonderDag(shortDate(tot))}`
+}
 
 /** Waar je tegelijk al bezig bent. */
 export const tegelijk = (afspraken: Afspraak[], begin: number, eind: number, zonder?: string) =>

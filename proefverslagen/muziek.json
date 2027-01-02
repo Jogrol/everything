@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T06:20",
- "code": "8597efe242e54b92c1940eae11c5746bfbec5e7f",
- "schermen": "Nagebootste telefoon met verzonnen platen: startpagina met de regel Ontdek, Ontdek zelf met scrollen, albumpagina met recensielink. Door de bouwer in de browser: ook Niet voor mij met Zet terug, donker, 360x640 en liggend",
- "koppeling": "Het lezen van de sites is gedraaid op echte feeds van 3voor12, Stereogum, The Quietus en Bandcamp Daily. Pitchfork en The Guardian niet, die weigeren onze server; valt een site uit dan gaan de andere door. Zoeken bij echte Spotify niet geprobeerd",
- "nagekeken": "Een andere Claude dan de bouwer las de code en bekeek hem op de nagebootste telefoon; een te vaak herhaalde poging is begrensd tot eens per uur",
- "niet": "echte telefoon, echte Spotify, feeds van Pitchfork en The Guardian, feeds ophalen vanaf Android"
+ "datum": "2027-01-02T06:31",
+ "code": "3a4fbce0c0c33e3da54bd4d7c9faa9a62c9ea308",
+ "schermen": "startscherm en platenbak met verzonnen platen in de browser, zonder fouten; aan de schermen zelf is niets veranderd",
+ "koppeling": "het versturen is met een nagemaakte database getest, niet met de echte",
+ "nagekeken": "klein: alleen het logboek en de regel welke update er draait",
+ "niet": "telefoon, echte Spotify en het aankomen van regels in Thuis"
 }

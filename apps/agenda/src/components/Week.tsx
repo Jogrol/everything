@@ -1,18 +1,18 @@
-import { longDate, parseIso, shift, weekdayName } from '@mini/shared/todos/dates'
+import { longDate, parseIso, weekdayName } from '@mini/shared/todos/dates'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { hoogte, opDag, weekVan, type Afspraak } from '../agenda/dag'
+import { hoogte, opDag, verder, weekVan, type Afspraak } from '../agenda/dag'
 import { Veeg } from './Veeg'
 
 const HOOG = 136
 const y = (m: number) => hoogte(m) * (HOOG - 16) + 8
 
-/** De week als zeven dagen in blokjes, van 7 tot 23 uur. Veeg voor een andere week. */
-export function Week({ dag, vandaag, nu, afspraken, onKies }: { dag: string; vandaag: string; nu: number; afspraken: Afspraak[]; onKies: (iso: string) => void }) {
+/** De week als zeven dagen in blokjes, van 7 tot 23 uur. Veeg voor een andere week. `week` is een dag erin, `dag` de gekozen dag. */
+export function Week({ week, dag, vandaag, nu, afspraken, onKies, onWeek }: { week: string; dag: string | null; vandaag: string; nu: number; afspraken: Afspraak[]; onKies: (iso: string) => void; onWeek: (iso: string) => void }) {
   return (
-    <Veeg van={weekVan(dag)[0]!} onVeeg={(kant) => onKies(shift(dag, kant * 7))} style={styles.week}>
-      {weekVan(dag).map((d) => {
+    <Veeg van={weekVan(week)[0]!} onVeeg={(kant) => onWeek(verder(week, kant, 'week', vandaag))} style={styles.week}>
+      {weekVan(week).map((d) => {
         const stukken = opDag(afspraken, d)
         const aan = d === dag
         const isNu = d === vandaag

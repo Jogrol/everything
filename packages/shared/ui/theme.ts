@@ -50,12 +50,26 @@ export const color = {
   polsslagZacht: '#8DB9BE',
   polsslagLicht: '#BDD6D9',
   polsslagWakker: '#DFA66B',
+  doek: '#EEA3B4',
+  doekGrond: '#FBF6F7',
+  /** Leesbaar roze: tekst op een lichte grond. */
+  doekInkt: '#9A3352',
+  podcasts: '#B9D18C',
+  podcastsGrond: '#F7F9F2',
+  /** Leesbaar groen op een lichte grond. */
+  podcastsInkt: '#4F6B22',
+  podcastsPale: '#EAF1DA',
   agenda: '#9CC3DC',
   agendaGrond: '#F5F8FA',
   /** Leesbaar blauw: tekst op een lichte grond, en blokken op de gekozen dag. */
   agendaInkt: '#2B5F7D',
   agendaBlok: '#4F87A8',
   agendaPale: '#E3ECF2',
+  landjepik: '#9CC3DC',
+  landjepikGrond: '#F4F8FA',
+  /** Leesbaar lichtblauw: de meter en de bal op het land. */
+  landjepikInkt: '#2E6484',
+  landjepikPale: '#DFE9EF',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {

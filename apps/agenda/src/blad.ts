@@ -20,6 +20,17 @@ export const blad = createStore<Blad | null>(null)
 export const sluit = () => blad.set(null)
 /** De hele maand in plaats van de week. */
 export const maand = createStore(false)
+/** In de lijst alleen de gekozen dag, in plaats van de hele week of maand. */
+export const eenDag = createStore(false)
+export function kiesEenDag(iso: string) {
+  eenDag.set(true)
+  kiesDag(iso)
+}
+/** De hele week of maand waar deze dag in valt. */
+export function kiesAlles(iso: string) {
+  eenDag.set(false)
+  kiesDag(iso)
+}
 
 /** Voert iets uit en vertelt wat er gebeurde, met een weg terug. */
 export async function meld(doe: Promise<Gedaan>) {
