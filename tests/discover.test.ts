@@ -144,8 +144,16 @@ describe('bewaren', () => {
     expect(fetcher).not.toHaveBeenCalled()
     expect(await s.keepShared('https://site.test/taart', '', fetcher)).toMatchObject({ title: 'Recept taart', whole: true })
     expect(await s.keepShared('https://www.site.test/taart/?x=1', '', fetcher)).toMatchObject({ had: true })
+    // Eén keer geen antwoord mag; daarna bewaart hij de link, met een leesbare naam
+    let n = 0
+    expect(await s.keepShared('https://site.test/koek', '', (url) => (n++ ? net()(url) : Promise.reject(new Error('weg'))))).toMatchObject({ title: 'Recept koek', whole: true })
+    expect(await s.keepShared('https://site.test/recept/soep-van-prei/?a=1', '', net(['http']))).toMatchObject({ title: 'Soep van prei', whole: false })
     expect(await s.keepShared('geen link', '', fetcher)).toBeNull()
-    expect(own.rows).toHaveLength(2)
+    expect(own.rows).toHaveLength(4)
+    await s.refill({ now: NOW, fetcher: net(), chance: () => 0 })
+    fetcher.mockClear()
+    expect(await s.keepShared(s.shownNow()[0]!.source_url, '', fetcher)).toMatchObject({ whole: true })
+    expect(fetcher).not.toHaveBeenCalled()
   })
 })
 

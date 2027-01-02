@@ -175,6 +175,13 @@ export function toggleSite(id: SiteId) {
   if (was.includes(id)) void refill({ again: true, only: id })
 }
 
+/** ".../recept/linzensoep-met-citroen/" wordt "Linzensoep met citroen". Zonder leesbaar stuk de naam van de site. */
+function titleOf(url: string) {
+  const last = url.replace(/[?#].*$/, '').replace(/^https?:\/\/[^/]*/i, '').split('/').filter(Boolean).at(-1) ?? ''
+  const words = last.replace(/\.\w+$/, '').split(/[-_]+/).filter((w) => /^[a-z]+$/i.test(w))
+  return words.length > 1 ? words.join(' ').replace(/^./, (c) => c.toUpperCase()) : hostOf(url)
+}
+
 /** Wat een browser doorgeeft bij Deel: meestal alleen de link, soms met de titel ervoor. */
 export function readShare(text: string, subject = '') {
   const url = /https?:\/\/[^\s<>"]+/i.exec(text)?.[0]?.replace(/[).,]+$/, '')
@@ -182,7 +189,7 @@ export function readShare(text: string, subject = '') {
   const said = readable(subject) || readable(text.replace(url, '')).replace(/[\s:–-]+$/, '')
   // "Linzensoep - Allerhande | Albert Heijn" wordt "Linzensoep"
   const title = said.split(/\s[|–—]\s|\s-\s(?=[^-]*$)/)[0]!.trim()
-  return { url, title: title || hostOf(url) }
+  return { url, title: title || titleOf(url) }
 }
 
 /** Bewaart wat je vanuit een site deelt. Het hele recept als de site dat toelaat, anders de titel met de link. */
@@ -192,7 +199,11 @@ export async function keepShared(text: string, subject = '', fetcher: Fetch = ge
   const had = savedAs(mine(), share.url)
   if (had) return { id: had.id, title: had.title, had: true, whole: had.ingredients.length > 0, undo: () => {} }
   const closed = ELSEWHERE.some((s) => s.host.test(hostOf(share.url)))
-  const read = closed ? null : await fetcher(share.url).then((html) => readRecipe(html, share.url), () => null)
+  // Uit Ontdek kennen we hem al helemaal
+  const found = finds.get().find((f) => samePage(f.source_url) === samePage(share.url))
+  const load = () => fetcher(share.url).then((html) => readRecipe(html, share.url))
+  // Vlak na het openen is er soms nog geen internet, vandaar de tweede poging
+  const read = found ?? (closed ? null : await load().catch(load).catch(() => null))
   const draft = read ?? { title: share.title, source_url: share.url, image_url: null, servings: 4, time_minutes: null, tags: [], ingredients: [], steps: [], notes: null }
   return { ...add(draft), title: draft.title, had: false, whole: !!read }
 }
