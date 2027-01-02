@@ -24,12 +24,12 @@ vi.mock('../apps/agenda/src/agenda/telefoon', () => ({ telefoon: new Proxy({}, {
 import { runAction } from '../packages/shared/agent/define'
 import { acties } from '../apps/agenda/src/acties'
 import { antwoord, blanco, conceptVan, kerenVoor, maakAf, verwijder, voegToe, wijzig, type Concept, type Keren } from '../apps/agenda/src/agenda/bewerk'
-import { dagbeeld, dagVan, gesprekIn, minuten, opDag, schoon, uur, type Afspraak } from '../apps/agenda/src/agenda/dag'
+import { dagbeeld, dagVan, gesprekIn, maandVan, minuten, opDag, periode, schoon, tel, verder, weekNaam, weekVan, uur, type Afspraak } from '../apps/agenda/src/agenda/dag'
 import { lees } from '../apps/agenda/src/agenda/lezen'
 import { maakNep } from '../apps/agenda/src/agenda/nep'
 import { inWoorden, schuifbaar, stopVoor, vervolg, welkeKeuze } from '../apps/agenda/src/agenda/regel'
 import { afspraken, agendas, begin, dag, leesTussen, gelezen, leesfout, toegang, ververs, verborgen, zetAan, zichtbaar, zoek } from '../apps/agenda/src/agenda/stand'
-import { blad } from '../apps/agenda/src/blad'
+import { blad, eenDag } from '../apps/agenda/src/blad'
 
 const VD = '2027-01-07' // donderdag
 let nep: ReturnType<typeof maakNep>
@@ -146,6 +146,49 @@ describe('een dag', () => {
   it('vindt een videogesprek en haalt opmaak uit een notitie', () => {
     expect(gesprekIn(null, 'Join <https://teams.microsoft.com/l/meetup-join/abc?x=1&amp;y=2>')).toBe('https://teams.microsoft.com/l/meetup-join/abc?x=1&y=2')
     expect(schoon('<p>Hallo<br>daar</p> <https://x.nl>')).toBe('Hallo\ndaar\n <https://x.nl>'.replace('\n <', '\n <'))
+  })
+})
+
+describe('de hele week of maand', () => {
+  const week = async (d: string, nu = 760) => periode(zichtbaar(await leesTussen(weekVan(d)[0]!, weekVan(d)[6]!)), weekVan(d), VD, nu)
+  const kort = (delen: { dag: string; stukken: { a: Afspraak }[] }[]) => delen.map((d) => `${d.dag.slice(8)}: ${d.stukken.map((s) => s.a.titel).join(', ')}`)
+
+  it('zet alles van de week per dag, met wat voorbij is apart', async () => {
+    const { komend, eerder } = await week(VD)
+    expect(kort(komend)).toEqual(['07: Tandarts, Bellen met Bas, Eten bij Noor', '08: Dagstart, Lunch met Iris, Kapper, Bandrepetitie', '09: Zwemles, Concert in De Kade'])
+    expect(kort(eerder)).toEqual(['04: Dagstart, Nieuwjaarsborrel', '05: Dagstart', '06: Dagstart', '07: Dagstart, Ontwerp bespreken'])
+    expect(tel(komend) + tel(eerder)).toBe(15)
+  })
+  it('splitst een andere week niet in voorbij en straks', async () => {
+    const { komend, eerder } = await week('2026-12-31')
+    expect(komend.length).toBe(6)
+    expect(eerder).toEqual([])
+  })
+  it('zet iets van meer dagen er één keer in, bij vandaag zolang het loopt', async () => {
+    await voegToe({ ...blanco('2027-01-05', 0), titel: 'Vakantie', heel: true, dagen: 5 })
+    await voegToe({ ...blanco('2027-01-04', 0), titel: 'Cursus', heel: true, dagen: 2 })
+    const { komend, eerder } = await week(VD)
+    expect(kort(komend)[0]).toBe('07: Vakantie, Tandarts, Bellen met Bas, Eten bij Noor')
+    expect(kort(komend).filter((d) => d.includes('Vakantie')).length).toBe(1)
+    expect(kort(eerder)[0]).toContain('Cursus')
+    expect(kort(eerder).join()).not.toContain('Vakantie')
+  })
+  it('bladert per week en maand, en komt uit op vandaag als dat erin valt', () => {
+    expect(verder(VD, 1, 'week', VD)).toBe('2027-01-11')
+    expect(verder('2027-01-11', -1, 'week', VD)).toBe(VD)
+    expect(verder('2027-01-31', 1, 'maand', VD)).toBe('2027-02-01')
+    expect(verder('2027-02-01', -1, 'maand', VD)).toBe(VD)
+    expect(maandVan('2028-02-10').length).toBe(29)
+    expect([weekNaam('2027-01-13'), weekNaam('2026-12-31')]).toEqual(['11 t/m 17 januari', '28 dec t/m 3 jan'])
+  })
+  it('heeft de hele maand gelezen, hoe ver weg ook', async () => {
+    for (const d of ['2026-12-01', '2026-11-28', '2027-03-08', '2027-06-30']) {
+      dag.set(d)
+      await ververs()
+      const m = maandVan(d)
+      const echt = zichtbaar(await leesTussen(m[0]!, m.at(-1)!)).length
+      expect(zichtbaar(afspraken.get()).filter((a) => dagVan(a) >= m[0]! && dagVan(a) <= m.at(-1)!).length).toBe(echt)
+    }
   })
 })
 
@@ -301,6 +344,15 @@ describe('Claude bedient Agenda', () => {
     await expect(doe('voeg_toe', { titel: 'X', datum: VD, begin: '25:00' })).rejects.toThrow('geen tijd')
     await expect(doe('voeg_toe', { titel: 'X', datum: VD })).rejects.toThrow('Hoe laat')
     await expect(doe('open_afspraak', { id: '999@1' })).rejects.toThrow('bestaat niet')
+  })
+  it('laat een dag of de hele week zien, met een weg terug', async () => {
+    eenDag.set(false)
+    const { back } = await doe('toon_dag', { datum: '2027-01-20' })
+    expect([dag.get(), eenDag.get()]).toEqual(['2027-01-20', true])
+    await back!.run()
+    expect([dag.get(), eenDag.get()]).toEqual([VD, false])
+    await doe('toon_dag', { datum: '2027-01-20', weergave: 'week', alles: true })
+    expect([dag.get(), eenDag.get()]).toEqual(['2027-01-20', false])
   })
   it('opent, zoekt en antwoordt op het scherm', async () => {
     const { result } = await doe('open_afspraak', { id: await id('Eten bij Noor') })

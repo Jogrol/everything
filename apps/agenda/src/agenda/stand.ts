@@ -88,8 +88,8 @@ export function ververs(): Promise<void> {
         await leesAgendas()
         const vandaag = isoDate(new Date())
         const d = dag.get()
-        // Vandaag en morgen horen er altijd bij, ook als je verder weg kijkt
-        const ver = d < shift(vandaag, -40) || d > shift(vandaag, 60)
+        // Vandaag en morgen horen er altijd bij, ook als je verder weg kijkt. De hele maand van de gekozen dag moet erin passen
+        const ver = d < shift(vandaag, -19) || d > shift(vandaag, 60)
         const om = await leesTussen(shift(ver ? d : vandaag, -50), shift(ver ? d : vandaag, 100))
         afspraken.set(ver ? [...om, ...(await leesTussen(vandaag, shift(vandaag, 1))).filter((a) => !om.some((b) => b.sleutel === a.sleutel))] : om)
         toegang.set('ja')
