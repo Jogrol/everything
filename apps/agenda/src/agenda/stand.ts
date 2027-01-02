@@ -46,7 +46,8 @@ const vertaal = (ruw: RuweKeer[], bekend: Agenda[]) =>
   })
 
 async function leesAgendas() {
-  const nu = (await telefoon.agendas()).filter((a) => a.loopt).map(maakAgenda)
+  // Bij Google is een agenda die niet ophaalt leeg. Outlook vult de zijne op een eigen manier, dus die telt altijd mee
+  const nu = (await telefoon.agendas()).filter((a) => a.loopt || a.soort !== 'com.google').map(maakAgenda)
   nu.sort((a, b) => Number(b.hoofd) - Number(a.hoofd) || Number(b.schrijfbaar) - Number(a.schrijfbaar) || a.naam.localeCompare(b.naam, 'nl'))
   agendas.set(nu)
   return nu
