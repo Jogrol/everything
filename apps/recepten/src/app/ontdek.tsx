@@ -75,6 +75,7 @@ export default function DiscoverScreen() {
     toast('Recept bewaren…')
     void keepShared(deel, titel).then((got) => {
       if (!got) return toast('Daar zat geen link in. Deel het recept vanuit je browser.')
+      if (got.again) return
       if (got.had) toast('Dit staat al bij je recepten')
       else toastUndo(got.whole ? 'Staat bij je recepten' : 'Bewaard met de link naar de site', got.undo)
       router.push(`/r/${got.id}`)

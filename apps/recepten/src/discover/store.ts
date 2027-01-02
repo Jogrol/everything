@@ -200,9 +200,12 @@ export async function keepShared(text: string, subject = '', fetcher: Fetch = ge
   const share = readShare(text, subject)
   if (!share) return null
   const page = samePage(share.url)
-  const one = keeping.get(page) ?? keepPage(share, fetcher).finally(() => keeping.delete(page))
+  const busyWith = keeping.get(page)
+  // `again`: de eerste keer opent het recept al
+  if (busyWith) return { ...(await busyWith), again: true }
+  const one = keepPage(share, fetcher).finally(() => keeping.delete(page))
   keeping.set(page, one)
-  return one
+  return { ...(await one), again: false }
 }
 
 async function keepPage(share: { url: string; title: string }, fetcher: Fetch) {
