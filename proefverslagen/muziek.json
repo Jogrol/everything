@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T09:10",
- "code": "640e314877ad97a2c49e8301b30d8c0360cf6193",
- "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
- "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
- "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
- "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
+ "datum": "2027-01-02T12:39",
+ "code": "36f3f4485d29db9130eeebfbfb6d27310ccf31a0",
+ "schermen": "draaitafel rechtop, op tafel gekanteld en echt liggend: spoelen met de arm, volume, pauze, terugknop, sluiten naar de balk, op de emulator met verzonnen platen; scherm-aan alleen aan de vensterinstelling gezien; zonder internet en smalle maten door de bouwer in de browser",
+ "koppeling": "niet veranderd, niet met echte Spotify geprobeerd",
+ "nagekeken": "een andere Claude dan de bouwer las alles; vond en herstelde de arm die na pauze en draaien op de plaat bleef, en de volgorde van de terugknop",
+ "niet": "echte telefoon, echte Spotify en speakers, de opdracht op_tafel van Claude in het echt"
 }
