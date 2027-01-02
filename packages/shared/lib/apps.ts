@@ -11,6 +11,8 @@ export const apps = {
   taken: { name: 'Taken', package: 'nl.jogrol.taken' },
   recepten: { name: 'Recepten', package: 'nl.jogrol.recepten' },
   doek: { name: 'Doek', package: 'nl.jogrol.doek' },
+  muziek: { name: 'Muziek', package: 'nl.jogrol.muziek' },
+  podcasts: { name: 'Podcasts', package: 'nl.jogrol.podcasts' },
   agenda: { name: 'Agenda', package: 'nl.jogrol.agenda' },
 }
 

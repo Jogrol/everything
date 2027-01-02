@@ -54,6 +54,11 @@ export const color = {
   doekGrond: '#FBF6F7',
   /** Leesbaar roze: tekst op een lichte grond. */
   doekInkt: '#9A3352',
+  podcasts: '#B9D18C',
+  podcastsGrond: '#F7F9F2',
+  /** Leesbaar groen op een lichte grond. */
+  podcastsInkt: '#4F6B22',
+  podcastsPale: '#EAF1DA',
   agenda: '#9CC3DC',
   agendaGrond: '#F5F8FA',
   /** Leesbaar blauw: tekst op een lichte grond, en blokken op de gekozen dag. */

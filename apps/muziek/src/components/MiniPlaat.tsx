@@ -4,7 +4,7 @@ import { memo, useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import Svg, { Circle, G, Path } from 'react-native-svg'
-import { RUSTIG } from '../muziek/kleur'
+import { RUSTIG } from '@mini/shared/lib/tint'
 
 const GROEVEN = [48, 46.4, 44.8, 43.2, 41.6, 38.6, 37, 35.4, 33.8, 32.2, 30.6, 27.6, 26, 24.4, 22.8, 21.2]
 

@@ -10,7 +10,7 @@ import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useFrameCallback,
 import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { armHoek, banden, kantLetter, klok, plekOp, straalVan, type Band, type Tafel } from '../muziek/kanten'
-import type { Tint } from '../muziek/kleur'
+import type { Tint } from '@mini/shared/lib/tint'
 import { naar, nummerNu, plekNu, speler, type Speler } from '../spotify/speler'
 import { Hoes } from './Basis'
 import { matOp } from './kleur'
