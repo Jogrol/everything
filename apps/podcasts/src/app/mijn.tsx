@@ -3,6 +3,7 @@ import { Pill } from '@mini/shared/ui/Buttons'
 import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
 import { Icon } from '@mini/shared/ui/Icon'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { router } from 'expo-router'
@@ -11,6 +12,7 @@ import { Hoes, Rond } from '../components/Basis'
 import { toon } from '../components/bladStand'
 import { Lijstscherm } from '../components/Lijstscherm'
 import { useNieuw } from '../kast'
+import type { Podcast } from '../model'
 import { volg, zinnen } from '../opslag'
 
 export default function Mijn() {
@@ -37,15 +39,7 @@ export default function Mijn() {
       {lijst.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 20, justifyContent: 'space-between' }}>
           {lijst.map((p) => (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.naam}, ${telt(p.id) ? `${telt(p.id)} nieuw` : 'bij'}`} onPress={() => router.push(`/podcast/${p.id}`)} style={({ pressed }) => [{ width: '48%' }, pressed && { opacity: 0.75 }]}>
-              <Hoes url={p.hoes} naam={p.naam} rond={24} />
-              <Txt weight={550} numberOfLines={1} style={{ marginTop: 10, marginHorizontal: 2 }}>
-                {p.naam}
-              </Txt>
-              <Txt size={15} color={color.soft} style={{ marginHorizontal: 2 }}>
-                {telt(p.id) ? `${telt(p.id)} nieuw` : 'Bij'}
-              </Txt>
-            </Pressable>
+            <Tegel key={p.id} p={p} nieuw={telt(p.id)} />
           ))}
         </View>
       ) : (
@@ -55,5 +49,24 @@ export default function Mijn() {
       )}
       {claudeButton}
     </Lijstscherm>
+  )
+}
+
+function Tegel({ p, nieuw }: { p: Podcast; nieuw: number }) {
+  const { ref, part, from } = useOrigin(24)
+  return (
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={`${p.naam}, ${nieuw ? `${nieuw} nieuw` : 'bij'}`} onPress={() => from(() => router.push(`/podcast/${p.id}`))} style={({ pressed }) => [{ width: '48%' }, pressed && { opacity: 0.75 }]}>
+      <View ref={part('hoes', { radius: 24 })} collapsable={false}>
+        <Hoes url={p.hoes} naam={p.naam} rond={24} />
+      </View>
+      <View ref={part('titel', { size: 17 })} collapsable={false} style={{ marginTop: 10, marginHorizontal: 2 }}>
+        <Txt weight={550} numberOfLines={1}>
+          {p.naam}
+        </Txt>
+      </View>
+      <Txt size={15} color={color.soft} style={{ marginHorizontal: 2 }}>
+        {nieuw ? `${nieuw} nieuw` : 'Bij'}
+      </Txt>
+    </Pressable>
   )
 }

@@ -10,6 +10,7 @@ import { day, ToneContext } from '@mini/shared/ui/tone'
 import { Stack } from 'expo-router'
 import { useEffect } from 'react'
 import { acties } from '../acties'
+import { Bladen } from '../components/Bladen'
 import { begin, kijkWeer } from '../agenda/stand'
 
 seedDemo()
@@ -28,7 +29,11 @@ export default function Layout() {
   return (
     <AppShell>
       <ToneContext value={tone}>
-        <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: color.agendaGrond } }} />
+        <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: color.agendaGrond } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="dag" options={screens.opens} />
+        </Stack>
+        <Bladen />
       </ToneContext>
     </AppShell>
   )

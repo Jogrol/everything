@@ -1,11 +1,12 @@
-import { Children, Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native'
+import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import Svg, { Circle } from 'react-native-svg'
 import { Glyph } from './Glyph'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
 import { shift, settle, spring, Tap, useFollow } from './motion'
+import { measure, press as remember } from './Opening'
 import { Txt } from './Text'
 import { color, radius } from './theme'
 import { useTone } from './tone'
@@ -16,24 +17,29 @@ interface Base extends Omit<PressableProps, 'style' | 'children'> {
 
 /**
  * De grote knop. `pale` is de tweede keus ernaast. In een rij vult hij de ruimte;
- * staat hij alleen onder andere dingen, geef dan `wide`.
+ * staat hij alleen onder andere dingen, geef dan `wide`. Uit een knop met een plus groeit vanzelf het paneel dat hij opent.
  */
 export function Pill({ label, icon, pale, wide, fill, ink, style, disabled, onPress, ...rest }: Base & { label: string; icon?: IconName; pale?: boolean; wide?: boolean; fill?: string; ink?: string }) {
   const tone = useTone()
   const text = ink ?? (pale ? tone.ink : tone.mainInk)
-  // De plus draait een kwartslag mee als je iets toevoegt
-  const turn = useSharedValue(0)
-  const turned = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 90}deg` }] }))
+  const back = fill ?? (pale ? tone.pale : tone.main)
+  const button = useRef<ViewInstance>(null)
+  const plus = useRef<ViewInstance>(null)
   const press: typeof onPress = (e) => {
-    if (icon === 'plus') turn.set(withSpring(Math.round(turn.get()) + 1, spring))
-    onPress?.(e)
+    if (icon !== 'plus') return onPress?.(e)
+    measure(button.current, (at) =>
+      measure(plus.current, (mark) => {
+        if (at && mark) remember({ ...at, radius: radius.button, fill: back, ink: text, label, icon: mark })
+        onPress?.(e)
+      }),
+    )
   }
   return (
-    <Tap accessibilityRole="button" {...rest} onPress={press} disabled={disabled} style={[styles.pill, wide && styles.wide, { backgroundColor: fill ?? (pale ? tone.pale : tone.main) }, style, disabled && { opacity: 0.4 }]}>
+    <Tap ref={button} accessibilityRole="button" {...rest} onPress={press} disabled={disabled} style={[styles.pill, wide && styles.wide, { backgroundColor: back }, style, disabled && { opacity: 0.4 }]}>
       {icon && (
-        <Animated.View style={turned}>
+        <View ref={plus} collapsable={false}>
           <Glyph name={icon} size={21} color={text} />
-        </Animated.View>
+        </View>
       )}
       <Txt weight={550} color={text} numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
@@ -217,10 +223,10 @@ export function Option({ label, sub, icon, ink, left, right, height = 58, lines,
       </View>
       {typeof right === 'string' ? (
         !!right && (
-          <Txt size={16} color={tone.faint}>
-            {right}
-          </Txt>
-        )
+            <Txt size={16} color={tone.faint}>
+              {right}
+            </Txt>
+          )
       ) : (
         right
       )}

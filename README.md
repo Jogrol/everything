@@ -41,7 +41,19 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 
 ## Beweging
 
-Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `opening` op `<Screen>` (of `<Opening>` eromheen als er geen balk is). Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
+Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`) en opschuiven (`shift`). Geen eigen tijden per app, en geen `entering` van Reanimated.
+
+Iets openen groeit altijd uit wat je aantikt, en krimpt daar weer in terug. Dat zit in `packages/shared/ui/Opening.tsx`:
+
+1. Op de kaart: `const { ref, part, from } = useOrigin(32)`. Geef `ref` aan de kaart, `ref={part('titel', { size: 20 })}` aan een `View collapsable={false}` om alles wat meereist, en open met `onPress={() => from(() => router.push(…))}`.
+2. In `_layout.tsx`: `options={screens.opens}` bij dat scherm.
+3. In het scherm: `const { close, opening } = useOpening(() => router.back())`, met `opening` op `<Screen>`. Gebruik `close` voor elke terugknop, anders klapt het scherm niet dicht. De terugknop van de telefoon en omlaag vegen gaan vanzelf goed.
+4. Wat ook op de kaart stond zet je in `<Shared name="titel" size={34}>`. Een foto krijgt `crop`, een lijn of grafiek `stretch`. De kaart zelf heet `kaart`.
+5. Wat erbij komt zet je in `<Arrive n={1}>`, op volgorde. Scrollt het scherm, gebruik dan `PullScroll` of `PullList`, anders werkt omlaag vegen niet.
+
+Open je een scherm zonder kaart, zoals via Claude of een link, dan komt het van onderen op. Kun je in het scherm verder bladeren, zoals bij een dag in Agenda, geef dan `same` mee: staat er iets anders dan op de kaart, dan zakt het weg in plaats van in de verkeerde kaart te krimpen. Een scherm dat uit de zwevende balk groeit (de speler) neemt `useOrigin(…, { solid: true })` en `useOpening(…, { over: true })`.
+
+Een `Sheet` groeit vanzelf uit de zwarte knop met een plus die hem opent, en komt anders van onderen. Binnen een `useAnimatedStyle` roep je nooit een gewone functie aan: dat werkt in de browser en laat de app op Android stoppen (`tests/worklets.test.ts` bewaakt dat).
 
 De zwevende balk onderin lijkt op elk scherm dezelfde te blijven. Geef hem aan `Screen` met `bar`; opkomen en wegzakken gaat vanzelf. In `packages/shared/ui/Bar.tsx` staan de onderdelen: `BarTabs` voor hoofdschermen naast elkaar, `BarRound` voor een knop waarvan de tekening per scherm wisselt, `BarPart` voor een knop die er niet altijd is, en `FloatingBar` voor een balk die in de schil boven alle schermen ligt, zoals in Muziek.
 
@@ -219,7 +231,7 @@ Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en 
 - **Google** heen en terug: wat je hier toevoegt of wijzigt, brengt Google naar je account. Google Agenda moet op de telefoon staan, met *Instellingen, Algemeen, Google Agenda-gegevens delen met andere apps* aan.
 - **Outlook** alleen lezen. Het verschijnt zodra in de Outlook-app bij het werkaccount *Agenda's synchroniseren* aan staat. De app schrijft alleen in agenda's van Google (`schrijfbaar` in `dag.ts`), ook als Android meer toestaat.
 - **`modules/telefoonagenda`** is het stukje Android, `src/agenda/telefoon.ts` de ingang ervan. In de browser en in de tests vervangt `nep.ts` die, met verzonnen afspraken. `?toegang`, `?dicht` en `?leeg` achter het adres tonen de andere beginschermen.
-- **De lijst** toont de hele week of maand (`periode` in `dag.ts`), met wat voorbij is opgevouwen onderaan. Tik op een dag voor alleen die dag, met de vrije tijd ertussen; nog een tik of *Hele week* brengt alles terug. Vegen gaat naar de volgende week, maand of dag, net wat er staat.
+- **De lijst** toont de hele week of maand (`periode` in `dag.ts`), met wat voorbij is opgevouwen onderaan. Tik op een dag en die klapt open als eigen scherm (`app/dag.tsx`), met de vrije tijd ertussen; terug of omlaag vegen brengt je in de week of maand. Welke dag open staat, zegt `eenDag` in `blad.ts`, zodat Claude hem ook kan openen. Vegen gaat naar de volgende week, maand of dag, net wat er staat.
 - **Een reeks** wijzig je voor deze keer, deze en alles erna, of alle keren (`bewerk.ts`). Een reeks die op meer dagen valt kan niet in zijn geheel naar een andere dag. De regels staan in `regel.ts`.
 - **Verwijderen** gebeurt pas als de melding met *Zet terug* weg is of je de app verlaat. Zo komt een afspraak met gasten heel terug.
 - **Claude** bedient de app met `src/acties.ts`, als je in een van de Thuis-apps bent ingelogd. Claude ziet alleen agenda's die in de app aan staan. Een wijziging die klaarlag terwijl de app dicht was, voert de app niet alsnog uit: Claude doet dat dan zelf via Google.

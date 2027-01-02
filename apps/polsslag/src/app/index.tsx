@@ -83,7 +83,7 @@ function Dag() {
     zetTerug((t) => Math.max(0, t + n))
     zetM(null)
   }
-  const naar = (maat: MaatId) => () => router.push({ pathname: '/verloop', params: { maat } })
+  const naar = (maat: MaatId) => () => router.push({ pathname: '/meting/[maat]', params: { maat, dag } })
   const maten = (w: number | undefined, id: MaatId) => (w === undefined ? '–' : MATEN[id].toon(w))
 
   // Terwijl je over de dag veegt verandert hier niets, dus tekenen we het ook niet opnieuw
@@ -91,14 +91,26 @@ function Dag() {
     () => (
       <Appear n={0} style={{ flexDirection: 'row', gap: 10 }}>
         <Tegel klapt naam="Slaap" label={d.nacht ? `Slaap, ${duurTekst(d.nacht.duur * 60)}` : 'Slaap, niet gemeten'} onPress={d.nacht ? () => router.push(`/slaap/${dag}`) : undefined}>
-          <Getal w={d.nacht ? uurMin(d.nacht.duur) : '–'} e={d.nacht && 'u'} />
-          <Fasen nacht={d.nacht} />
+          {(part) => (
+            <>
+              <View ref={part('getal', { size: 32 })} collapsable={false} style={{ alignSelf: 'flex-start' }}>
+                <Getal w={d.nacht ? uurMin(d.nacht.duur) : '–'} e={d.nacht && 'u'} />
+              </View>
+              <Fasen nacht={d.nacht} />
+            </>
+          )}
         </Tegel>
-        <Tegel naam="Stappen" label={`Stappen, ${maten(d.stappen, 'stappen')}`} onPress={naar('stappen')}>
-          <Getal w={maten(d.stappen, 'stappen')} />
-          <View style={{ height: 10, flexDirection: 'row' }}>
-            <Balkje spoor deel={(d.stappen ?? 0) / (d.doel ?? 10000)} />
-          </View>
+        <Tegel klapt naam="Stappen" label={`Stappen, ${maten(d.stappen, 'stappen')}`} onPress={naar('stappen')}>
+          {(part) => (
+            <>
+              <View ref={part('getal', { size: 32 })} collapsable={false} style={{ alignSelf: 'flex-start' }}>
+                <Getal w={maten(d.stappen, 'stappen')} />
+              </View>
+              <View style={{ height: 10, flexDirection: 'row' }}>
+                <Balkje spoor deel={(d.stappen ?? 0) / (d.doel ?? 10000)} />
+              </View>
+            </>
+          )}
         </Tegel>
       </Appear>
     ),
@@ -156,17 +168,23 @@ function Dag() {
         <View style={{ marginTop: 14, paddingHorizontal: EDGE, gap: 10 }}>
           {boven}
           <Appear n={1} style={{ flexDirection: 'row', gap: 10 }}>
-            <Tegel naam="Energie" label={`Energie, ${en ?? 'niet gemeten'}`} onPress={naar('energie')}>
+            <Tegel klapt naam="Energie" label={`Energie, ${en ?? 'niet gemeten'}`} onPress={naar('energie')}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <Getal w={en === undefined ? '–' : nl(en)} />
                 <Lijntje punten={delen(m === null ? energie : energie.filter((p) => p[0] <= m), 90).map((x) => x.map(([a, b]): XY => [(a / 1440) * 74, 27 - (b / 100) * 26]))} />
               </View>
             </Tegel>
-            <Tegel naam="In rust" label={`Hartslag in rust, ${maten(d.rust, 'rust')}`} onPress={naar('rust')}>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                <Getal w={maten(d.rust, 'rust')} />
-                <Lijntje punten={[rustLijn(reeksRust(dagen, dag))]} />
-              </View>
+            <Tegel klapt naam="In rust" label={`Hartslag in rust, ${maten(d.rust, 'rust')}`} onPress={naar('rust')}>
+              {(part) => (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                  <View ref={part('getal', { size: 32 })} collapsable={false}>
+                    <Getal w={maten(d.rust, 'rust')} />
+                  </View>
+                  <View ref={part('lijn')} collapsable={false}>
+                    <Lijntje punten={[rustLijn(reeksRust(dagen, dag))]} />
+                  </View>
+                </View>
+              )}
             </Tegel>
           </Appear>
           {onder}

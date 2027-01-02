@@ -1,5 +1,5 @@
 import { Txt } from '@mini/shared/ui/Text'
-import { useOrigin } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { color } from '@mini/shared/ui/theme'
 import { useStore } from '@mini/shared/lib/store'
 import { useRouter } from 'expo-router'
@@ -29,7 +29,7 @@ export function Glief({ id, maat }: { id: number; maat: number }) {
 
 export function SportRij({ sport, sub }: { sport: Sport; sub: string }) {
   const router = useRouter()
-  const { ref, from } = useOrigin(0)
+  const { ref, part, from } = useOrigin(0, { color: color.white })
   const { g, e } = maatVan(sport)
   const naam = sportNaam(sport)
   return (
@@ -40,16 +40,22 @@ export function SportRij({ sport, sub }: { sport: Sport; sub: string }) {
       onPress={() => from(() => router.push(`/loop/${sport.id}`))}
       style={({ pressed }) => [{ minHeight: 78, paddingVertical: 9, paddingLeft: 12, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { backgroundColor: color.paper }]}
     >
-      <Glief id={sport.id} maat={54} />
+      <View ref={part('route')} collapsable={false}>
+        <Glief id={sport.id} maat={54} />
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt weight={550} numberOfLines={1}>
-          {naam}
-        </Txt>
+        <View ref={part('titel', { size: 17 })} collapsable={false}>
+          <Txt weight={550} numberOfLines={1}>
+            {naam}
+          </Txt>
+        </View>
         <Txt size={15} color={color.faint} numberOfLines={1} style={{ marginTop: 1 }}>
           {sub}
         </Txt>
       </View>
-      <Getal w={g} e={e} size={24} />
+      <View ref={part('getal', { size: 24 })} collapsable={false}>
+        <Getal w={g} e={e} size={24} />
+      </View>
     </Pressable>
   )
 }

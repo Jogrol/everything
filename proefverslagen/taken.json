@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T06:08",
- "code": "af13138b5edb24b470b76533870625ba3816103c",
- "schermen": "Nagebootste telefoon met verzonnen gegevens: Polsslag (Vandaag, Verloop, terugknop, Sporten), Muziek (draaitafel, terug, albums met de balk, weer naar de draaitafel), Financien (Alle posten en terug), Recepten (recept open en dicht, alle recepten). De beweging zelf beeld voor beeld in de browser. Boodschappen en Taken krijgen alleen de opkomende balk en de draaiende plus en zijn niet apart bekeken",
- "koppeling": "Geen wijziging aan koppelingen; alles met verzonnen gegevens",
- "nagekeken": "Een andere Claude dan de bouwer las de wijziging met frisse blik en vond een zeldzame fout in Muziek en een klein schoonheidsfoutje; beide hersteld",
- "niet": "echte telefoon en hoe vloeiend het daar voelt, echte Spotify, Garmin en Thuis, de stand minder beweging"
+ "datum": "2027-01-02T09:10",
+ "code": "dbe2239715685c940297232635de66e4652ff95d",
+ "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
+ "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
+ "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
+ "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
 }

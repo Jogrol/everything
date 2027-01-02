@@ -2,15 +2,19 @@ import { Image } from 'expo-image'
 import { useIsFocused } from 'expo-router'
 import { memo, useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
+import Animated, { cancelAnimation, Easing, makeMutable, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated'
 import Svg, { Circle, G, Path } from 'react-native-svg'
 import { RUSTIG } from '@mini/shared/lib/tint'
 
 const GROEVEN = [48, 46.4, 44.8, 43.2, 41.6, 38.6, 37, 35.4, 33.8, 32.2, 30.6, 27.6, 26, 24.4, 22.8, 21.2]
 
+/** Hoe ver de plaat die speelt gedraaid is. De balk en de draaitafel delen hem, zo draait de plaat door als de een de ander wordt. */
+export const draaiHoek = makeMutable(0)
+
 /** Een plaat in het klein: in de balk onderaan, en half uit de hoes op een pagina. */
-export const MiniPlaat = memo(function MiniPlaat({ maat, kl = RUSTIG.kl, zacht = RUSTIG.zacht, draait = false }: { maat: number; kl?: string; zacht?: string; draait?: boolean }) {
-  const hoek = useSharedValue(0)
+export const MiniPlaat = memo(function MiniPlaat({ maat, kl = RUSTIG.kl, zacht = RUSTIG.zacht, draait = false, hoek: gedeeld }: { hoek?: SharedValue<number>; maat: number; kl?: string; zacht?: string; draait?: boolean }) {
+  const eigen = useSharedValue(0)
+  const hoek = gedeeld ?? eigen
   const stil = useReducedMotion()
   const voor = useIsFocused()
   const gaat = draait && voor && !stil

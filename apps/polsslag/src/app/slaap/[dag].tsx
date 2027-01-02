@@ -1,11 +1,11 @@
 import { Round } from '@mini/shared/ui/Buttons'
-import { Opening, useOpening } from '@mini/shared/ui/motion'
+import { Arrive, PullScroll, Shared, useOpening } from '@mini/shared/ui/Opening'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, EDGE } from '@mini/shared/ui/theme'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Groei } from '../../components/Beweeg'
 import { BalkRegel, Getal, Teller, Kaart, KANT, kiesKleur, Tegel } from '../../components/Basis'
@@ -48,47 +48,47 @@ export default function Slaap() {
   ] as const
 
   return (
-    <Opening {...opening} ground={color.polsslagGrond}>
-      <Screen ground={color.polsslagGrond}>
-        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-          <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Round label="Terug" icon="terug" size={23} box={50} fill={color.white} onPress={close} />
-            <Txt weight={550} color={color.soft}>
-              {dag === vandaag() ? 'Vannacht' : dagTekst(dag)}
-            </Txt>
-          </View>
-          <View style={{ paddingHorizontal: KANT, marginTop: 20, minHeight: 84, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            {n ? <Teller v={n.duur} toon={uurMin} e="u" /> : <Title size={32}>Niet gemeten</Title>}
-            {n && (
-              <View style={{ alignItems: 'flex-end', paddingBottom: 8 }}>
-                {!!n.score && (
-                  <Txt weight={550} color={color.polsslag}>
-                    Score {nl(n.score)}
-                  </Txt>
-                )}
-                <Txt color={color.soft} style={{ marginTop: 1 }}>
-                  {klok(n.van)} tot {klok(n.tot)}
+    <Screen opening={opening} ground={color.polsslagGrond}>
+      <PullScroll contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+        <Arrive style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Round label="Terug" icon="terug" size={23} box={50} fill={color.white} onPress={close} />
+          <Txt weight={550} color={color.soft}>
+            {dag === vandaag() ? 'Vannacht' : dagTekst(dag)}
+          </Txt>
+        </Arrive>
+        <View style={{ paddingHorizontal: KANT, marginTop: 20, minHeight: 84, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <Shared name="getal" size={76}>{n ? <Teller v={n.duur} toon={uurMin} from={opening.origin ? 1 : 0.8} e="u" /> : <Title size={32}>Niet gemeten</Title>}</Shared>
+          {n && (
+            <Arrive style={{ alignItems: 'flex-end', paddingBottom: 8 }}>
+              {!!n.score && (
+                <Txt weight={550} color={color.polsslag}>
+                  Score {nl(n.score)}
                 </Txt>
-              </View>
-            )}
-          </View>
-
-          {fasen.length > 0 && (
-            <View style={{ marginTop: 22, paddingHorizontal: KANT }}>
-              {fasen.map(([naam, min, kleur], i) => (
-                <BalkRegel key={naam} rij={i} ruim naam={naam} breed={58} deel={min! / meest} kleur={kleur} waarde={duurTekst(min! * 60)} />
-              ))}
-            </View>
+              )}
+              <Txt color={color.soft} style={{ marginTop: 1 }}>
+                {klok(n.van)} tot {klok(n.tot)}
+              </Txt>
+            </Arrive>
           )}
+        </View>
 
-          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: EDGE, marginTop: 22 }}>
-            {feiten.map(([naam, w, e]) => (
-              <Tegel key={naam} naam={naam} hoog={96} label={`${naam}, ${w || 'niet gemeten'} ${w ? e : ''}`}>
-                <Getal size={28} w={w || '–'} e={w ? e : ''} />
-              </Tegel>
+        {fasen.length > 0 && (
+          <Arrive n={1} style={{ marginTop: 22, paddingHorizontal: KANT }}>
+            {fasen.map(([naam, min, kleur], i) => (
+              <BalkRegel key={naam} rij={i} ruim naam={naam} breed={58} deel={min! / meest} kleur={kleur} waarde={duurTekst(min! * 60)} />
             ))}
-          </View>
+          </Arrive>
+        )}
 
+        <Arrive n={2} style={{ flexDirection: 'row', gap: 10, paddingHorizontal: EDGE, marginTop: 22 }}>
+          {feiten.map(([naam, w, e]) => (
+            <Tegel key={naam} naam={naam} hoog={96} label={`${naam}, ${w || 'niet gemeten'} ${w ? e : ''}`}>
+              <Getal size={28} w={w || '–'} e={w ? e : ''} />
+            </Tegel>
+          ))}
+        </Arrive>
+
+        <Arrive n={3}>
           <Kaart titel={begin === vandaag() ? 'Deze week' : 'De week ervoor'}>
             <View style={{ flexDirection: 'row', marginHorizontal: -8 }}>
               {week.map(({ iso, nacht }, i) => {
@@ -104,8 +104,8 @@ export default function Slaap() {
               })}
             </View>
           </Kaart>
-        </ScrollView>
-      </Screen>
-    </Opening>
+        </Arrive>
+      </PullScroll>
+    </Screen>
   )
 }

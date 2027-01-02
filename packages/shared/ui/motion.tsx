@@ -1,10 +1,8 @@
-import { useFocusEffect, useNavigation, type NativeStackNavigationOptions } from 'expo-router'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { BackHandler, Pressable, View, type PressableProps, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
+import type { NativeStackNavigationOptions } from 'expo-router'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Pressable, type PressableProps, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
 import Animated, { LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
 import { ease } from './theme'
-import { useFrame } from './useFrame'
 
 /**
  * Hoe alles beweegt, voor elke app gelijk. Kies hieruit en verzin geen eigen tijden.
@@ -30,8 +28,8 @@ export const screens = {
   beside: { animation: 'fade' },
   /** Ligt even over de app heen: een speler, iets instellen. */
   over: { animation: 'slide_from_bottom' },
-  /** Een kaart die openklapt tot een scherm. Hoort bij `useOrigin` op de kaart en `Opening` in het scherm. */
-  opens: { animation: 'fade', presentation: 'transparentModal', contentStyle: { backgroundColor: 'transparent' } },
+  /** Groeit uit wat je aantikte. Alles daarvoor staat in `Opening.tsx`, ook de beweging zelf. */
+  opens: { animation: 'none', presentation: 'transparentModal', contentStyle: { backgroundColor: 'transparent' } },
 } as const satisfies Record<string, NativeStackNavigationOptions>
 
 /** Een waarde die meeloopt met een stand, en bij het eerste beeld al goed staat. */
@@ -135,83 +133,4 @@ export function useCount(to: number | null, { direct = false, from = 1 }: { dire
     return () => cancelAnimationFrame(frame)
   }, [to, still, from])
   return direct ? to : now
-}
-
-interface Origin {
-  x: number
-  y: number
-  width: number
-  height: number
-  radius: number
-}
-/** De kaart die net is aangetikt; het scherm dat daarna opent neemt hem over. */
-let tapped: (Origin & { at: number }) | null = null
-
-/** Op een kaart die openklapt: geef `ref` aan de kaart en open het scherm met `from`. */
-export function useOrigin(radius: number) {
-  const ref = useRef<ViewInstance>(null)
-  const from = (open: () => void) => {
-    if (!ref.current) return open()
-    ref.current.measureInWindow((x, y, width, height) => {
-      tapped = width > 0 && height > 0 ? { x, y, width, height, radius, at: Date.now() } : null
-      open()
-    })
-  }
-  return { ref, from }
-}
-
-/**
- * In een scherm met `screens.opens`: geeft `close` voor de terugknop, en wat `Opening` nodig heeft. De terugknop van de
- * telefoon loopt vanzelf mee. Kwam je niet van een kaart, zoals wanneer Claude iets opent, dan komt het scherm van onderen op.
- */
-export function useOpening(leave: () => void) {
-  const [origin] = useState(() => (tapped && Date.now() - tapped.at < 1500 ? tapped : null))
-  const v = useSharedValue(0)
-  const going = useRef(false)
-  /** Dichtgeklapt terwijl er een ander scherm overheen kwam. Teruggaan zou dat andere scherm sluiten, dus dat wacht. */
-  const late = useRef(false)
-  const navigation = useNavigation()
-  const last = useRef(leave)
-  last.current = leave
-  useEffect(() => {
-    tapped = null
-    v.set(origin ? withSpring(1, settle) : withTiming(1, move))
-  }, [origin, v])
-  const close = useCallback(() => {
-    if (going.current) return
-    going.current = true
-    const gone = () => (navigation.isFocused() ? last.current() : void (late.current = true))
-    v.set(withTiming(0, move, () => scheduleOnRN(gone)))
-  }, [v, navigation])
-  useFocusEffect(
-    useCallback(() => {
-      if (late.current) return last.current()
-      const back = BackHandler.addEventListener('hardwareBackPress', () => (close(), true))
-      return () => back.remove()
-    }, [close]),
-  )
-  return { close, opening: { v, origin } }
-}
-
-/** Het hele scherm, dat uit de kaart groeit en er weer in verdwijnt. */
-export function Opening({ v, origin, ground, children }: ReturnType<typeof useOpening>['opening'] & { ground: string; children: ReactNode }) {
-  const { width, height } = useFrame()
-  const grow = useAnimatedStyle(() => {
-    const t = v.get()
-    if (!origin) return { height, opacity: t, borderRadius: 0, transform: [{ translateX: 0 }, { translateY: (1 - t) * 40 }, { scale: 1 }] }
-    const scale = origin.width / width + (1 - origin.width / width) * t
-    return {
-      // De inhoud houdt zijn maat en wordt alleen verkleind; de hoogte knipt af wat nog niet past
-      height: (origin.height + (height - origin.height) * t) / scale,
-      borderRadius: (origin.radius * (1 - t)) / scale,
-      // De kaart eronder is dezelfde, dus de wissel valt weg in de eerste beeldjes
-      opacity: Math.min(1, t * 4),
-      transform: [{ translateX: origin.x * (1 - t) }, { translateY: origin.y * (1 - t) }, { scale }],
-    }
-  })
-  return (
-    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width, overflow: 'hidden', transformOrigin: 'top left', backgroundColor: ground }, grow]}>
-      <View style={{ width, height }}>{children}</View>
-    </Animated.View>
-  )
 }
