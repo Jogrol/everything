@@ -45,6 +45,12 @@ const dubbelpunt = (kop: string): Gevonden => {
   const m = /^(.+?):\s+(.+)$/.exec(kop)
   return m && { artiest: m[1]!, titel: m[2]! }
 }
+/** Staat er alleen een titel in de kop, dan zegt het adres wie het is: /reviews/albums/artiest-titel/. */
+const uitAdres = (kop: string, link: string): Gevonden => {
+  const eind = plain(/\/albums\/(?:\d+-)?([^/]+)\/?$/.exec(link)?.[1] ?? '')
+  const titel = plain(kop.replace(/['’]/g, ''))
+  return titel && eind.endsWith(` ${titel}`) ? { artiest: eind.slice(0, -titel.length).trim(), titel: kop } : null
+}
 /** Stereogum zet artiest en titel achter elkaar; de trefwoorden vertellen waar de naam ophoudt. */
 const metTrefwoord = (rest: string, soorten: string[]): Gevonden => {
   const artiest = soorten.filter((s) => rest.toLowerCase().replace(/’/g, "'").startsWith(`${s.toLowerCase().replace(/’/g, "'")} `)).sort((a, b) => b.length - a.length)[0]
@@ -69,8 +75,8 @@ export const BRONNEN: Bron[] = [
       return week ? (streep(week[1]!) ?? { artiest: week[1]!, titel: null }) : streep(kop.replace(/^Album van de dag:\s*/i, ''))
     },
   },
-  { naam: 'Pitchfork', url: 'https://pitchfork.com/feed/feed-album-reviews/rss', lees: ({ kop }) => dubbelpunt(kop) ?? streep(kop) },
-  { naam: 'The Guardian', url: 'https://www.theguardian.com/music/albumreview/rss', lees: ({ kop }) => dubbelpunt(kop.replace(/\s+(?:album )?review\b.*$/i, '').replace(/\s+[–—|].*$/, '')) },
+  { naam: 'Pitchfork', url: 'https://pitchfork.com/feed/feed-album-reviews/rss', lees: ({ kop, link }) => uitAdres(kop, link) ?? dubbelpunt(kop) ?? streep(kop) },
+  { naam: 'The Guardian', url: 'https://www.theguardian.com/tone/albumreview/rss', lees: ({ kop }) => dubbelpunt(kop.replace(/\s+(?:album )?review\b.*$/i, '').replace(/\s+[–—|].*$/, '')) },
   { naam: 'Stereogum', url: 'https://stereogum.com/category/reviews/feed/', lees: stereogum },
   { naam: 'Stereogum', url: 'https://stereogum.com/category/album-of-the-week/feed/', lees: stereogum },
   {
