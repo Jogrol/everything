@@ -2,7 +2,7 @@ import { haptic } from '@mini/shared/lib/platform'
 import { useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
 import { Option, Round } from '@mini/shared/ui/Buttons'
-import { Icon } from '@mini/shared/ui/Icon'
+import { Glyph } from '@mini/shared/ui/Glyph'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, shadow } from '@mini/shared/ui/theme'
 import { Image } from 'expo-image'
@@ -65,7 +65,7 @@ function Knop({ a, online }: { a: Aflevering; online: boolean }) {
   const speelt = useBezig(a.id)
   return (
     <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center', opacity: online ? 1 : 0.5 }}>
-      <Icon name={speelt ? 'pauze' : 'speel'} size={20} />
+      <Glyph name={speelt ? 'pauze' : 'speel'} size={20} />
     </View>
   )
 }

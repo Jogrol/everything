@@ -1,7 +1,9 @@
 import { useStore } from '@mini/shared/lib/store'
 import { toastUndo } from '@mini/shared/lib/toast'
+import { Glyph } from '@mini/shared/ui/Glyph'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
+import { settle, Tap } from '@mini/shared/ui/motion'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, EDGE } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
@@ -9,7 +11,7 @@ import { Redirect, router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GLAS, Hoes, MAT, Rond, Terug } from '../components/Basis'
 import { toon } from '../components/bladStand'
@@ -146,11 +148,11 @@ function Dit({ a, p }: NonNullable<ReturnType<typeof vind>>) {
           )}
         </Pressable>
         <Sprong label="15 seconden terug" icon="sprongterug" n="15" onPress={() => void spring(-15)} />
-        <Pressable accessibilityRole="button" accessibilityLabel={s.speelt ? 'Pauze' : 'Speel'} accessibilityState={{ busy: s.laadt }} onPress={() => void wissel()} style={({ pressed }) => [styles.speel, pressed && { transform: [{ scale: 0.96 }] }]}>
+        <Tap accessibilityRole="button" accessibilityLabel={s.speelt ? 'Pauze' : 'Speel'} accessibilityState={{ busy: s.laadt }} onPress={() => void wissel()} to={0.94} style={styles.speel}>
           <View style={s.laadt && s.speelt && { opacity: 0.4 }}>
-            <Icon name={s.speelt ? 'pauze' : 'speel'} size={36} color={diep} />
+            <Glyph name={s.speelt ? 'pauze' : 'speel'} size={36} color={diep} />
           </View>
-        </Pressable>
+        </Tap>
         <Sprong label="30 seconden vooruit" icon="sprongdoor" n="30" onPress={() => void spring(30)} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Speelt op ${waarNaam()}`} onPress={() => toon('waar')} style={({ pressed }) => [styles.rond50, { backgroundColor: speaker ? color.white : GLAS }, pressed && { opacity: 0.7 }]}>
           <Icon name="speaker" size={22} color={speaker ? diep : color.white} />
@@ -193,7 +195,7 @@ const Sprong = ({ label, icon, n, onPress }: { label: string; icon: IconName; n:
 /** Zonder tekst is de hoes zelf het beeld. Op pauze wordt hij iets kleiner. */
 function Adem({ aan, url, naam, maat }: { aan: boolean; url?: string; naam: string; maat: number }) {
   const schaal = useSharedValue(aan ? 1 : 0.9)
-  useEffect(() => schaal.set(withTiming(aan ? 1 : 0.9, { duration: 420 })), [aan, schaal])
+  useEffect(() => schaal.set(withSpring(aan ? 1 : 0.9, settle)), [aan, schaal])
   const stijl = useAnimatedStyle(() => ({ transform: [{ scale: schaal.get() }] }))
   return (
     <Animated.View style={[{ borderRadius: 32, boxShadow: '0 30px 50px -22px #00000099' }, stijl]}>

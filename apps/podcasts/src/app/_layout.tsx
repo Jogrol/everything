@@ -5,6 +5,7 @@ import { onActive } from '@mini/shared/lib/platform'
 import { useSession } from '@mini/shared/lib/session'
 import { useStore } from '@mini/shared/lib/store'
 import { AppShell } from '@mini/shared/ui/AppShell'
+import { screens } from '@mini/shared/ui/motion'
 import { color } from '@mini/shared/ui/theme'
 import { ToastHost } from '@mini/shared/ui/ToastHost'
 import { Stack, usePathname } from 'expo-router'
@@ -13,6 +14,7 @@ import { AppState, View } from 'react-native'
 import { acties } from '../acties'
 import { volgBereik } from '../bereik'
 import { Bladen } from '../components/Bladen'
+import { Onderbalk } from '../components/Onderbalk'
 import { ververs } from '../kast'
 import { houdVoorraad } from '../ophalen'
 import { sonos } from '../opslag'
@@ -51,13 +53,14 @@ export default function Layout() {
   return (
     <AppShell calm>
       <View style={{ flex: 1, backgroundColor: color.podcastsGrond }}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.podcastsGrond } }}>
+        <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: color.podcastsGrond } }}>
           <Stack.Screen name="index" />
-          <Stack.Screen name="speler" dangerouslySingular options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="leesmee" dangerouslySingular options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="speler" dangerouslySingular options={screens.over} />
+          <Stack.Screen name="leesmee" dangerouslySingular options={screens.over} />
           <Stack.Screen name="podcast/[id]" dangerouslySingular />
           <Stack.Screen name="login" options={{ animation: 'none' }} />
         </Stack>
+        <Onderbalk />
         <ToastHost atTop={pad === '/speler' || pad === '/leesmee'} lift={pad === '/speler' || pad === '/leesmee' ? 58 : 0} />
         <Bladen />
       </View>

@@ -1,13 +1,13 @@
-import { openApp } from '@mini/shared/lib/apps'
 import { useStore } from '@mini/shared/lib/store'
-import { Chip, Pill, Round } from '@mini/shared/ui/Buttons'
+import { Chip, Pill } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
+import { Tap } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isOnline } from '../bereik'
 import { Balk, Hoes, Kaart, MAT, Rond } from '../components/Basis'
@@ -51,20 +51,12 @@ export default function Start() {
 
   const [, van, tot] = LENGTES[lengte]!
   const past = nieuw.filter((a) => (online ? true : hier[a.id])).filter((a) => restVan(a) >= van && restVan(a) <= tot)
-  const hoofd = v || nieuw.length ? { label: v ? (speelt ? 'Pauze' : 'Speel verder') : 'Speel nieuwste', icon: speelt ? 'pauze' : 'speel', doe: () => void wissel() } as const : { label: 'Zoek een podcast', icon: 'zoek', doe: () => toon('zoek', { vraag: '' }) } as const
 
   return (
     <Screen
       ground={color.podcastsGrond}
       fade={color.podcastsGrond}
       toast={false}
-      bar={
-        <>
-          {(!!v || !!nieuw.length) && <Round label="Zoek een podcast" icon="zoek" onPress={() => toon('zoek', { vraag: '' })} style={{ width: 74 }} />}
-          <Pill label={hoofd.label} icon={hoofd.icon} onPress={hoofd.doe} />
-          <Round label="Muziek" icon="plaat" onPress={() => openApp('muziek')} style={{ width: 74 }} />
-        </>
-      }
     >
       <ScrollView
         refreshControl={<RefreshControl refreshing={bezig} onRefresh={() => void ververs(true)} tintColor={color.podcastsInkt} colors={[color.podcastsInkt]} progressViewOffset={insets.top} />}
@@ -149,7 +141,7 @@ function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
   const zin = gehoord || a.titel
   const maat = zin.length < 62 ? 33 : zin.length < 100 ? 28 : 24
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${a.titel}`} onPress={() => router.navigate('/speler')} style={({ pressed }) => [{ backgroundColor: diep, borderRadius: radius.card, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 20 }, pressed && { opacity: 0.92 }]}>
+    <Tap accessibilityRole="button" accessibilityLabel={`Open ${a.titel}`} onPress={() => router.navigate('/speler')} to={0.98} style={{ backgroundColor: diep, borderRadius: radius.card, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 20 }}>
       {/* Vaste hoogte: anders verspringt de lijst eronder bij elke zin */}
       <View style={gehoord ? { height: 112 } : undefined}>
         <Title size={maat} color={color.white} accessibilityRole="text" numberOfLines={gehoord ? Math.floor(112 / Math.round(maat * 1.12)) : 6} style={{ lineHeight: Math.round(maat * 1.12) }}>
@@ -168,6 +160,6 @@ function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
         </View>
       </View>
       <Balk plek={s.plek} duur={s.duur} hoofdstukken={hfd} />
-    </Pressable>
+    </Tap>
   )
 }
