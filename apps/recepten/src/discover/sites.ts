@@ -1,6 +1,6 @@
 import { readRecipe, samePage, type Draft } from '@mini/shared/recipes/page'
 
-export type SiteId = 'ottolenghi' | 'lekker' | 'leuke'
+export type SiteId = 'ottolenghi' | 'lekker' | 'leuke' | '24kitchen' | 'rutger' | 'chicks' | 'francesca'
 export type Fetch = (url: string) => Promise<string>
 interface Entry {
   url: string
@@ -33,6 +33,12 @@ export const readFeed = (xml: string): Entry[] =>
     }),
   )
 
+/** Een feed heeft maar tien berichten; een willekeurige bladzijde erbij geeft oudere recepten. */
+const feed = (url: string): Site['list'] => async (get, chance) => {
+  const [now, older] = await Promise.all([get(url), get(`${url}?paged=${2 + Math.floor(chance() * 60)}`).catch(() => '')])
+  return newest([...readFeed(now), ...readFeed(older)])
+}
+
 /** Alleen sites die hun recepten zelf klaarzetten voor andere programma's en dit niet verbieden. */
 export const SITES: readonly Site[] = [
   {
@@ -43,16 +49,36 @@ export const SITES: readonly Site[] = [
   {
     id: 'lekker',
     name: 'Lekker en Simpel',
-    // Hun feed heeft tien berichten per bladzijde; een willekeurige bladzijde erbij geeft oudere recepten
-    list: async (get, chance) => {
-      const [now, older] = await Promise.all([get('https://www.lekkerensimpel.com/feed/'), get(`https://www.lekkerensimpel.com/feed/?paged=${2 + Math.floor(chance() * 60)}`).catch(() => '')])
-      return newest([...readFeed(now), ...readFeed(older)])
-    },
+    list: feed('https://www.lekkerensimpel.com/feed/'),
   },
   {
     id: 'leuke',
     name: 'Leuke Recepten',
     list: async (get) => readSitemap(await get('https://www.leukerecepten.nl/leu_recipe-sitemap3.xml'), '/recepten/'),
+  },
+  {
+    id: '24kitchen',
+    name: '24Kitchen',
+    list: async (get) => readSitemap(await get('https://www.24kitchen.nl/sitemap.xml?page=1'), '/recepten/'),
+  },
+  {
+    id: 'rutger',
+    name: 'Rutger Bakt',
+    list: async (get) => readSitemap(await get('https://rutgerbakt.nl/sitemap-recepten.xml'), 'rutgerbakt.nl/'),
+  },
+  {
+    id: 'chicks',
+    name: 'Chickslovefood',
+    // Hun datums worden allemaal tegelijk bijgewerkt en zeggen dus niets over wat nieuw is
+    list: async (get, chance) => {
+      const part = Math.floor(chance() * 4) + 1
+      return readSitemap(await get(`https://chickslovefood.com/recipe-sitemap${part > 1 ? part : ''}.xml`), '/recept/').map((e) => ({ ...e, at: 0 }))
+    },
+  },
+  {
+    id: 'francesca',
+    name: 'Francesca Kookt',
+    list: feed('https://www.francescakookt.nl/feed/'),
   },
 ]
 

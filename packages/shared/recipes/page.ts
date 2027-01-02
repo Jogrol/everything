@@ -169,7 +169,7 @@ const host = (url: string) => /^https?:\/\/[^/?#]+/.exec(url)?.[0] ?? ''
 /** Leest een recept uit een pagina, of `null` als de site het er niet in zet. */
 export function readRecipe(html: string, url: string): Draft | null {
   const r = embedded(html)
-  const title = readable(r?.name)
+  const title = readable(r?.name).replace(/\s[-–|]\s*recept$/i, '')
   if (!r || !title) return null
   const ingredients = list(r.recipeIngredient).flatMap((i) => (typeof i === 'string' ? (readIngredient(i) ?? []) : []))
   if (!ingredients.length) return null

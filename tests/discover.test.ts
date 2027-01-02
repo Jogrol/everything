@@ -34,7 +34,10 @@ const net = (down: string[] = []) =>
     if (down.some((d) => url.includes(d))) throw new Error('weg')
     if (url.includes('sitemap_metaobject')) return sitemap('https://ottolenghi.co.uk/pages/recipes/')
     if (url.includes('leu_recipe')) return sitemap('https://www.leukerecepten.nl/recepten/')
-    if (url.includes('/feed/')) return url.includes('paged') ? '' : feed
+    if (url.includes('24kitchen.nl/sitemap')) return sitemap('https://www.24kitchen.nl/recepten/')
+    if (url.includes('sitemap-recepten')) return sitemap('https://rutgerbakt.nl/taart/')
+    if (url.includes('chickslovefood.com/recipe-sitemap')) return sitemap('https://chickslovefood.com/recept/')
+    if (url.includes('/feed/')) return url.includes('paged') ? '' : feed.replaceAll('www.lekkerensimpel.com', url.split('/')[2]!)
     return url.includes('nieuws') ? '<html></html>' : recipe(url)
   })
 
@@ -53,7 +56,7 @@ describe('Ontdek vult aan', () => {
   it('haalt één keer per dag, om en om, en slaat over wat geen recept is', async () => {
     const s = await start()
     const fetcher = net()
-    expect(await s.refill({ now: NOW, fetcher, chance: () => 0 })).toBe(11)
+    expect(await s.refill({ now: NOW, fetcher, chance: () => 0 })).toBe(14)
     expect(s.shownNow().slice(0, 3).map((f) => f.site)).toEqual(['ottolenghi', 'lekker', 'leuke'])
     expect(s.shownNow().some((f) => f.title.includes('nieuws'))).toBe(false)
     fetcher.mockClear()
@@ -61,11 +64,27 @@ describe('Ontdek vult aan', () => {
     expect(fetcher).not.toHaveBeenCalled()
     // Ook na een nieuwe start; en morgen komen er andere bij
     const t = await start()
-    expect(t.shownNow()).toHaveLength(11)
+    expect(t.shownNow()).toHaveLength(14)
     await t.refill({ now: NOW + DAY, fetcher: net(), chance: () => 0 })
     const urls = t.shownNow().map((f) => f.source_url)
-    expect(urls.length).toBe(15)
-    expect(new Set(urls).size).toBe(15)
+    expect(urls.length).toBe(19)
+    expect(new Set(urls).size).toBe(19)
+  })
+  it('laat drie sites per dag om de beurt aan het woord, en een site die je net aanzet meteen', async () => {
+    const s = await start()
+    s.off.set(['leuke'])
+    await s.refill({ now: NOW, fetcher: net(), chance: () => 0 })
+    const on = async (day: number, down: string[] = []) => {
+      await s.refill({ now: NOW + day * DAY, fetcher: net(down), chance: () => 0 })
+      return [...new Set(s.finds.get().filter((f) => f.day === new Date(NOW + day * DAY).toISOString().slice(0, 10)).map((f) => f.site))]
+    }
+    expect(await on(1)).toEqual(['ottolenghi', 'lekker', '24kitchen'])
+    expect(await on(2)).toEqual(['rutger', 'chicks', 'francesca'])
+    s.off.set([])
+    expect(await s.refill({ now: NOW + 2 * DAY, again: true, only: 'leuke', fetcher: net(), chance: () => 0 })).toBe(2)
+    // Wie geen antwoord gaf, houdt de anderen de dag erna niet tegen
+    expect(await on(3, ['ottolenghi'])).not.toContain('ottolenghi')
+    expect(await on(4)).toHaveLength(3)
   })
   it('ruimt na dertig dagen op en haalt niets dubbel', async () => {
     const s = await start()
@@ -74,13 +93,13 @@ describe('Ontdek vult aan', () => {
     await s.refill({ now: NOW + 31 * DAY, fetcher: net(), chance: () => 0 })
     expect(s.shownNow().every((f) => !first.includes(f.source_url))).toBe(true)
   })
-  it('laat één kapotte site de rest niet tegenhouden en probeert die later opnieuw', async () => {
+  it('laat één kapotte site de rest niet tegenhouden en probeert die de dag erna weer', async () => {
     const s = await start()
     await s.refill({ now: NOW, fetcher: net(['ottolenghi']), chance: () => 0 })
-    expect(new Set(s.shownNow().map((f) => f.site))).toEqual(new Set(['lekker', 'leuke']))
+    expect(new Set(s.shownNow().map((f) => f.site))).toEqual(new Set(['lekker', 'leuke', '24kitchen', 'rutger', 'chicks', 'francesca']))
     expect(s.failed.get()).toBe(false)
     expect(await s.refill({ now: NOW + 60_000, fetcher: net() })).toBe(0)
-    expect(await s.refill({ now: NOW + 30 * 60_000, fetcher: net(), chance: () => 0 })).toBe(4)
+    expect(await s.refill({ now: NOW + DAY, fetcher: net(), chance: () => 0 })).toBe(5)
   })
   it('zegt het als niets lukt', async () => {
     const s = await start()
@@ -136,7 +155,7 @@ describe('Claude bedient Ontdek', () => {
     await s.refill({ now: Date.now(), fetcher: net(), chance: () => 0 })
     const run = (name: string, input: object = {}) => s.define.runAction(s.acties, name, input, { late: false })
     const shown = (await run('ontdek', { site: 'leuke' })).result as { aantal: number; recepten: { titel: string; id: string }[] }
-    expect(shown.aantal).toBe(4)
+    expect(shown.aantal).toBe(2)
     expect(router.push).toHaveBeenCalledWith({ pathname: '/ontdek', params: { site: 'leuke' } })
     const { id } = shown.recepten[0]!
     await run('ontdek_open', { recept: id })

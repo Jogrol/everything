@@ -53,7 +53,7 @@ const pickFind = (asked: string) => findOne(shownNow(), asked, (f) => f.title, '
 const ontdek = defineAction({
   name: 'ontdek',
   description:
-    'Laat in Recepten het scherm Ontdek zien: elke dag nieuwe recepten van Ottolenghi, Lekker en Simpel en Leuke Recepten die nog niet zijn bewaard. Geeft de lijst terug. Voor "wat is er nieuw om te koken", "laat Ontdek zien", "geef me inspiratie".',
+    `Laat in Recepten het scherm Ontdek zien: elke dag nieuwe recepten van ${SITES.map((s) => s.name).join(', ')} die nog niet zijn bewaard. Geeft de lijst terug. Voor "wat is er nieuw om te koken", "laat Ontdek zien", "geef me inspiratie".`,
   input: { site: { type: 'string', options: SITE_IDS, optional: true, description: 'Alleen van deze site' } },
   async run({ site }) {
     await fresh<Recipe>('recipes')

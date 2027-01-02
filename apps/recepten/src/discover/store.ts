@@ -20,9 +20,9 @@ export interface Find extends Draft {
 }
 
 const KEEP_DAYS = 30
-const A_DAY = 2
-/** De eerste keer wat meer, anders begint het zo kaal. */
-const AT_FIRST = 4
+const PER_SITE = 2
+/** Zoveel sites komen per dag aan de beurt. De eerste keer allemaal, anders begint het zo kaal. */
+const SITES_A_DAY = 3
 /** Na een mislukte poging niet bij elke keer openen opnieuw. */
 const PAUSE = 20 * 60_000
 
@@ -78,12 +78,25 @@ const weave = <T,>(lists: T[][]) => Array.from({ length: Math.max(0, ...lists.ma
 
 let running: Promise<number> | null = null
 let tried = 0
+/** Gaf net geen antwoord; een ander gaat dan voor. */
+const missed = new Set<SiteId>()
+
+/** Welke sites nu aan de beurt zijn: wie het langst niets gaf eerst. */
+function turn(today: string, only?: SiteId) {
+  const last = days.get()
+  const on = SITES.filter((s) => !off.get().includes(s.id))
+  const todo = on.filter((s) => last[s.id] !== today)
+  if (only) return todo.filter((s) => s.id === only)
+  if (!Object.keys(last).length) return todo
+  const order = (s: { id: SiteId }) => `${missed.has(s.id) ? 1 : 0}${last[s.id] ?? ''}`
+  return todo.sort((a, b) => order(a).localeCompare(order(b))).slice(0, Math.max(0, SITES_A_DAY - (on.length - todo.length)))
+}
 
 /** Vult één keer per dag aan. Met `again` ook als het net mislukte. Geeft hoeveel erbij kwamen. */
-export function refill({ again = false, now = Date.now(), fetcher = get, chance = Math.random as () => number } = {}): Promise<number> {
+export function refill({ again = false, only = undefined as SiteId | undefined, now = Date.now(), fetcher = get, chance = Math.random as () => number } = {}): Promise<number> {
   if (running) return running
   const today = isoDate(new Date(now))
-  const todo = SITES.filter((s) => !off.get().includes(s.id) && days.get()[s.id] !== today)
+  const todo = turn(today, only)
   if (isDemo && fetcher === get) {
     if (!finds.get().length) finds.set(examples(today, isoDate(new Date(now - 3 * 86400_000))))
     return Promise.resolve(0)
@@ -93,8 +106,9 @@ export function refill({ again = false, now = Date.now(), fetcher = get, chance 
   busy.set(true)
   return (running = (async () => {
     const known = new Set([...seen.get(), ...mine().map((r) => samePage(r.source_url))])
-    const done = await Promise.allSettled(todo.map((s) => pick(s, days.get()[s.id] ? A_DAY : AT_FIRST, known, fetcher, now, chance)))
+    const done = await Promise.allSettled(todo.map((s) => pick(s, PER_SITE, known, fetcher, now, chance)))
     const good = todo.flatMap((s, i) => (done[i]!.status === 'fulfilled' ? [{ site: s.id, ...(done[i] as PromiseFulfilledResult<Awaited<ReturnType<typeof pick>>>).value }] : []))
+    todo.forEach((s, i) => (done[i]!.status === 'fulfilled' ? missed.delete(s.id) : missed.add(s.id)))
     failed.set(!good.length)
     if (!good.length) return 0
     const added = weave(good.map(({ site, drafts }) => drafts.map((d): Find => ({ ...d, source_url: d.source_url!, id: idOf(d.source_url!), site, day: today }))))
@@ -158,7 +172,7 @@ export function drop(find: Find) {
 export function toggleSite(id: SiteId) {
   const was = off.get()
   off.set(was.includes(id) ? was.filter((s) => s !== id) : [...was, id])
-  if (was.includes(id)) void refill({ again: true })
+  if (was.includes(id)) void refill({ again: true, only: id })
 }
 
 /** Wat een browser doorgeeft bij Deel: meestal alleen de link, soms met de titel ervoor. */
