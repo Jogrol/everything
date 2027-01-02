@@ -27,7 +27,7 @@ export default function Bewaard() {
     router.dismissTo('/')
   }
   return (
-    <Screen ground={color.doekGrond} fade={color.doekGrond} bar={<Balk op="bewaard" />} toast={false}>
+    <Screen ground={color.doekGrond} fade={color.doekGrond} bar={<Balk op="/bewaard" />} toast={false}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: top + 16, paddingBottom: aboveBar(bottom), gap: 21 }}>
         <Title size={44} style={{ marginHorizontal: 4 }}>
           Bewaard

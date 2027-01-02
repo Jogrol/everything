@@ -1,5 +1,5 @@
 import { useStore } from '@mini/shared/lib/store'
-import { Pill } from '@mini/shared/ui/Buttons'
+import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color } from '@mini/shared/ui/theme'
@@ -33,7 +33,7 @@ export default function Ontdek() {
   }, [start])
   return (
     <ToneContext value={night}>
-      <Screen ground={night.ground} bar={<Balk op="stroom" />} toast={false}>
+      <Screen ground={night.ground} bar={<Balk op="/" />} toast={false}>
         <Stroom />
       </Screen>
     </ToneContext>
@@ -124,6 +124,9 @@ function Stroom() {
           </Pressable>
         ))}
       </ScrollView>
+      <View style={[styles.instellingen, { top: top + 4 }]}>
+        <Round label="Instellingen" icon="schuif" box={48} onPress={() => open({ soort: 'instellingen' })} />
+      </View>
     </View>
   )
 }
@@ -140,7 +143,8 @@ function Midden({ hoog, titel, tekst, children }: { hoog: number; titel: string;
 }
 
 const styles = StyleSheet.create({
-  tabs: { position: 'absolute', left: 0, right: 0, height: 50 },
+  tabs: { position: 'absolute', left: 0, right: 58, height: 50 },
+  instellingen: { position: 'absolute', right: 8 },
   tab: { height: 48, paddingHorizontal: 12, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
   gekozen: { borderBottomColor: color.doek },
 })

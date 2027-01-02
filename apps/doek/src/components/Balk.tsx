@@ -1,15 +1,17 @@
-import { Pill, Round } from '@mini/shared/ui/Buttons'
-import { color } from '@mini/shared/ui/theme'
-import { router } from 'expo-router'
-import { open } from '../blad'
+import { BarTabs } from '@mini/shared/ui/Bar'
+import type { IconName } from '@mini/shared/ui/icons'
+import { useRouter } from 'expo-router'
 
-/** Links de instellingen, midden de andere helft van de app, rechts wat je bewaarde. */
-export function Balk({ op }: { op: 'stroom' | 'buurt' | 'bewaard' }) {
-  return (
-    <>
-      <Round label="Instellingen" icon="schuif" onPress={() => open({ soort: 'instellingen' })} />
-      {op === 'stroom' ? <Pill label="In de buurt" icon="plek" onPress={() => router.navigate('/buurt')} /> : <Pill label="Ontdekken" icon="doek" onPress={() => router.dismissTo('/')} />}
-      <Round label="Bewaard" icon="hart" accessibilityState={{ selected: op === 'bewaard' }} fill={op === 'bewaard' ? color.doek : undefined} onPress={() => op !== 'bewaard' && router.navigate('/bewaard')} />
-    </>
-  )
+const TABS = [
+  ['/', 'Ontdekken', 'doek'],
+  ['/buurt', 'In de buurt', 'plek'],
+  ['/bewaard', 'Bewaard', 'hart'],
+] as const satisfies [string, string, IconName][]
+type Plek = (typeof TABS)[number][0]
+
+/** De drie schermen. Terug gaat altijd eerst naar Ontdekken. */
+export function Balk({ op }: { op: Plek }) {
+  const router = useRouter()
+  const ga = (doel: Plek) => (doel === '/' ? router.dismissTo('/') : op === '/' ? router.push(doel) : router.replace(doel))
+  return <BarTabs tabs={TABS} value={op} onChange={ga} />
 }

@@ -25,7 +25,7 @@ export default function Buurt() {
   const perZaal: Record<string, number> = {}
   for (const r of alles) perZaal[r.kaart.zaal] = (perZaal[r.kaart.zaal] ?? 0) + 1
   return (
-    <Screen ground={color.doekGrond} fade={color.doekGrond} bar={<Balk op="buurt" />} toast={false}>
+    <Screen ground={color.doekGrond} fade={color.doekGrond} bar={<Balk op="/buurt" />} toast={false}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: top + 16, paddingBottom: aboveBar(bottom), gap: 17 }}>
         <Title size={44} style={{ marginHorizontal: 4 }}>
           {stad}

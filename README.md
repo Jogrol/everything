@@ -175,7 +175,7 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 
 Ontdekken wat er te doen is: veeg door trailers en cabaret. Zonder inlog te gebruiken; de login van Thuis wordt overgenomen zodat Claude hem kan bedienen.
 
-- De telefoon haalt alles zelf op (`src/stand.ts`): trailers hooguit elke drie uur, elk theater één keer per dag. Alles staat alleen op de telefoon, er is geen server.
+- De telefoon haalt alles zelf op (`src/stand.ts`): trailers hooguit elke drie uur, elk theater één keer per dag. Alles staat alleen op de telefoon, er is geen server. De feeds van YouTube geven soms uren 503; daarom begint een nieuwe installatie met `src/voorraad.json`. Ververs die af en toe met `npm run trailers`.
 - Er is één YouTube-speler boven de kaarten (`components/Speler.tsx`). De regels van YouTube: nooit iets op de speler, nooit twee tegelijk, en de app stuurt zijn pakketnaam mee als Referer. Geluid staat uit tot je het aanzet.
 - Zet in agenda schrijft in de agenda van de telefoon, bij voorkeur die van Google (`src/agenda.ts`). De theaters geven geen eindtijd, daarom rekent hij twee uur.
 - In de browser uitproberen: `npm run doek` en daarnaast `node scripts/doorgeef.mjs`. Theaters en YouTube staan rechtstreeks ophalen vanuit een webpagina niet toe; op de telefoon speelt dat niet.

@@ -6,6 +6,7 @@ import { haalTrailers, type Trailer } from '@mini/shared/uit/trailers'
 import { useMemo } from 'react'
 import { cabaretKaarten, rijVan, schuifIn, trailerKaart, type Kaart, type Tab } from './kaarten'
 import { haal } from './net'
+import voorraad from './voorraad.json'
 
 /** Alles wat Doek onthoudt. Het staat alleen op deze telefoon. */
 function bewaard<T>(naam: string, begin: T): Store<T> {
@@ -22,7 +23,8 @@ function bewaard<T>(naam: string, begin: T): Store<T> {
 }
 
 export const agendas = bewaard<Bewaard>('cabaret', {})
-export const trailers = bewaard<Trailer[]>('trailers', [])
+/** Begint met wat er bij het maken van de app was, want de feeds van YouTube liggen soms uren plat. */
+export const trailers = bewaard<Trailer[]>('trailers', voorraad)
 /** Hele kaarten, zodat wat je bewaart blijft als het uit de lijst valt. */
 export const hartjes = bewaard<Kaart[]>('hartjes', [])
 export const weg = bewaard<string[]>('weg', [])
