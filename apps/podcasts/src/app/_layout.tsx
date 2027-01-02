@@ -55,9 +55,9 @@ export default function Layout() {
       <View style={{ flex: 1, backgroundColor: color.podcastsGrond }}>
         <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: color.podcastsGrond } }}>
           <Stack.Screen name="index" />
-          <Stack.Screen name="speler" dangerouslySingular options={screens.over} />
+          <Stack.Screen name="speler" dangerouslySingular options={screens.opens} />
           <Stack.Screen name="leesmee" dangerouslySingular options={screens.over} />
-          <Stack.Screen name="podcast/[id]" dangerouslySingular />
+          <Stack.Screen name="podcast/[id]" dangerouslySingular options={screens.opens} />
           <Stack.Screen name="login" options={{ animation: 'none' }} />
         </Stack>
         <Onderbalk />

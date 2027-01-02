@@ -1,4 +1,5 @@
 import { haptic } from '@mini/shared/lib/platform'
+import { Arrive, Shared } from '@mini/shared/ui/Opening'
 import { Txt } from '@mini/shared/ui/Text'
 import type { Tone } from '@mini/shared/ui/tone'
 import { Image } from 'expo-image'
@@ -13,6 +14,7 @@ import { armHoek, banden, kantLetter, klok, plekOp, straalVan, type Band, type T
 import type { Tint } from '@mini/shared/lib/tint'
 import { naar, nummerNu, plekNu, speler, type Speler } from '../spotify/speler'
 import { Hoes } from './Basis'
+import { draaiHoek } from './MiniPlaat'
 import { matOp } from './kleur'
 
 const BewegendeCirkel = Animated.createAnimatedComponent(Circle)
@@ -67,7 +69,8 @@ export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
   const kantel = useSharedValue(0)
   const neer = useSharedValue(s.speelt && !nieuw.current ? 1 : 0)
   const toeren = useSharedValue(s.speelt && !nieuw.current ? LP : 0)
-  const draai = useSharedValue(0)
+  // Dezelfde plaat als in de balk, dus hij draait door waar hij was
+  const draai = draaiHoek
   const sleep = useSharedValue(-1)
   const straal = useSharedValue(lijst[nr] ? straalVan(lijst[nr], plekNu(s)) : m.buiten)
   const hoek = useSharedValue(s.speelt && !nieuw.current ? armHoek(t, straal.get()) : t.rust)
@@ -209,46 +212,53 @@ export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
 
   const nummer = nummerNu(s)
   const vak = { left: t.r - m.r, top: t.r - m.r, width: 2 * m.r, height: 2 * m.r }
+  const plek = { position: 'absolute', left: t.mx - t.r, top: t.my - t.r, width: 2 * t.r, height: 2 * t.r } as const
   const verzet = (e: { nativeEvent: { actionName: string } }) => void naar(s.kant, s.nr, Math.max(0, plekNu(speler.get()) + (e.nativeEvent.actionName === 'increment' ? 15000 : -15000)))
   return (
     <>
-      <Animated.View style={[styles.rond, { left: t.mx - t.r, top: t.my - t.r, width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: matOp(k) }, zichtbaar]}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k.soft }} />
-      </Animated.View>
-      <Animated.View style={[styles.rond, { left: t.mx - t.r, top: t.my - t.r, width: 2 * t.r, height: 2 * t.r }, vliegt]}>
-        <GestureDetector gesture={veeg}>
-          <Animated.View
-            testID="plaat"
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel="Plek in het nummer"
-            accessibilityValue={{ text: nummer ? `${klok(plekNu(s))} van ${klok(nummer.duur)}` : '' }}
-            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-            onAccessibilityAction={verzet}
-            style={[StyleSheet.absoluteFill, kantelt]}
-          >
-            <View style={[styles.vast, vak, { borderRadius: m.r, backgroundColor: '#141517', boxShadow: `0 0 0 0.5px ${k.dark ? '#FFFFFF2E' : '#00000000'}, 0 2px 3px #17191B40, 0 26px 46px -18px #17191B8C` }]} />
-            <Groeven lijst={lijst} r={t.r} m={m} />
-            <Svg width={2 * t.r} height={2 * t.r} style={StyleSheet.absoluteFill}>
-              <BewegendeCirkel cx={t.r} cy={t.r} fill="none" stroke={tint.kl} strokeOpacity={0.72} animatedProps={gespeeld} />
-              {lijst[nr] && <Path d={ringen(lijst[nr], t.r)} stroke="#FFFFFF" strokeOpacity={0.24} strokeWidth={0.7} fill="none" />}
-            </Svg>
-            <Animated.View style={[styles.vast, vak, draait]}>
-              <Image source={require('../../assets/gloed.png')} style={StyleSheet.absoluteFill} />
+      <Arrive rise={0} style={plek}>
+        <Animated.View style={[styles.rond, { width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: matOp(k) }, zichtbaar]}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k.soft }} />
+        </Animated.View>
+      </Arrive>
+      <Shared name="plaat" style={plek}>
+        <Animated.View style={[styles.rond, { width: 2 * t.r, height: 2 * t.r }, vliegt]}>
+          <GestureDetector gesture={veeg}>
+            <Animated.View
+              testID="plaat"
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel="Plek in het nummer"
+              accessibilityValue={{ text: nummer ? `${klok(plekNu(s))} van ${klok(nummer.duur)}` : '' }}
+              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+              onAccessibilityAction={verzet}
+              style={[StyleSheet.absoluteFill, kantelt]}
+            >
+              <View style={[styles.vast, vak, { borderRadius: m.r, backgroundColor: '#141517', boxShadow: `0 0 0 0.5px ${k.dark ? '#FFFFFF2E' : '#00000000'}, 0 2px 3px #17191B40, 0 26px 46px -18px #17191B8C` }]} />
+              <Groeven lijst={lijst} r={t.r} m={m} />
+              <Svg width={2 * t.r} height={2 * t.r} style={StyleSheet.absoluteFill}>
+                <BewegendeCirkel cx={t.r} cy={t.r} fill="none" stroke={tint.kl} strokeOpacity={0.72} animatedProps={gespeeld} />
+                {lijst[nr] && <Path d={ringen(lijst[nr], t.r)} stroke="#FFFFFF" strokeOpacity={0.24} strokeWidth={0.7} fill="none" />}
+              </Svg>
+              <Animated.View style={[styles.vast, vak, draait]}>
+                <Image source={require('../../assets/gloed.png')} style={StyleSheet.absoluteFill} />
+              </Animated.View>
+              <Image source={require('../../assets/glans.png')} style={[styles.vast, vak]} />
+              <Animated.View style={[styles.vast, vak, draait]}>
+                <Label m={m} tint={tint} titel={plaat.bron.titel} onder={plaat.bron.onder} kant={los ? null : ligt.kant} gat={k.dark ? tint.donker : tint.licht} />
+              </Animated.View>
             </Animated.View>
-            <Image source={require('../../assets/glans.png')} style={[styles.vast, vak]} />
-            <Animated.View style={[styles.vast, vak, draait]}>
-              <Label m={m} tint={tint} titel={plaat.bron.titel} onder={plaat.bron.onder} kant={los ? null : ligt.kant} gat={k.dark ? tint.donker : tint.licht} />
-            </Animated.View>
-          </Animated.View>
-        </GestureDetector>
-      </Animated.View>
-      <View pointerEvents="none" style={[styles.vast, { left: hoes.x, top: hoes.y }]}>
+          </GestureDetector>
+        </Animated.View>
+      </Shared>
+      <Arrive pointerEvents="none" style={[styles.vast, { left: hoes.x, top: hoes.y }]}>
         <Hoes url={hoes.url} maat={t.hoes} schaduw />
-      </View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, zichtbaar]}>
-        <Arm t={t} hoek={hoek} neer={neer} />
-      </Animated.View>
+      </Arrive>
+      <Arrive n={2} rise={0} pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Animated.View style={[StyleSheet.absoluteFill, zichtbaar]}>
+          <Arm t={t} hoek={hoek} neer={neer} />
+        </Animated.View>
+      </Arrive>
     </>
   )
 }

@@ -30,8 +30,8 @@ export function Hoes({ url, naam, maat, rond, style }: { url?: string; naam: str
   )
 }
 
-export const Terug = ({ donker, icon = 'terug' }: { donker?: boolean; icon?: 'terug' | 'neer' }) => (
-  <Rond label="Terug" icon={icon} donker={donker} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+export const Terug = ({ donker, icon = 'terug', terug }: { donker?: boolean; /** Bij een scherm dat openklapt: zijn `close`. */ terug?: () => void; icon?: 'terug' | 'neer' }) => (
+  <Rond label="Terug" icon={icon} donker={donker} onPress={terug ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
 )
 export function Rond({ donker, ...rest }: { label: string; icon: Parameters<typeof Round>[0]['icon']; donker?: boolean; onPress: () => void }) {
   return <Round {...rest} box={50} size={22} fill={donker ? GLAS : color.white} ink={donker ? color.white : color.ink} style={!donker && { boxShadow: shadow.card }} />

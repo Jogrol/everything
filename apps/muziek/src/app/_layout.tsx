@@ -52,26 +52,26 @@ export default function Layout() {
   return (
     <AppShell ready={klaar}>
       <ToneContext value={tone}>
-      <View style={{ flex: 1, backgroundColor: tone.ground }}>
-        <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: tone.ground } }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="login" />
-          <Stack.Protected guard={binnen}>
-            <Stack.Screen name="ontdek" dangerouslySingular />
-            <Stack.Screen name="bibliotheek" dangerouslySingular />
-            <Stack.Screen name="album/[id]" dangerouslySingular />
-            <Stack.Screen name="lijst/[id]" dangerouslySingular />
-            <Stack.Screen name="artiest/[id]" dangerouslySingular />
-            <Stack.Screen name="zoek" options={screens.beside} />
-            {/* Nooit twee draaitafels op elkaar, ook niet als je vanaf de draaitafel verder bladert */}
-            <Stack.Screen name="draaitafel" dangerouslySingular options={screens.over} />
-          </Stack.Protected>
-        </Stack>
-        <Balk />
-        <ToastHost atTop={pad === '/draaitafel'} />
-        <Bladen />
-        {binnen && <Ontdekt />}
-      </View>
+        <View style={{ flex: 1, backgroundColor: tone.ground }}>
+          <Stack screenOptions={{ headerShown: false, ...screens.deeper, contentStyle: { backgroundColor: tone.ground } }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="login" />
+            <Stack.Protected guard={binnen}>
+              <Stack.Screen name="ontdek" dangerouslySingular />
+              <Stack.Screen name="bibliotheek" dangerouslySingular />
+              <Stack.Screen name="album/[id]" dangerouslySingular options={screens.opens} />
+              <Stack.Screen name="lijst/[id]" dangerouslySingular options={screens.opens} />
+              <Stack.Screen name="artiest/[id]" dangerouslySingular />
+              <Stack.Screen name="zoek" options={screens.beside} />
+              {/* Nooit twee draaitafels op elkaar, ook niet als je vanaf de draaitafel verder bladert */}
+              <Stack.Screen name="draaitafel" dangerouslySingular options={screens.opens} />
+            </Stack.Protected>
+          </Stack>
+          <Balk />
+          <ToastHost atTop={pad === '/draaitafel'} />
+          <Bladen />
+          {binnen && <Ontdekt />}
+        </View>
       </ToneContext>
     </AppShell>
   )

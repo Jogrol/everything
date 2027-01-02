@@ -1,11 +1,13 @@
 import { Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { useRouter } from 'expo-router'
 import { memo } from 'react'
 import { Pressable, View } from 'react-native'
 import { aantalNummers, klok } from '../muziek/kanten'
+import { aangetikt } from '../spotify/bieb'
 import type { Album, Lijst, Nummer } from '../spotify/vormen'
 import { Hoes, Namen, styles } from './Basis'
 import { toonMenu } from './bladStand'
@@ -47,10 +49,13 @@ export const NummerRij = memo(function NummerRij({ n, cijfer, aan, accent, speel
 
 export function LijstRij({ l }: { l: Pick<Lijst, 'id' | 'titel' | 'hoesKlein' | 'aantal'> & { hart?: boolean } }) {
   const router = useRouter()
+  const { ref, part, from } = useOrigin(0)
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/lijst/${l.id}`)} style={({ pressed }) => [styles.regel, { minHeight: 78 }, pressed && { opacity: 0.6 }]}>
-      {l.hart ? <HartVlak maat={62} /> : <Hoes url={l.hoesKlein} maat={62} />}
-      <Namen boven={l.titel} onder={aantalNummers(l.aantal)} />
+    <Pressable ref={ref} accessibilityRole="button" onPress={() => from(() => router.push(`/lijst/${l.id}`))} style={({ pressed }) => [styles.regel, { minHeight: 78 }, pressed && { opacity: 0.6 }]}>
+      <View ref={part('hoes')} collapsable={false}>
+        {l.hart ? <HartVlak maat={62} /> : <Hoes url={l.hoesKlein} maat={62} />}
+      </View>
+      <Namen naam={part('titel', { size: 17 })} boven={l.titel} onder={aantalNummers(l.aantal)} />
     </Pressable>
   )
 }
@@ -68,12 +73,21 @@ export function HartVlak({ maat }: { maat: number }) {
 export function AlbumTegel({ a, breed, sub, onder, nieuw }: { a: Album; breed: number; sub: string; onder?: string; nieuw?: boolean }) {
   const router = useRouter()
   const k = useTone()
+  const { ref, part, from } = useOrigin(4)
+  const open = () => {
+    aangetikt.set(a)
+    router.push(`/album/${a.id}`)
+  }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[a.titel, sub, nieuw && 'nieuw', onder].filter(Boolean).join(', ')} onPress={() => router.push(`/album/${a.id}`)} style={({ pressed }) => [{ width: breed }, pressed && { opacity: 0.7 }]}>
-      <Hoes url={a.hoes} maat={breed} schaduw />
-      <Txt size={16} weight={550} numberOfLines={1} style={{ marginTop: 10 }}>
-        {a.titel}
-      </Txt>
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={[a.titel, sub, nieuw && 'nieuw', onder].filter(Boolean).join(', ')} onPress={() => from(open)} style={({ pressed }) => [{ width: breed }, pressed && { opacity: 0.7 }]}>
+      <View ref={part('hoes')} collapsable={false}>
+        <Hoes url={a.hoes} maat={breed} schaduw />
+      </View>
+      <View ref={part('titel', { size: 16 })} collapsable={false} style={{ marginTop: 10 }}>
+        <Txt size={16} weight={550} numberOfLines={1}>
+          {a.titel}
+        </Txt>
+      </View>
       <Txt size={15} numberOfLines={1} color={k.soft}>
         {sub}
       </Txt>

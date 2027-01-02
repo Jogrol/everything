@@ -8,7 +8,7 @@ import { hoofdletter, verder } from '../agenda/dag'
 import { Veeg } from './Veeg'
 
 /** Een maand met pijlen ernaast; vegen mag ook. `maand` is een dag in die maand. */
-export function Maand({ maand, dag, vandaag, aantal, onKies, onMaand }: { maand: string; dag: string | null; vandaag: string; aantal?: (iso: string) => number; onKies: (iso: string) => void; onMaand: (iso: string) => void }) {
+export function Maand({ maand, dag = null, vandaag, aantal, onKies, onMaand }: { maand: string; /** De gekozen dag, in een formulier. Zonder klapt elke dag open tot een eigen scherm. */ dag?: string | null; vandaag: string; aantal?: (iso: string) => number; onKies: (iso: string) => void; onMaand: (iso: string) => void }) {
   const d = parseIso(maand)
   const naar = (k: number) => onMaand(verder(maand, k, 'maand', vandaag))
   return (
@@ -21,7 +21,7 @@ export function Maand({ maand, dag, vandaag, aantal, onKies, onMaand }: { maand:
         <Round label="Volgende maand" icon="door" size={20} box={48} onPress={() => naar(1)} />
       </View>
       <Veeg van={maand.slice(0, 7)} onVeeg={naar}>
-        <MonthGrid year={d.getFullYear()} month={d.getMonth()} today={vandaag} value={dag} onPick={onKies} fill={color.agenda} ink={color.ink} edge={color.agendaBlok} dot={color.agendaBlok} count={aantal} />
+        <MonthGrid year={d.getFullYear()} month={d.getMonth()} today={vandaag} value={dag} opens={!dag} onPick={onKies} fill={color.agenda} ink={color.ink} edge={color.agendaBlok} dot={color.agendaBlok} count={aantal} />
       </Veeg>
     </View>
   )

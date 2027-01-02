@@ -4,7 +4,8 @@ import { Icon } from '@mini/shared/ui/Icon'
 import { Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { Image } from 'expo-image'
-import { Linking, StyleSheet, View } from 'react-native'
+import type { Ref } from 'react'
+import { Linking, StyleSheet, View, type ViewInstance } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 
 const SVG = 'data:image/svg+xml;base64,'
@@ -35,13 +36,15 @@ export function Hoes({ url, maat, schaduw }: { url: string | null; maat: number;
   )
 }
 
-export function Namen({ boven, onder, kleur, groot = 17 }: { boven: string; onder?: string; kleur?: string; groot?: number }) {
+export function Namen({ boven, onder, kleur, groot = 17, naam }: { /** Ref om de naam, als die meereist. */ naam?: Ref<ViewInstance>; boven: string; onder?: string; kleur?: string; groot?: number }) {
   const k = useTone()
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Txt size={groot} weight={550} numberOfLines={1} color={kleur ?? k.ink}>
-        {boven}
-      </Txt>
+      <View ref={naam} collapsable={!naam}>
+        <Txt size={groot} weight={550} numberOfLines={1} color={kleur ?? k.ink}>
+          {boven}
+        </Txt>
+      </View>
       {!!onder && (
         <Txt size={15} numberOfLines={1} color={k.soft}>
           {onder}

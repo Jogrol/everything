@@ -33,6 +33,8 @@ function bewaard<T>(naam: string, leeg: T): Store<T> {
 
 export const ik = bewaard<string | null>('ik', null)
 export const lijsten = bewaard<Lijst[] | null>('lijsten', null)
+/** Het album dat net is aangetikt; zijn eigen scherm toont meteen de hoes en de titel, terwijl de nummers nog laden. */
+export const aangetikt = createStore<Album | null>(null)
 export const albums = bewaard<Album[] | null>('albums', null)
 export const gevolgd = bewaard<Artiest[] | null>('artiesten', null)
 export const favorieten = bewaard<Nummer[] | null>('favorieten', null)
@@ -133,8 +135,8 @@ export const haalAlbum = (id: string) =>
     const album = naarAlbum(a)
     const rest = a.tracks.next ? await alles(`/albums/${id}/tracks`, 50, 500, a.tracks.items.length) : []
     return { album, nummers: [...a.tracks.items, ...rest].flatMap((t: any, plek) => {
-      const n = naarNummer(t, album)
-      return n ? [{ ...n, plek }] : []
+        const n = naarNummer(t, album)
+        return n ? [{ ...n, plek }] : []
     }) }
   })
 

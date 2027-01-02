@@ -2,9 +2,10 @@ import { useStore } from '@mini/shared/lib/store'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { Group, Pill, Quiet, Switch } from '@mini/shared/ui/Buttons'
 import { SectionHead } from '@mini/shared/ui/Cards'
+import { Arrive, Shared, useOpening } from '@mini/shared/ui/Opening'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, shadow } from '@mini/shared/ui/theme'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { Hoes, Regel, Uitleg } from '../../components/Basis'
@@ -21,6 +22,7 @@ export default function EenPodcast() {
   // Een losse aflevering kan van een podcast zijn die je niet volgt
   const p = podcastVan(id) ?? Object.values(los.get()).find((l) => l.p.id === id)?.p
   const lijst = lijstVan(id)
+  const { opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/')))
   const [n, zetN] = useState(30)
   const [stand, zetStand] = useState<'rust' | 'bezig' | 'mis'>('rust')
   const feed = p?.feed
@@ -40,13 +42,14 @@ export default function EenPodcast() {
   }, [id])
   if (!p)
     return (
-      <Lijstscherm titel="Niet gevonden">
+      <Lijstscherm opening={opening} titel="Niet gevonden">
         <Uitleg>Deze podcast staat niet meer in de app. Zoek hem opnieuw op.</Uitleg>
       </Lijstscherm>
     )
   const meer = n < lijst.length || (!hier && lijst.length >= 120)
   return (
     <Lijstscherm
+      opening={opening}
       rechts={
         <Pill
           label={gevolgd ? 'Je volgt dit' : 'Volg'}
@@ -65,57 +68,65 @@ export default function EenPodcast() {
       }
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 18 }}>
-        <Hoes url={p.hoes} naam={p.naam} maat={132} rond={20} />
+        <Shared name="hoes">
+          <Hoes url={p.hoes} naam={p.naam} maat={132} rond={20} />
+        </Shared>
         <View style={{ flex: 1 }}>
-          <Title size={p.naam.length > 34 ? 25 : 31} numberOfLines={4}>
-            {p.naam}
-          </Title>
-          <Txt size={16} color={color.soft} numberOfLines={2} style={{ marginTop: 7 }}>
-            {p.maker}
-          </Txt>
+          <Shared name="titel" size={p.naam.length > 34 ? 25 : 31}>
+            <Title size={p.naam.length > 34 ? 25 : 31} numberOfLines={4}>
+              {p.naam}
+            </Title>
+          </Shared>
+          <Arrive n={5}>
+            <Txt size={16} color={color.soft} numberOfLines={2} style={{ marginTop: 7 }}>
+              {p.maker}
+            </Txt>
+          </Arrive>
         </View>
       </View>
-      {!!p.over && (
-        <Txt color={color.soft} numberOfLines={6} style={{ marginHorizontal: 4, lineHeight: 24 }}>
-          {p.over}
-        </Txt>
-      )}
-      {gevolgd && (
-        <Group>
-          <Switch
-            label="Nieuwe alvast ophalen"
-            sub="Via wifi, weg zodra je hem hebt gehoord"
-            on={gevolgd.auto}
-            onPress={() => {
-              zetAuto(id, !gevolgd.auto)
-              if (!gevolgd.auto) void houdVoorraad()
-            }}
-          />
-        </Group>
-      )}
-      <View>
-        <SectionHead title="Afleveringen" />
-        {!!lijst.length && (
+      <Arrive n={1} style={{ gap: 20 }}>
+        {!!p.over && (
+          <Txt color={color.soft} numberOfLines={6} style={{ marginHorizontal: 4, lineHeight: 24 }}>
+            {p.over}
+          </Txt>
+        )}
+        {gevolgd && (
           <Group>
-            {lijst.slice(0, n).map((a) => (
-              <Regel key={a.id} a={a} />
-            ))}
+            <Switch
+              label="Nieuwe alvast ophalen"
+              sub="Via wifi, weg zodra je hem hebt gehoord"
+              on={gevolgd.auto}
+              onPress={() => {
+                zetAuto(id, !gevolgd.auto)
+                if (!gevolgd.auto) void houdVoorraad()
+              }}
+            />
           </Group>
         )}
-        {stand === 'bezig' && <ActivityIndicator color={color.ink} style={{ margin: 24 }} />}
-        {stand === 'mis' && <Uitleg>Deze podcast is nu niet te bereiken. Probeer het straks opnieuw.</Uitleg>}
-        {meer && stand === 'rust' && (
-          <Quiet
-            label="Toon oudere"
-            ink={color.podcastsInkt}
-            style={{ alignSelf: 'center', marginTop: 8, paddingHorizontal: 20 }}
-            onPress={() => {
-              if (!hier && n + 30 > lijst.length) void haal()
-              zetN(n + 30)
-            }}
-          />
-        )}
-      </View>
+        <View>
+          <SectionHead title="Afleveringen" />
+          {!!lijst.length && (
+            <Group>
+              {lijst.slice(0, n).map((a) => (
+                <Regel key={a.id} a={a} />
+              ))}
+            </Group>
+          )}
+          {stand === 'bezig' && <ActivityIndicator color={color.ink} style={{ margin: 24 }} />}
+          {stand === 'mis' && <Uitleg>Deze podcast is nu niet te bereiken. Probeer het straks opnieuw.</Uitleg>}
+          {meer && stand === 'rust' && (
+            <Quiet
+              label="Toon oudere"
+              ink={color.podcastsInkt}
+              style={{ alignSelf: 'center', marginTop: 8, paddingHorizontal: 20 }}
+              onPress={() => {
+                if (!hier && n + 30 > lijst.length) void haal()
+                zetN(n + 30)
+              }}
+            />
+          )}
+        </View>
+      </Arrive>
     </Lijstscherm>
   )
 }

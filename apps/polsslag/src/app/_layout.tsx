@@ -41,6 +41,7 @@ export default function Layout() {
           <Stack.Screen name="verloop" options={screens.beside} />
           <Stack.Screen name="loop/[id]" options={screens.opens} />
           <Stack.Screen name="slaap/[dag]" options={screens.opens} />
+          <Stack.Screen name="meting/[maat]" options={screens.opens} />
           <Stack.Screen name="koppel" options={screens.over} />
         </Stack.Protected>
       </Stack>
