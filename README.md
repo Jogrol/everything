@@ -1,5 +1,7 @@
 # Mini apps
 
+`main` is de hoofdversie. Hoe we werken staat in [CLAUDE.md](CLAUDE.md).
+
 Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze delen één huisstijl en dezelfde gegevens als Thuis.
 
 | App | Map | Pakket | Kleur |
@@ -93,7 +95,7 @@ npx eas-cli@latest login             # één keer per computer; met --device keu
 npm run stuur -- taken "Kalender begint op maandag"    # of meer namen, of: alle
 ```
 
-De opdracht controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
+De opdracht stuurt alleen wat op `main` staat. Hij controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
 
 **Een installatiebestand maken**, bij een nieuwe app, een ander icoon, een nieuw pakket met Android-code of een nieuwe versie van Expo:
 

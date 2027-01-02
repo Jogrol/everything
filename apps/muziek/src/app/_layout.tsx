@@ -1,6 +1,8 @@
 import { useClaudeLine } from '@mini/shared/agent/line'
 import { useScreenPath } from '@mini/shared/agent/screen'
+import { useLogSync } from '@mini/shared/lib/log'
 import { onActive } from '@mini/shared/lib/platform'
+import { useSession } from '@mini/shared/lib/session'
 import { AppShell } from '@mini/shared/ui/AppShell'
 import { screens } from '@mini/shared/ui/motion'
 import { ToastHost } from '@mini/shared/ui/ToastHost'
@@ -24,6 +26,8 @@ export default function Layout() {
   useEffect(() => void beginInlog(), [])
   useScreenPath()
   useClaudeLine('muziek', acties)
+  const { userId } = useSession()
+  useLogSync('muziek', userId)
   useEffect(() => {
     if (!binnen) return
     void laadBieb()

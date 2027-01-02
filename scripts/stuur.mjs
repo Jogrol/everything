@@ -1,6 +1,6 @@
 // Stuurt een update naar je telefoon, zonder installeren: npm run stuur -- taken recepten "wat er anders is"   (of: alle)
-import { execFileSync } from 'node:child_process'
-import { allApps, configOf, dirOf, fingerprint, missingEnv, pick, readMark, require, run, stop, unproven } from './gedeeld.mjs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { allApps, configOf, dirOf, fingerprint, missingEnv, pick, readMark, require, root, run, stop, unproven } from './gedeeld.mjs'
 
 const { KANAAL } = require('./packages/shared/app.js')
 const args = process.argv.slice(2)
@@ -13,6 +13,15 @@ if (!message) stop('Zet erachter wat er anders is, tussen aanhalingstekens.')
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim()
 if (!test && git('status', '--porcelain')) stop('Er staan wijzigingen open. Zet ze eerst in git, zodat terug te vinden is wat er op je telefoon staat.')
 
+/** Alleen wat op main staat gaat naar de telefoon, en main mag voor deze app niet verder zijn: anders draait een update andermans werk terug. */
+function notOnMain(app) {
+  const same = (...a) => spawnSync('git', a, { cwd: root }).status === 0
+  if (!same('fetch', '-q', 'origin', 'main')) return 'GitHub is niet bereikbaar, dus ik kan niet zien of dit op main staat.'
+  if (!same('merge-base', '--is-ancestor', 'HEAD', 'origin/main')) return 'Dit staat nog niet op main. Voeg het eerst samen.'
+  if (!same('diff', '--quiet', 'HEAD', 'origin/main', '--', `apps/${app}`, 'packages', 'package-lock.json')) return `main heeft nieuwere code voor ${app}. Haal die eerst op, anders draait deze update dat terug.`
+  return null
+}
+
 // Eerst alles nakijken, dan pas versturen: een halve ronde laat apps uit elkaar lopen.
 for (const app of apps) {
   const { version, extra } = configOf(app)
@@ -20,7 +29,7 @@ for (const app of apps) {
   if (!extra?.eas) stop(`${app} heeft nog geen project in Expo. Maak er een met eas init en zet het nummer bij project in app.config.js.`)
   if (!installed) stop(`${app} is nog nooit gebouwd met updates erin. Maak eerst een installatiebestand met npm run bouw.`)
   if (installed.version !== version) stop(`${app}: versie ${version} is nog niet geïnstalleerd (wel ${installed.version}). Bouw eerst een installatiebestand.`)
-  const reason = test ? null : unproven(app)
+  const reason = test ? null : (notOnMain(app) ?? unproven(app))
   if (reason) stop(reason)
   if (missingEnv(app)) stop(`${app} heeft geen .env.local. Dan zou je telefoon verzonnen gegevens krijgen.`)
   const now = fingerprint(app)
