@@ -35,7 +35,7 @@ export default function DraaitafelScherm() {
 
 function Speelt() {
   const s = useSpeler()
-  const toon0 = useTone()
+  const appToon = useTone()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { width, height } = useFrame()
@@ -49,7 +49,7 @@ function Speelt() {
   // Rechtop maar op tafel gelegd: dan draait niet Android het beeld een kwart, maar de app
   const kantel = useStore(opTafel) && !liggend
   const plat = liggend || kantel
-  const k = plat ? day : toon0
+  const k = plat ? day : appToon
   const [breed, hoog] = kantel ? [height, width] : [width, height]
   const t = useMemo(() => tafelVoor(breed, hoog, insets.top), [breed, hoog, insets.top])
   const draaitOm = useKantel(kantel, plat && s.speelt, { width, height })
