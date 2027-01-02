@@ -49,9 +49,14 @@ async function leesAgendas() {
   // Bij Google is een agenda die niet ophaalt leeg. Outlook vult de zijne op een eigen manier, dus die telt altijd mee
   const nu = (await telefoon.agendas()).filter((a) => a.loopt || a.soort !== 'com.google').map(maakAgenda)
   nu.sort((a, b) => Number(b.hoofd) - Number(a.hoofd) || Number(b.schrijfbaar) - Number(a.schrijfbaar) || a.naam.localeCompare(b.naam, 'nl'))
+  // Alleen de aantallen: zo is te zien of Outlook op de telefoon staat, zonder namen
+  const aantallen = ['Google Agenda', 'Outlook', 'Andere agenda’s'].map((g) => `${g} ${nu.filter((a) => a.groep === g).length}`).join(', ')
+  if (aantallen !== gemeld) record('agenda’s', aantallen)
+  gemeld = aantallen
   agendas.set(nu)
   return nu
 }
+let gemeld = ''
 
 /** Afspraken van `van` tot en met `tot`, ook buiten wat er in beeld is. */
 export async function leesTussen(van: string, tot: string) {
@@ -88,8 +93,8 @@ export function ververs(): Promise<void> {
         await leesAgendas()
         const vandaag = isoDate(new Date())
         const d = dag.get()
-        // Vandaag en morgen horen er altijd bij, ook als je verder weg kijkt
-        const ver = d < shift(vandaag, -40) || d > shift(vandaag, 60)
+        // Vandaag en morgen horen er altijd bij, ook als je verder weg kijkt. De hele maand van de gekozen dag moet erin passen
+        const ver = d < shift(vandaag, -19) || d > shift(vandaag, 60)
         const om = await leesTussen(shift(ver ? d : vandaag, -50), shift(ver ? d : vandaag, 100))
         afspraken.set(ver ? [...om, ...(await leesTussen(vandaag, shift(vandaag, 1))).filter((a) => !om.some((b) => b.sleutel === a.sleutel))] : om)
         toegang.set('ja')

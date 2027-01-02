@@ -1,6 +1,6 @@
 import { openApp } from '@mini/shared/lib/apps'
 import { useSession } from '@mini/shared/lib/session'
-import { deadline } from '@mini/shared/todos/dates'
+import { deadline, shortDate } from '@mini/shared/todos/dates'
 import { useTodos } from '@mini/shared/todos/store'
 import type { Todo } from '@mini/shared/todos/model'
 import { Check, Group } from '@mini/shared/ui/Buttons'
@@ -10,18 +10,19 @@ import { color } from '@mini/shared/ui/theme'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-/** Taken met een datum, uit de app Taken. Alleen als je daar bent ingelogd. */
-export function TeDoen(p: { dag: string; vandaag: string }) {
+/** Taken met een datum van `van` tot en met `tot`, uit de app Taken. Alleen als je daar bent ingelogd. */
+export function TeDoen(p: { van: string; tot: string; vandaag: string }) {
   const { userId, household } = useSession()
   return userId && household ? <Lijst key={household.id} {...p} /> : null
 }
 
-function Lijst({ dag, vandaag }: { dag: string; vandaag: string }) {
+function Lijst({ van, tot, vandaag }: { van: string; tot: string; vandaag: string }) {
   const { todos, toggle } = useTodos()
-  // Wat je hier afvinkt blijft staan tot je een andere dag kiest, zodat je het terug kunt zetten
+  // Wat je hier afvinkt blijft staan tot je ergens anders kijkt, zodat je het terug kunt zetten
   const [net, zetNet] = useState<string[]>([])
-  useEffect(() => zetNet([]), [dag])
-  const hoort = (t: Todo) => !t.parent_id && !!t.due_date && (t.due_date === dag || (dag === vandaag && t.due_date < dag)) && (!t.done || net.includes(t.id))
+  useEffect(() => zetNet([]), [van, tot])
+  const metVandaag = van <= vandaag && vandaag <= tot
+  const hoort = (t: Todo) => !t.parent_id && !!t.due_date && t.due_date <= tot && (metVandaag || t.due_date >= van) && (!t.done || net.includes(t.id))
   const taken = todos.filter(hoort).sort((a, b) => a.due_date!.localeCompare(b.due_date!) || a.position - b.position)
   if (!taken.length) return null
   return (
@@ -47,7 +48,7 @@ function Lijst({ dag, vandaag }: { dag: string; vandaag: string }) {
                 {t.title}
               </Txt>
               <Txt size={15} color={t.due_date! < vandaag && !t.done ? color.danger : color.soft}>
-                {t.due_date! < vandaag && !t.done ? deadline(t.due_date!, vandaag).label : 'Taken'}
+                {t.due_date! < vandaag && !t.done ? deadline(t.due_date!, vandaag).label : van === tot || t.due_date === vandaag ? 'Taken' : shortDate(t.due_date!)}
               </Txt>
             </Pressable>
           </View>
