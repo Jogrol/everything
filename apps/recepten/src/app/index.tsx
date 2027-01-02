@@ -2,6 +2,7 @@ import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipeNotices, useRecipes, type Recipe } from '@mini/shared/recipes/store'
+import { BarRound } from '@mini/shared/ui/Bar'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { useOrigin } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
@@ -68,7 +69,7 @@ export default function DeckScreen() {
       toastLift={all.length ? FOOT - 6 : 0}
       bar={
         <>
-          <Round label="Alle recepten" icon="raster" onPress={() => router.push('/alle')} />
+          <BarRound place="links" label="Alle recepten" icon="raster" onPress={() => router.push('/alle')} />
           <Pill label="Zet op de lijst" icon="plus" disabled={!front} onPress={() => setShopping(true)} />
           <ListButton />
         </>

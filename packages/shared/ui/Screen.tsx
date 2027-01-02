@@ -4,7 +4,9 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ToastHost } from './ToastHost'
-import { BAR_HEIGHT, barBottom } from './theme'
+import { FloatingBar } from './Bar'
+import { Opening, type useOpening } from './motion'
+import { barBottom } from './theme'
 import { useTone } from './tone'
 
 interface Props {
@@ -19,17 +21,30 @@ interface Props {
   toastLift?: number
   /** Uit als de app de melding al boven alle schermen toont. */
   toast?: boolean
+  /** Uit `useOpening`, voor een scherm met `screens.opens`. De inhoud groeit uit de kaart, de balk blijft staan waar hij stond. */
+  opening?: ReturnType<typeof useOpening>['opening']
 }
 
-export function Screen({ children, ground, bar, fade, sheets, toastLift, toast = true }: Props) {
+export function Screen({ children, ground, bar, fade, sheets, toastLift, toast = true, opening }: Props) {
   const tone = useTone()
   const { bottom } = useSafeAreaInsets()
-  return (
-    <View style={{ flex: 1, backgroundColor: ground }}>
-      <StatusBar style={tone.dark ? 'light' : 'dark'} />
+  const body = (
+    <>
       {children}
       {fade && <LinearGradient pointerEvents="none" colors={[`${fade}00`, fade]} locations={[0, 0.8]} style={[styles.fade, { height: barBottom(bottom) + 80 }]} />}
-      {bar && <View style={[styles.bar, { bottom: barBottom(bottom), backgroundColor: tone.bar, boxShadow: tone.barShadow }]}>{bar}</View>}
+    </>
+  )
+  return (
+    <View style={{ flex: 1, backgroundColor: opening ? undefined : ground }}>
+      <StatusBar style={tone.dark ? 'light' : 'dark'} />
+      {opening ? (
+        <Opening {...opening} ground={ground}>
+          {body}
+        </Opening>
+      ) : (
+        body
+      )}
+      <FloatingBar>{bar}</FloatingBar>
       {toast && <ToastHost lift={toastLift} />}
       {sheets}
     </View>
@@ -38,15 +53,4 @@ export function Screen({ children, ground, bar, fade, sheets, toastLift, toast =
 
 const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  bar: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    height: BAR_HEIGHT,
-    padding: 7,
-    borderRadius: BAR_HEIGHT / 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
 })

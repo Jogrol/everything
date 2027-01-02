@@ -5,6 +5,7 @@ import { useViewing } from '@mini/shared/lib/viewing'
 import { useMembers } from '@mini/shared/todos/members'
 import { byPosition, lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import { useTodoNotices, useTodos } from '@mini/shared/todos/store'
+import { BarPart } from '@mini/shared/ui/Bar'
 import { Check, Pill, Quiet } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
@@ -152,9 +153,9 @@ export default function TasksScreen() {
       fade={color.takenGrond}
       bar={
         <>
-          {later.length > 0 && (
+          <BarPart show={later.length > 0}>
             <Pill label="Verras me" icon="dobbel" fill="transparent" ink={color.taken} onPress={surprise} />
-          )}
+          </BarPart>
           <Pill label="Toevoegen" icon="plus" onPress={add} />
         </>
       }

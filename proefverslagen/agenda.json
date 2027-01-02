@@ -1,9 +1,8 @@
 {
- "datum": "2027-01-02T00:20",
- "code": "162a9f004a9d2d7d653d724eabfe8b6e8cb24bba",
- "schermen": "nagebootste telefoon: eerste keer lezen mislukt (agenda-opslag uitgezet) en herstel met Probeer opnieuw, Google deelt niets, week met veeg naar de volgende, toevoegen door typen. Browser: later lezen mislukt terwijl er al afspraken staan, en herstel",
- "koppeling": "Android-agenda op een nagebootste telefoon met verzonnen Google-agenda: lezen en toevoegen; geen echt account",
+ "datum": "2027-01-02T05:51",
+ "code": "b2f7a02eaf10ebb889e831eff2bc15ddfbb9d621",
+ "schermen": "nagebootste telefoon: dag vegen over een afspraak heen en op een lege plek, week vegen, maand vegen, Wat je ziet met Outlook erbij, menu onderin. Browser: hetzelfde, plus te klein stukje vegen en op een dag tikken",
+ "koppeling": "Android-agenda op een nagebootste telefoon met verzonnen Google- en Outlook-agenda; geen echt account",
  "nagekeken": "klein",
- "niet": "echte telefoon, echte Google- en Outlook-agenda, bedienen via de Claude-app, widget, en na het samenvoegen niet opnieuw: wijzigen, herhalen, verwijderen, uitnodigingen en zoeken",
- "bestand": "nog geen installatiebestand; de testversie installeerde over de vorige heen en opende"
+ "niet": "echte telefoon, echte Google- en Outlook-agenda, hoe soepel het vegen voelt, bedienen via de Claude-app en de widget"
 }

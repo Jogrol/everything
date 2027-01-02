@@ -36,7 +36,9 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 
 ## Beweging
 
-Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `<Opening>` eromheen. Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
+Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `opening` op `<Screen>` (of `<Opening>` eromheen als er geen balk is). Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
+
+De zwevende balk onderin lijkt op elk scherm dezelfde te blijven. Geef hem aan `Screen` met `bar`; opkomen en wegzakken gaat vanzelf. In `packages/shared/ui/Bar.tsx` staan de onderdelen: `BarTabs` voor hoofdschermen naast elkaar, `BarRound` voor een knop waarvan de tekening per scherm wisselt, `BarPart` voor een knop die er niet altijd is, en `FloatingBar` voor een balk die in de schil boven alle schermen ligt, zoals in Muziek.
 
 ## Werken
 

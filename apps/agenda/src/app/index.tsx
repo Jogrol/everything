@@ -22,6 +22,7 @@ import { Rij, rijen } from '../components/Rijen'
 import { TeDoen } from '../components/TeDoen'
 import { GeefToegang, GoogleDeeltNiets, LezenMislukt } from '../components/Toegang'
 import { useNu } from '../components/useNu'
+import { Veeg } from '../components/Veeg'
 import { Week } from '../components/Week'
 
 export default function AgendaScherm() {
@@ -103,7 +104,7 @@ export default function AgendaScherm() {
         </>
       }
     >
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: EDGE, paddingBottom: aboveBar(insets.bottom) + 20, gap: 21 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: EDGE, gap: 21, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         {(mag === 'nee' || mag === 'nooit') && <GeefToegang nooit={mag === 'nooit'} />}
         {dicht && (
           <>
@@ -143,29 +144,32 @@ export default function AgendaScherm() {
               <Week dag={dag} vandaag={vandaag} nu={nu} afspraken={afspraken} onKies={kiesDag} />
             )}
 
-            {fout && <LezenMislukt oud />}
-            {eerst && <Eerst stuk={eerst} over={beeld.over} onOpen={() => naar(eerst)} />}
-            {leeg && !fout && <EmptyCard title={isVandaag && eerder.length ? 'Verder niets' : 'Niets gepland'} text={isVandaag ? morgen(afspraken, shift(vandaag, 1)) : 'De hele dag is nog vrij.'} />}
-            {lijst.length > 0 && (
-              <View>
-                {eerst && <SectionHead title="Daarna" ink={color.agendaInkt} />}
-                <Group>{rijen(lijst, naar, vul)}</Group>
-              </View>
-            )}
-            {(keuze.taken ?? true) && <TeDoen dag={dag} vandaag={vandaag} />}
-            {eerder.length > 0 && (
-              <View>
-                <SectionHead title="Eerder vandaag" count={eerder.length} ink={color.agendaInkt} open={eerderOpen} onToggle={() => zetEerderOpen(!eerderOpen)} />
-                {eerderOpen && (
-                  <Group>
-                    {eerder.map((s) => (
-                      <Rij key={s.a.sleutel} stuk={s} voorbij onOpen={() => naar(s)} />
-                    ))}
-                  </Group>
-                )}
-              </View>
-            )}
-            {claudeButton}
+            {/* Het hele stuk onder de week, ook waar niets staat: veeg naar de volgende of vorige dag */}
+            <Veeg van={dag} onVeeg={(kant) => kiesDag(shift(dag, kant))} style={[styles.dag, { paddingBottom: aboveBar(insets.bottom) + 20 }]}>
+              {fout && <LezenMislukt oud />}
+              {eerst && <Eerst stuk={eerst} over={beeld.over} onOpen={() => naar(eerst)} />}
+              {leeg && !fout && <EmptyCard title={isVandaag && eerder.length ? 'Verder niets' : 'Niets gepland'} text={isVandaag ? morgen(afspraken, shift(vandaag, 1)) : 'De hele dag is nog vrij.'} />}
+              {lijst.length > 0 && (
+                <View>
+                  {eerst && <SectionHead title="Daarna" ink={color.agendaInkt} />}
+                  <Group>{rijen(lijst, naar, vul)}</Group>
+                </View>
+              )}
+              {(keuze.taken ?? true) && <TeDoen dag={dag} vandaag={vandaag} />}
+              {eerder.length > 0 && (
+                <View>
+                  <SectionHead title="Eerder vandaag" count={eerder.length} ink={color.agendaInkt} open={eerderOpen} onToggle={() => zetEerderOpen(!eerderOpen)} />
+                  {eerderOpen && (
+                    <Group>
+                      {eerder.map((s) => (
+                        <Rij key={s.a.sleutel} stuk={s} voorbij onOpen={() => naar(s)} />
+                      ))}
+                    </Group>
+                  )}
+                </View>
+              )}
+              {claudeButton}
+            </Veeg>
           </>
         )}
       </ScrollView>
@@ -210,6 +214,7 @@ function Eerst({ stuk, over, onOpen }: { stuk: Stuk; over: string; onOpen: () =>
 }
 
 const styles = StyleSheet.create({
+  dag: { flexGrow: 1, gap: 21 },
   kop: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4 },
   onder: { marginTop: 7, flexDirection: 'row', alignItems: 'center', gap: 14 },
   rond: { boxShadow: shadow.card, marginTop: -5 },
