@@ -162,7 +162,13 @@ export const verse = (v: { gevuld: number; tips: Tip[] } | null) => v?.tips.filt
 /** Kijkt bij het openen of het tijd is om aan te vullen. Lukt dat niet, dan staat het in het logboek en blijft de pagina zoals hij was. */
 export function useOntdekBijhouden() {
   useEffect(() => {
-    const kijk = () => void vulAan().catch((f) => record('ontdek mis', String((f as Error)?.message ?? f).slice(0, 120)))
+    // Vond hij niets, dan niet bij elke keer openen opnieuw: een ronde kost tot vijftig vragen aan Spotify
+    let laatst = 0
+    const kijk = () => {
+      if (Date.now() - laatst < 3_600_000) return
+      laatst = Date.now()
+      void vulAan().catch((f) => record('ontdek mis', String((f as Error)?.message ?? f).slice(0, 120)))
+    }
     kijk()
     return onActive(kijk)
   }, [])
