@@ -30,7 +30,6 @@ export const hartjes = bewaard<Kaart[]>('hartjes', [])
 export const weg = bewaard<string[]>('weg', [])
 /** Van oud naar nieuw. */
 export const gezien = bewaard<string[]>('gezien', [])
-export const geluid = bewaard('geluid', false)
 /** Per avond het nummer van de afspraak in de agenda van de telefoon. */
 export const afspraken = bewaard<Record<string, string>>('afspraken', {})
 const gehaald = bewaard('trailers-gehaald', 0)

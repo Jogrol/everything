@@ -34,6 +34,9 @@ export interface TrailerKaart {
 export type Kaart = CabaretKaart | TrailerKaart
 export type Tab = 'voorjou' | 'trailers' | 'cabaret'
 
+/** Drie beelden uit de film zelf, zonder de titel die op het grote plaatje staat. Het middelste beeld eerst. */
+export const scenes = (video: string) => [2, 1, 3].map((n) => `https://i.ytimg.com/vi/${video}/maxres${n}.jpg`)
+
 const DAGEN = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za']
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
 const delen = (iso: string) => iso.slice(0, 10).split('-').map(Number) as [number, number, number]
