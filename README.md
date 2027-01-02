@@ -11,6 +11,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
+| Agenda | `apps/agenda` | `nl.jogrol.agenda` | lichtblauw |
 
 ## Zo zit het in elkaar
 
@@ -42,7 +43,7 @@ Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en vere
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -166,6 +167,18 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 - **In de browser** draait `nep.ts`, een nagemaakte Garmin met verzonnen gegevens. Elke sleutel werkt, behalve `fout` en `offline`. De tests gebruiken dezelfde.
 - **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
 - **Claude** leest alleen mee als je dat in de app aanzet (Verloop, "Claude in deze app"), en alleen terwijl de app open is. Ontkoppelen en de sleutel blijven bij jou.
+
+## Agenda
+
+Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en geen server: de app leest en schrijft in de agenda-opslag van Android, en Google en Outlook houden die zelf bij.
+
+- **Google** heen en terug: wat je hier toevoegt of wijzigt, brengt Google naar je account. Google Agenda moet op de telefoon staan, met *Instellingen, Algemeen, Google Agenda-gegevens delen met andere apps* aan.
+- **Outlook** alleen lezen. Het verschijnt zodra in de Outlook-app bij het werkaccount *Agenda's synchroniseren* aan staat. De app schrijft alleen in agenda's van Google (`schrijfbaar` in `dag.ts`), ook als Android meer toestaat.
+- **`modules/telefoonagenda`** is het stukje Android, `src/agenda/telefoon.ts` de ingang ervan. In de browser en in de tests vervangt `nep.ts` die, met verzonnen afspraken. `?toegang`, `?dicht` en `?leeg` achter het adres tonen de andere beginschermen.
+- **Een reeks** wijzig je voor deze keer, deze en alles erna, of alle keren (`bewerk.ts`). Een reeks die op meer dagen valt kan niet in zijn geheel naar een andere dag. De regels staan in `regel.ts`.
+- **Verwijderen** gebeurt pas als de melding met *Zet terug* weg is of je de app verlaat. Zo komt een afspraak met gasten heel terug.
+- **Claude** bedient de app met `src/acties.ts`, als je in een van de Thuis-apps bent ingelogd. Claude ziet alleen agenda's die in de app aan staan. Een wijziging die klaarlag terwijl de app dicht was, voert de app niet alsnog uit: Claude doet dat dan zelf via Google.
+- **Nog niet**: sporten uit Polsslag. Die staan alleen in Polsslag en zijn daar nog niet te lezen voor andere apps.
 
 ## Een app erbij
 

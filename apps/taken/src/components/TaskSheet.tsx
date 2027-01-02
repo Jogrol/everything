@@ -4,12 +4,12 @@ import { lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import type { Todos } from '@mini/shared/todos/store'
 import { Chip, Pill, Remove, Round, Segment } from '@mini/shared/ui/Buttons'
 import { Field, Labeled, type FieldRef } from '@mini/shared/ui/Field'
+import { MonthGrid } from '@mini/shared/ui/MonthGrid'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
-import { color } from '@mini/shared/ui/theme'
+import { color, radius, shadow } from '@mini/shared/ui/theme'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Calendar } from './Calendar'
 import { Choice } from './Choice'
 import { StepsField, type Draft } from './StepsField'
 
@@ -98,16 +98,19 @@ export function TaskSheet({ open, onClose, editing, todos, today, people }: Prop
         }
         footer={<Pill pale label="Terug" onPress={() => setMonth(null)} />}
       >
-        <Calendar
-          year={shown.getFullYear()}
-          month={shown.getMonth()}
-          today={today}
-          value={due}
-          onPick={(iso) => {
-            setDue(iso)
-            setMonth(null)
-          }}
-        />
+        <View style={styles.calendar}>
+          <MonthGrid
+            year={shown.getFullYear()}
+            month={shown.getMonth()}
+            today={today}
+            value={due}
+            onPick={(iso) => {
+              setDue(iso)
+              setMonth(null)
+            }}
+            fill={color.taken}
+          />
+        </View>
       </Sheet>
     )
   }
@@ -187,5 +190,6 @@ export function TaskSheet({ open, onClose, editing, todos, today, people }: Prop
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  calendar: { paddingTop: 14, paddingHorizontal: 8, paddingBottom: 12, borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card },
   month: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 })

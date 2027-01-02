@@ -76,15 +76,15 @@ export function Suggestion({ label, fill, ...rest }: Base & { label: string; fil
   )
 }
 
-/** Keuze uit een rijtje losse knoppen. `fill` is de kleur van de app; `rest` is de vulling op een witte grond. */
-export function Chip({ label, on, fill, rest: calm, ...rest }: Base & { label: string; on: boolean; fill: string; rest?: string }) {
+/** Keuze uit een rijtje losse knoppen. `fill` is de kleur van de app, met `ink` erop; `rest` is de vulling op een witte grond. */
+export function Chip({ label, on, fill, ink = color.white, rest: calm, ...rest }: Base & { label: string; on: boolean; fill: string; ink?: string; rest?: string }) {
   const tone = useTone()
   const v = useFollow(on ? 1 : 0)
   const chosen = useAnimatedStyle(() => ({ opacity: v.get() }))
   return (
     <Tap accessibilityRole="button" accessibilityState={{ selected: on }} {...rest} style={[styles.chip, { backgroundColor: calm ?? tone.card }, !calm && { boxShadow: `0 0 0 0.5px ${tone.edge}` }]}>
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 21, backgroundColor: fill }, chosen]} />
-      <Txt size={15} weight={550} color={on ? color.white : tone.ink}>
+      <Txt size={15} weight={550} color={on ? ink : tone.ink}>
         {label}
       </Txt>
     </Tap>
