@@ -180,7 +180,7 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
     }
     const [, soort, id] = (lijf.context_uri ?? '').split(':')
     speler.uit = lijf.context_uri ?? null
-    speler.rij = soort === 'album' ? NUMMERS.filter((n) => n.album.id === id) : soort === 'playlist' ? lijsten.find((l) => l.id === id)!.tracks : lijf.uris.map((u: string) => NUMMERS.find((n) => n.uri === u))
+    speler.rij = soort === 'album' ? NUMMERS.filter((n) => n.album.id === id) : soort === 'playlist' ? lijsten.find((l) => l.id === id)!.tracks : soort === 'user' ? favorieten : lijf.uris.map((u: string) => NUMMERS.find((n) => n.uri === u))
     zetOp(lijf.offset?.position ?? Math.max(0, speler.rij.findIndex((n) => n.uri === lijf.offset?.uri)), lijf.position_ms)
   }
   if (wat === 'PUT /me/player/pause') Object.assign(stil(), { speelt: false })
@@ -240,4 +240,4 @@ export async function nepHier(wat: string, waarde: number, uri: string) {
   await viaApp(() => nepHaal(methode!, `/me/player/${pad}`))
 }
 /** Voor de kliktest: alsof iemand in de Spotify-app een andere speaker koos. */
-if (isProef) Object.assign(globalThis, { nepWaar: (id: string) => void (speler.waar = id), nepTraag: (ms: number) => void (traag = ms), nepEditie: () => void editie++ })
+if (isProef) Object.assign(globalThis, { nepWaar: (id: string) => void (speler.waar = id), nepTraag: (ms: number) => void (traag = ms), nepEditie: () => void editie++, nepErbij: (n: number) => void speler.erbij.push(...favorieten.slice(0, n)) })
