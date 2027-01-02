@@ -4,7 +4,8 @@ import { Txt } from '@mini/shared/ui/Text'
 import type { Tone } from '@mini/shared/ui/tone'
 import { Image } from 'expo-image'
 import { useIsFocused } from 'expo-router'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { LinearGradient } from 'expo-linear-gradient'
+import { memo, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
@@ -39,6 +40,8 @@ interface Props {
   opSleep: (waar: Sleep | null) => void
   /** Of de rest van het scherm al zichtbaar mag zijn. */
   opGereed: (gereed: boolean) => void
+  /** Ligt de plaat op een metalen plateau dat eronder uitsteekt? */
+  plateau?: boolean
 }
 
 const maten = (t: Tafel, los: boolean) => {
@@ -47,7 +50,7 @@ const maten = (t: Tafel, los: boolean) => {
 }
 const sleutelVan = (s: Speler) => `${s.plaat?.bron.id}`
 
-export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
+export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed, plateau = false }: Props) {
   const stil = useReducedMotion()
   const voor = useIsFocused()
   // Wat er op het plateau ligt. Loopt even achter op de speler terwijl de plaat omdraait.
@@ -216,8 +219,9 @@ export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
   const verzet = (e: { nativeEvent: { actionName: string } }) => void naar(s.kant, s.nr, Math.max(0, plekNu(speler.get()) + (e.nativeEvent.actionName === 'increment' ? 15000 : -15000)))
   return (
     <>
+      {plateau && <Plateau t={t} draait={draait} />}
       <Arrive n={5} rise={0} style={plek}>
-        <Animated.View style={[styles.rond, { width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: matOp(k) }, zichtbaar]}>
+        <Animated.View style={[styles.rond, { width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: plateau ? '#2A2D30' : matOp(k) }, zichtbaar]}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k.soft }} />
         </Animated.View>
       </Arrive>
@@ -260,6 +264,26 @@ export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
         </Animated.View>
       </Arrive>
     </>
+  )
+}
+
+const METAAL = ['#F6F7F7', '#A9AFB1', '#EEF0F0', '#8F9597', '#F4F5F5', '#9DA3A5', '#F1F3F3'] as const
+
+/** De metalen rand met de stippen waaraan je ziet dat hij draait. */
+function Plateau({ t, draait }: { t: Tafel; draait: ComponentProps<typeof Animated.View>['style'] }) {
+  const r = (t.r * 193) / 184
+  const stip = (t.r * 188.5) / 184
+  const stap = (2 * Math.PI * stip) / 144
+  const vak = { position: 'absolute', left: t.mx - r, top: t.my - r, width: 2 * r, height: 2 * r } as const
+  return (
+    <View pointerEvents="none" style={vak}>
+      <LinearGradient colors={METAAL} start={{ x: 0, y: 0.1 }} end={{ x: 1, y: 0.9 }} style={[StyleSheet.absoluteFill, { borderRadius: r, boxShadow: '0 0 0 1px #17191B33, 0 5px 12px -2px #17191B80' }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, draait]}>
+        <Svg width={2 * r} height={2 * r}>
+          <Circle cx={r} cy={r} r={stip} fill="none" stroke="#1B1E20" strokeOpacity={0.6} strokeWidth={3} strokeDasharray={[stap * 0.36, stap * 0.64]} />
+        </Svg>
+      </Animated.View>
+    </View>
   )
 }
 

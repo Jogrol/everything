@@ -22,6 +22,7 @@ import { best, plain } from '../packages/shared/agent/find'
 import { path } from '../packages/shared/agent/screen'
 import { acties } from '../apps/muziek/src/claude/acties'
 import { plaatVan } from '../apps/muziek/src/claude/vind'
+import { opTafel } from '../apps/muziek/src/components/tafelStand'
 import { albums, favorieten, laadBieb, voorraad } from '../apps/muziek/src/spotify/bieb'
 import { inlog } from '../apps/muziek/src/spotify/inlog'
 import { nummerNu, speler } from '../apps/muziek/src/spotify/speler'
@@ -45,6 +46,14 @@ describe('Claude bedient Muziek', () => {
     expect(speler.get().plaat?.bron.titel).toBe('Zuidwester')
     await klaar.back!.run()
     await vi.waitFor(() => expect(speler.get().plaat?.bron.titel).toBe('Avondlicht'))
+  })
+  it('legt de draaitafel op tafel en zet hem weer rechtop', async () => {
+    await doe('speel', { wat: 'album', naam: 'avondlicht' })
+    expect(await doe('open', { scherm: 'op_tafel' })).toMatchObject({ result: { open: 'op_tafel' } })
+    expect(opTafel.get()).toBe(true)
+    expect(router.push).toHaveBeenLastCalledWith('/draaitafel')
+    await doe('open', { scherm: 'draaitafel' })
+    expect(opTafel.get()).toBe(false)
   })
   it('speelt een lijst vanaf een nummer, en een los nummer', async () => {
     await doe('speel', { wat: 'lijst', naam: 'koken', vanaf: 6 })

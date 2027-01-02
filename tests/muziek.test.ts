@@ -67,6 +67,16 @@ describe('de plaat', () => {
       }
     }
   })
+  it('houdt liggend de hele plaat, het plateau en de arm in beeld', () => {
+    for (const [b, h] of [[844, 390], [915, 412], [640, 360], [1280, 800]] as const) {
+      const t = tafelVoor(b, h, 0)
+      const rand = (t.r * 193) / 184
+      expect(t.mx - rand).toBeGreaterThanOrEqual(0)
+      expect(t.my + rand).toBeLessThanOrEqual(h)
+      expect(armHoek(t, t.r * 0.98)).toBeGreaterThan(t.rust)
+      expect(t.px + (844 - 456) * (t.r / 184)).toBeLessThanOrEqual(b)
+    }
+  })
   it('schrijft de speelduur gewoon op', () => {
     expect(speelduur(44 * 60_000)).toBe('44 min')
     expect(speelduur(125 * 60_000)).toBe('2 uur en 5 min')
