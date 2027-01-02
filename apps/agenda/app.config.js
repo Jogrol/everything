@@ -3,8 +3,8 @@ const app = require('@mini/shared/app')
 module.exports = app({
   id: 'agenda',
   name: 'Agenda',
-  version: '1.0.0',
-  versionCode: 1,
+  version: '1.1.0',
+  versionCode: 2,
   project: '76338818-c0b1-4993-9254-71d24968037f',
   fill: '#9CC3DC',
   mark: '#17191B',
