@@ -8,7 +8,7 @@ import { aboveBar } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { FlatList, Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -33,10 +33,12 @@ interface Props {
   opnieuw: () => void
   /** Favorieten: de plaat begint bij het nummer dat je aantikt. */
   plaatVanaf?: (i: number) => Plaat
+  /** Onder de knoppen, bijvoorbeeld waarom dit album op Ontdek staat. */
+  erbij?: ReactNode
 }
 
 /** Een album of een afspeellijst: hoes met de plaat er half uit, spelen, en de nummers. */
-export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatVanaf }: Props) {
+export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatVanaf, erbij }: Props) {
   const k = useTone()
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -110,6 +112,7 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
           )}
         </View>
       )}
+      {erbij}
     </View>
   )
 
