@@ -37,3 +37,6 @@ export const komend = (b: Bewaard, nu = new Date()): Voorstelling[] => {
     .filter((v) => v.start.slice(0, 10) >= vandaag && v.status !== 'weg')
     .sort((x, y) => x.start.localeCompare(y.start) || x.titel.localeCompare(y.titel))
 }
+
+/** Namen van de zalen in een stad waarvan het lezen de laatste keer niet lukte. */
+export const gemist = (bronnen: Bron[], b: Bewaard, stad: string): string[] => bronnen.filter((z) => z.stad === stad && b[z.id]?.fout).map((z) => z.zaal)

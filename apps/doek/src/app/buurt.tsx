@@ -1,9 +1,9 @@
 import { useStore } from '@mini/shared/lib/store'
-import { Chip, Group, Segment } from '@mini/shared/ui/Buttons'
+import { Chip, Group, Pill, Segment } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { Quiet } from '@mini/shared/ui/Buttons'
 import { Screen } from '@mini/shared/ui/Screen'
-import { Title } from '@mini/shared/ui/Text'
+import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE } from '@mini/shared/ui/theme'
 import { router } from 'expo-router'
 import { ScrollView, View } from 'react-native'
@@ -13,7 +13,7 @@ import { Balk } from '../components/Balk'
 import { Plattegrond } from '../components/Plattegrond'
 import { Regel } from '../components/Regel'
 import { dagNaam, inDeStad, PERIODES, SOORT, tijd } from '../kaarten'
-import { bezig, toonKaart, useAvonden, vandaag } from '../stand'
+import { bezig, toonKaart, useAvonden, useGemist, vandaag, ververs } from '../stand'
 
 const SOORTEN = [
   ['alles', 'Alles'],
@@ -21,10 +21,13 @@ const SOORTEN = [
   ['concert', 'Concerten'],
 ] as const
 
+const opsomming = (namen: string[]) => (namen.length > 1 ? `${namen.slice(0, -1).join(', ')} en ${namen.at(-1)}` : namen[0]!)
+
 export default function Buurt() {
   const { top, bottom } = useSafeAreaInsets()
   const { stad, periode, zaal, soort } = useStore(buurt)
   const haalt = useStore(bezig)
+  const gemist = useGemist(stad, soort)
   const nu = vandaag()
   const alles = inDeStad(useAvonden(), stad, periode, nu).filter((r) => soort === 'alles' || r.kaart.soort === soort)
   const regels = zaal ? alles.filter((r) => r.kaart.zaal === zaal) : alles
@@ -63,8 +66,20 @@ export default function Buurt() {
                 />
               ))}
             </Group>
+          ) : gemist.length && !haalt ? (
+            <EmptyCard title="Niet opgehaald" text={`${opsomming(gemist)} ${gemist.length > 1 ? 'zijn' : 'is'} nu niet bereikbaar.`}>
+              <Pill label="Probeer opnieuw" pale wide onPress={() => void ververs(true)} />
+            </EmptyCard>
           ) : (
             <EmptyCard title={haalt ? 'Even ophalen' : 'Dan speelt er niets'} text={haalt ? 'De agenda’s van de zalen komen eraan.' : 'Kies een langere periode of een andere stad.'} />
+          )}
+          {regels.length > 0 && (haalt || gemist.length > 0) && (
+            <View style={{ marginTop: 14, marginHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Txt size={14} color={color.soft} style={{ flex: 1 }}>
+                {haalt ? 'Nog niet alles is binnen.' : `${opsomming(gemist)} ${gemist.length > 1 ? 'zijn' : 'is'} nu niet bereikbaar, dus er kan iets missen.`}
+              </Txt>
+              {!haalt && <Quiet label="Opnieuw" ink={color.doekInkt} onPress={() => void ververs(true)} />}
+            </View>
           )}
         </View>
       </ScrollView>

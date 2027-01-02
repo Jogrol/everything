@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { komend, werkBij } from '../packages/shared/uit/agenda'
+import { gemist, komend, werkBij } from '../packages/shared/uit/agenda'
 import { afas, carre, CONCERT, datum, ekko, helling, melkweg, paradiso, parade, schoon, verkadefabriek, willemTwee, ziggo } from '../packages/shared/uit/bronnen'
 import type { Bron, Voorstelling } from '../packages/shared/uit/types'
 
@@ -123,4 +123,11 @@ it('leest De Helling, zonder clubnachten', async () => {
   const k = (naam: string, tijd: string, tekst: string, label = '') => `<div class="c-event-card" id="x"><li>${label}</li><script type="application/ld+json" aria-hidden="true">${JSON.stringify({ name: naam, url: `https://dehelling.nl/agenda/${naam}/`, image: 'https://x/a-680x400.jpg', description: tekst, startDate: `2027-01-16 ${tijd}:00` })}</script></div>`
   const lijst = await helling.lees(site({ 'https://dehelling.nl/agenda/': k('Kift', '20:15', 'Band', 'Uitverkocht') + k('Laat', '23:00', 'Dans') + k('Helder', '21:00', 'Dé sober-clubnacht') }), '2027-01-02')
   expect(lijst.map((v) => [v.titel, v.start, v.status, v.beeld])).toEqual([['Kift', '2027-01-16T20:15', 'uit', 'https://x/a.jpg']])
+})
+
+it('een zaal die niet lukte is te zien, zodat een lege lijst niet "er speelt niets" heet', async () => {
+  const bron = (id: string, stad: string, stuk: boolean) => ({ id, zaal: id, stad, lees: async () => (stuk ? Promise.reject(new Error('weg')) : []) })
+  const bronnen = [bron('a', 'Utrecht', true), bron('b', 'Utrecht', false), bron('c', 'Amsterdam', true)]
+  const na = await werkBij(bronnen, {}, async () => '')
+  expect(gemist(bronnen, na, 'Utrecht')).toEqual(['a'])
 })

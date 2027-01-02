@@ -1,7 +1,7 @@
 import 'expo-sqlite/localStorage/install'
 import { createStore, useStore, type Store } from '@mini/shared/lib/store'
-import { datumHier, komend, werkBij, type Bewaard } from '@mini/shared/uit/agenda'
-import { PROGRAMMA } from '@mini/shared/uit/bronnen'
+import { datumHier, gemist, komend, werkBij, type Bewaard } from '@mini/shared/uit/agenda'
+import { CABARET, CONCERT, PROGRAMMA } from '@mini/shared/uit/bronnen'
 import { haalTrailers, type Trailer } from '@mini/shared/uit/trailers'
 import { useMemo } from 'react'
 import { avondKaarten, opDatum, rijVan, schuifIn, trailerKaart, type Kaart, type Tab } from './kaarten'
@@ -60,7 +60,13 @@ export function ververs(nu = false): Promise<void> {
     const een = await werkBij([bron], agendas.get(), haal)
     agendas.set((nu) => ({ ...nu, ...een }))
   }
-  return (loopt = Promise.allSettled([film(), ...PROGRAMMA.map(zaal)]).then(() => {
+  const zalen = async () => {
+    await Promise.allSettled(PROGRAMMA.map(zaal))
+    // Haperde het bij een paar, dan nog één keer, nu om de beurt
+    const mis = PROGRAMMA.filter((b) => agendas.get()[b.id]?.fout)
+    if (mis.length < PROGRAMMA.length) for (const b of mis) await zaal(b)
+  }
+  return (loopt = Promise.allSettled([film(), zalen()]).then(() => {
     bezig.set(false)
     loopt = null
   }))
@@ -77,6 +83,10 @@ export function useAvonden() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(alleAvonden, [nu, dag])
 }
+
+/** Zalen in deze stad waarvan de agenda de laatste keer niet lukte. */
+export const useGemist = (stad: string, soort: 'alles' | 'cabaret' | 'concert') =>
+  gemist(soort === 'alles' ? PROGRAMMA : soort === 'concert' ? CONCERT : CABARET, useStore(agendas), stad)
 
 // De stroom: welke kaarten er liggen en bij welke je bent
 
