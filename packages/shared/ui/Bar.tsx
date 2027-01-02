@@ -78,7 +78,7 @@ export function BarPart({ show, children }: { show: boolean; children: ReactNode
   return here && <Animated.View style={[styles.part, room]}>{children}</Animated.View>
 }
 
-/** Waar het donkere vlak staat, voor alle schermen tegelijk: zo lopen de balk die gaat en de balk die komt gelijk. Een app heeft één rij tabs. */
+/** Waar het donkere vlak staat, voor alle schermen tegelijk: zo lopen de balk die gaat en de balk die komt gelijk. Een app heeft één rij tabs; -1 is nog niet bekend. */
 const at = makeMutable(-1)
 const SMALL = 74
 const GAP = 4
@@ -92,8 +92,8 @@ export function BarTabs<T extends string>({ tabs, value, onChange }: { tabs: rea
   const wide = width - 2 * 12 - 2 * 7 - (tabs.length - 1) * (SMALL + GAP)
   const end = tabs.length - 1
   // Ook als je met de terugknop komt, of Claude het scherm opent
-  useFocusEffect(useCallback(() => at.set(at.get() < 0 ? index : withSpring(index, spring)), [index]))
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(end, Math.max(0, at.get() < 0 ? index : at.get())) * (SMALL + GAP) }] }))
+  useFocusEffect(useCallback(() => at.set(at.get() < -0.5 ? index : withSpring(index, spring)), [index]))
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(end, Math.max(0, at.get() < -0.5 ? index : at.get())) * (SMALL + GAP) }] }))
   return (
     <View accessibilityRole="tablist" style={{ flex: 1, height: 60 }}>
       <Animated.View style={[styles.thumb, { width: wide, backgroundColor: tone.main }, slide]} />
@@ -117,10 +117,10 @@ function Tab({ label, icon, i, index, wide, end, onPress }: { label: string; ico
   const name = useSharedValue(0)
   const open = (v: SharedValue<number>) => {
     'worklet'
-    return Math.max(0, 1 - Math.abs(Math.min(end, Math.max(0, v.get() < 0 ? index : v.get())) - i))
+    return Math.max(0, 1 - Math.abs(Math.min(end, Math.max(0, v.get() < -0.5 ? index : v.get())) - i))
   }
   const place = useAnimatedStyle(() => {
-    const p = Math.min(end, Math.max(0, at.get() < 0 ? index : at.get()))
+    const p = Math.min(end, Math.max(0, at.get() < -0.5 ? index : at.get()))
     // Alles links van het vlak is smal; voorbij het vlak telt de extra breedte mee
     return { width: SMALL + (wide - SMALL) * open(at), transform: [{ translateX: i * (SMALL + GAP) + (wide - SMALL) * Math.min(1, Math.max(0, i - p)) }] }
   })

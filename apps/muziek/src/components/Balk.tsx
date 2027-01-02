@@ -9,6 +9,7 @@ import { usePathname, useRouter } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useTint } from '../muziek/tinten'
+import { useInlog } from '../spotify/inlog'
 import { nummerNu, useSpeler, wissel } from '../spotify/speler'
 import { styles } from './Basis'
 import { MiniPlaat } from './MiniPlaat'
@@ -16,9 +17,11 @@ import { MiniPlaat } from './MiniPlaat'
 /** Wat er speelt. Staat één keer in de schil en blijft dus liggen terwijl je bladert. Zakt weg voor de draaitafel en voor een paneel. */
 export function Balk() {
   const pad = usePathname()
+  // Verloopt de login van Spotify, dan blijft het nummer bekend maar staat de koppelknop hier
+  const { binnen } = useInlog()
   const ligt = !!nummerNu(useSpeler())
   const paneel = useStore(openSheets) > 0
-  return <FloatingBar>{ligt && !paneel && pad !== '/draaitafel' && pad !== '/login' && <Speelt />}</FloatingBar>
+  return <FloatingBar>{binnen && ligt && !paneel && pad !== '/draaitafel' && pad !== '/login' && <Speelt />}</FloatingBar>
 }
 
 function Speelt() {
