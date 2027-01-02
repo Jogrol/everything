@@ -9,6 +9,7 @@ import { Stack, usePathname } from 'expo-router'
 import { useEffect } from 'react'
 import { AppState, useColorScheme, View } from 'react-native'
 import { acties } from '../claude/acties'
+import { Balk } from '../components/Balk'
 import { Bladen } from '../components/Bladen'
 import { laadBieb } from '../spotify/bieb'
 import { beginInlog, useInlog } from '../spotify/inlog'
@@ -60,6 +61,7 @@ export default function Layout() {
             <Stack.Screen name="draaitafel" dangerouslySingular options={screens.over} />
           </Stack.Protected>
         </Stack>
+        <Balk />
         <ToastHost atTop={pad === '/draaitafel'} />
         <Bladen />
       </View>
