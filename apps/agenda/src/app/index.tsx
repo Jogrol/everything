@@ -262,7 +262,7 @@ function Eerst({ stuk, over, onOpen }: { stuk: Stuk; over: string; onOpen: () =>
 const styles = StyleSheet.create({
   dag: { flexGrow: 1, gap: 21 },
   kop: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4 },
-  onder: { marginTop: 7, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  onder: { marginTop: 7, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14 },
   rond: { boxShadow: shadow.card, marginTop: -5 },
   eerst: { borderRadius: radius.card, backgroundColor: color.agenda, paddingTop: 20, paddingHorizontal: 20, paddingBottom: 18 },
   eerstOnder: { minHeight: 48, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },

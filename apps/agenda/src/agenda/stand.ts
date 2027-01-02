@@ -49,9 +49,14 @@ async function leesAgendas() {
   // Bij Google is een agenda die niet ophaalt leeg. Outlook vult de zijne op een eigen manier, dus die telt altijd mee
   const nu = (await telefoon.agendas()).filter((a) => a.loopt || a.soort !== 'com.google').map(maakAgenda)
   nu.sort((a, b) => Number(b.hoofd) - Number(a.hoofd) || Number(b.schrijfbaar) - Number(a.schrijfbaar) || a.naam.localeCompare(b.naam, 'nl'))
+  // Alleen de aantallen: zo is te zien of Outlook op de telefoon staat, zonder namen
+  const aantallen = ['Google Agenda', 'Outlook', 'Andere agenda’s'].map((g) => `${g} ${nu.filter((a) => a.groep === g).length}`).join(', ')
+  if (aantallen !== gemeld) record('agenda’s', aantallen)
+  gemeld = aantallen
   agendas.set(nu)
   return nu
 }
+let gemeld = ''
 
 /** Afspraken van `van` tot en met `tot`, ook buiten wat er in beeld is. */
 export async function leesTussen(van: string, tot: string) {

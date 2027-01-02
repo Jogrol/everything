@@ -212,7 +212,7 @@ function Bronnen({ open: aan }: { open: boolean }) {
         </Group>
       </Labeled>
       {!alle.some((a) => a.groep === 'Outlook') && (
-        <Labeled label="Outlook" hint="Ga in Outlook naar Instellingen, Agenda en zet Agenda’s synchroniseren aan. Zie je die knop niet of blijft hij uit, dan houdt je werk het tegen.">
+        <Labeled label="Outlook" hint="Outlook geeft je werkagenda nog niet door. Ga in Outlook naar Instellingen, je werkaccount en zet Agenda’s synchroniseren aan. Sta toe dat Outlook bij je agenda mag. Staat die knop er niet of blijft hij uit, dan houdt je werk het waarschijnlijk tegen.">
           <Group>
             <Option label="Open Outlook" icon="door" onPress={() => openApp(OUTLOOK, 'Outlook')} />
           </Group>
