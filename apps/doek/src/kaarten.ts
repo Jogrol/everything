@@ -77,6 +77,8 @@ export function avondKaarten(lijst: readonly Voorstelling[]): AvondKaart[] {
     // Een vast concert heeft elke keer een eigen pagina, een voorstelling niet. De regel telt niet mee: die verandert als het uitverkoopt
     const id = soort === 'concert' ? `k:${v.zaal}:${v.titel}`.toLowerCase() : `c:${v.link}`
     const k = kaarten.get(id)
+    // Hetzelfde concert kan via twee zalen binnenkomen
+    if (k?.avonden.some((a) => a.start === v.start)) continue
     if (k) k.avonden.push({ start: v.start, status: v.status, link: v.link })
     else kaarten.set(id, { soort, id, titel: titelVan(v.titel), regel: v.regel || `${soort === 'concert' ? 'Concert' : 'Cabaret'} in ${v.zaal}.`, beeld: v.beeld, midden: v.midden, zaal: v.zaal, stad: v.stad, link: v.link, avonden: [{ start: v.start, status: v.status, link: v.link }] })
   }

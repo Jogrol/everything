@@ -1,7 +1,7 @@
 // Geeft pagina's van de theaters en YouTube door aan Doek in de browser, alleen op deze computer: node scripts/doorgeef.mjs
 import { createServer } from 'node:http'
 
-const MAG = ['www.verkadefabriek.nl', 'www.theateraandeparade.nl', 'carre.nl', 'www.paradiso.nl', 'www.willem-twee.nl', 'www.melkweg.nl', 'www.ziggodome.nl', 'www.afaslive.nl', 'ekko.nl', 'dehelling.nl', 'www.youtube.com']
+const MAG = ['www.verkadefabriek.nl', 'www.theateraandeparade.nl', 'carre.nl', 'www.paradiso.nl', 'www.willem-twee.nl', 'www.melkweg.nl', 'www.ziggodome.nl', 'www.afaslive.nl', 'ekko.nl', 'dehelling.nl', 'app.ticketmaster.com', 'www.youtube.com']
 const bewaard = new Map()
 createServer(async (vraag, antwoord) => {
   antwoord.setHeader('access-control-allow-origin', '*')

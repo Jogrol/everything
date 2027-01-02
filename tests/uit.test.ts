@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { gemist, komend, werkBij } from '../packages/shared/uit/agenda'
-import { afas, carre, CONCERT, datum, ekko, helling, melkweg, paradiso, parade, schoon, verkadefabriek, willemTwee, ziggo } from '../packages/shared/uit/bronnen'
+import { afas, carre, CONCERT, datum, ekko, helling, melkweg, paradiso, parade, schoon, tivoli, verkadefabriek, willemTwee, ziggo } from '../packages/shared/uit/bronnen'
 import type { Bron, Voorstelling } from '../packages/shared/uit/types'
 
 const blokV = (pad: string, dag: string, titel: string, stand = '') => `<a class="no_decoration" href="/agenda/${pad}">
@@ -145,4 +145,20 @@ it('bewaart een hapering op een losse pagina niet als gelukt', async () => {
   // Verzet naar een andere dag: dezelfde pagina wordt opnieuw gelezen
   const drie = await ekko.lees(site({ 'https://ekko.nl/agenda/': e('20 mrt'), 'https://ekko.nl/event/alice/': 'Datum za 20 mrt Open 19:30 Aanvang 20:30' }), '2027-01-03', twee.ekko!.lijst)
   expect(drie.map((v) => v.start)).toEqual(['2027-03-20T20:30'])
+})
+
+it('leest TivoliVredenburg via Ticketmaster', async () => {
+  const t = (id: string, zaal: string, start: object, extra = {}) => ({ id, name: id, url: `https://kaart/${id}`, images: [{ url: 'klein', width: 300 }, { url: 'goed', width: 1024 }, { url: 'vast', width: 2048, fallback: true }], dates: { start, status: { code: 'onsale' } }, classifications: [{ segment: { name: 'Music' }, genre: { name: 'Rock' } }], _embedded: { venues: [{ name: zaal }] }, ...extra })
+  const bladen = [
+    [t('Happy Mondays', 'TivoliVredenburg - Ronda', { localDate: '2027-01-27', localTime: '20:00:00' }), t('Elders', 'De Helling', { localDate: '2027-01-27' }), t('Cabaret', 'TivoliVredenburg', { localDate: '2027-01-27' }, { classifications: [{ segment: { name: 'Arts & Theatre' } }] })],
+    [t('Later', 'TivoliVredenburg', { localDate: '2027-03-01', localTime: '00:00:00', timeTBA: true }), t('Weg', 'TivoliVredenburg', { localDate: '2027-03-02' }, { dates: { start: { localDate: '2027-03-02' }, status: { code: 'canceled' } } })],
+  ]
+  const haal = vi.fn(async (url: string) => JSON.stringify({ _embedded: { events: bladen[Number(new URL(url).searchParams.get('page'))] }, page: { totalPages: 2 } }))
+  const lijst = await tivoli('proef').lees(haal, '2027-01-02')
+  expect(lijst.map((v) => [v.titel, v.start, v.status, v.beeld, v.regel])).toEqual([
+    ['Happy Mondays', '2027-01-27T20:00', 'vrij', 'goed', 'Rock'],
+    ['Later', '2027-03-01', 'vrij', 'goed', 'Rock'],
+    ['Weg', '2027-03-02', 'weg', 'goed', 'Rock'],
+  ])
+  expect(haal).toHaveBeenCalledTimes(2)
 })

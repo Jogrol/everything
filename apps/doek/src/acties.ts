@@ -65,7 +65,7 @@ const isDag = (d: string) => {
 
 const zoek = defineAction({
   name: 'zoek_voorstelling',
-  description: 'Zoekt cabaret en concerten, op naam, soort, stad en periode. Cabaret: Verkadefabriek, Theater aan de Parade (Den Bosch) en Carré (Amsterdam). Concerten: Paradiso (de komende twee weken en wat net bekend is), Melkweg, Ziggo Dome en AFAS Live (Amsterdam), EKKO en De Helling (Utrecht), en Willem Twee, De Toonzaal en Theater aan de Parade (Den Bosch). Staat er bij een avond alleen een dag, dan is de tijd nog niet bekend. Gebruik dit voor "wat is er te doen" en "wanneer speelt ...". Andere zalen zoals TivoliVredenburg, toneel en bioscooptijden zitten er nog niet in.',
+  description: 'Zoekt cabaret en concerten, op naam, soort, stad en periode. Cabaret: Verkadefabriek, Theater aan de Parade (Den Bosch) en Carré (Amsterdam). Concerten: Paradiso (de komende twee weken en wat net bekend is), Melkweg, Ziggo Dome en AFAS Live (Amsterdam), EKKO, De Helling en TivoliVredenburg (Utrecht; van Tivoli alleen wat Ticketmaster verkoopt), en Willem Twee, De Toonzaal en Theater aan de Parade (Den Bosch). Staat er bij een avond alleen een dag, dan is de tijd nog niet bekend. Gebruik dit voor "wat is er te doen" en "wanneer speelt ...". Andere zalen, toneel en bioscooptijden zitten er nog niet in.',
   input: {
     woorden: { type: 'string', optional: true, description: 'Naam van de artiest of de voorstelling' },
     soort: { type: 'string', options: ['cabaret', 'concert'], optional: true, description: 'Weglaten zoekt in allebei' },

@@ -210,7 +210,7 @@ Ontdekken wat er te doen is: veeg door trailers, cabaret en concerten. Zonder in
 - Paradiso toont op zijn voorpagina alleen de komende twee weken en wat net bekend is. Wat Doek daar eerder las blijft daarom staan tot het geweest is (`vultAan`).
 - AFAS Live en EKKO zetten tijd en foto op een losse pagina per concert. Die leest Doek één keer. Noemt AFAS Live nog geen tijd, dan heeft `start` alleen een dag en komt het concert als hele dag in de agenda.
 - De foto's van de Ziggo Dome hebben een adres dat na twee dagen verloopt, daarom gebruikt Doek een beeld uit hun YouTube-video.
-- TivoliVredenburg weert automatische bezoekers. Omzeil dat niet.
+- TivoliVredenburg weert automatische bezoekers. Omzeil dat niet. Zijn concerten komen van de Discovery API van Ticketmaster, dus alleen wat daar te koop is. De sleutel heet `EXPO_PUBLIC_TICKETMASTER_KEY` en staat bij Expo, project doek, omgeving preview. `npm run stuur` neemt hem mee; zonder sleutel ontbreekt Tivoli.
 - `npm run trailers` leest de openbare feeds van tien YouTube-kanalen (`trailers.ts`) naar `.uit/trailers.json`. Een feed geeft de nieuwste vijftien video's; oudere blijven bewaard, dus de voorraad groeit. Geen sleutel nodig.
 - De code werkt ook op de telefoon, dus de app kan zelf elke dag kijken en er is geen server nodig.
 - De Kleine Komedie en het Parktheater weren automatische bezoekers. Omzeil dat niet.

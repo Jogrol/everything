@@ -357,5 +357,46 @@ export const helling: Bron = {
   },
 }
 
-export const CONCERT: Bron[] = [paradiso, melkweg, ziggo, afas, willemTwee, ekko, helling]
+interface TicketmasterAvond {
+  id: string
+  name: string
+  url: string
+  info?: string
+  images?: { url: string; width: number; ratio?: string; fallback?: boolean }[]
+  dates: { start: { localDate?: string; localTime?: string; timeTBA?: boolean; noSpecificTime?: boolean; dateTBA?: boolean; dateTBD?: boolean }; status?: { code?: string } }
+  classifications?: { segment?: { name?: string }; genre?: { name?: string } }[]
+  _embedded?: { venues?: { name?: string }[] }
+}
+/** De site van TivoliVredenburg weert automatische bezoekers, dus dit komt van Ticketmaster, dat kaartjes voor hen verkoopt. Niet alles staat daar. */
+export const tivoli = (sleutel: string): Bron => ({
+  id: 'tivoli',
+  zaal: 'TivoliVredenburg',
+  stad: 'Utrecht',
+  async lees(haal, vandaag) {
+    const avonden: TicketmasterAvond[] = []
+    // Verder dan duizend geeft Ticketmaster niet
+    for (let n = 0; n < 5; n++) {
+      const vraag = new URLSearchParams({ apikey: sleutel, countryCode: 'NL', city: 'Utrecht', locale: '*', size: '199', page: String(n), sort: 'date,asc' })
+      const { _embedded, page } = JSON.parse(await haal(`https://app.ticketmaster.com/discovery/v2/events.json?${vraag}`)) as { _embedded?: { events?: TicketmasterAvond[] }; page?: { totalPages?: number } }
+      avonden.push(...(_embedded?.events ?? []))
+      if (n + 1 >= (page?.totalPages ?? 0)) break
+    }
+    const hier = avonden.filter((a) => a._embedded?.venues?.some((v) => /tivoli/i.test(v.name ?? '')))
+    if (!hier.length) throw new Error('Geen concerten gevonden bij Ticketmaster')
+    return hier.flatMap((a) => {
+      const { localDate: dag, localTime, timeTBA, noSpecificTime, dateTBA, dateTBD } = a.dates.start
+      const soort = a.classifications?.[0]
+      const titel = schoon(a.name)
+      if (!dag || dateTBA || dateTBD || dag < vandaag || (soort?.segment?.name && !/^(music|muziek|undefined)$/i.test(soort.segment.name)) || GEEN_CONCERT.test(titel) || FEEST.test(titel) || /\b(upsell|upgrade|garderobe|parkeren|parking)\b/i.test(titel)) return []
+      const code = a.dates.status?.code
+      const genre = soort?.genre?.name
+      const fotos = (a.images ?? []).filter((f) => f.width >= 600 && f.width <= 2100).sort((x, y) => Number(!!x.fallback) - Number(!!y.fallback) || y.width - x.width)
+      return [{ id: `tivoli:${a.id}`, soort: 'concert' as const, titel, regel: genre && !/^(undefined|other)$/i.test(genre) ? genre : '', zaal: this.zaal, stad: this.stad, start: localTime && !timeTBA && !noSpecificTime ? `${dag}T${localTime.slice(0, 5)}` : dag, status: code === 'canceled' || code === 'postponed' ? 'weg' : 'vrij', link: a.url, beeld: fotos[0]?.url }]
+    })
+  },
+})
+const TICKETMASTER = process.env.EXPO_PUBLIC_TICKETMASTER_KEY
+
+/** Zonder sleutel van Ticketmaster doet TivoliVredenburg niet mee. */
+export const CONCERT: Bron[] = [paradiso, melkweg, ziggo, afas, willemTwee, ekko, helling, ...(TICKETMASTER ? [tivoli(TICKETMASTER)] : [])]
 export const PROGRAMMA: Bron[] = [...CABARET, ...CONCERT]
