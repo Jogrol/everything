@@ -5,19 +5,20 @@ import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color } from '@mini/shared/ui/theme'
 import { night, ToneContext } from '@mini/shared/ui/tone'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { open } from '../blad'
 import { Balk } from '../components/Balk'
 import { Kaart } from '../components/Kaart'
-import type { CabaretKaart, Kaart as K, Tab, TrailerKaart } from '../kaarten'
+import { opDatum, type AvondKaart, type Kaart as K, type Tab, type TrailerKaart } from '../kaarten'
 import { bezig, kiesTab, meer, plek, spring, stroom, ververs, ziet } from '../stand'
 
 const TABS: [Tab, string][] = [
   ['voorjou', 'Voor jou'],
   ['trailers', 'Trailers'],
   ['cabaret', 'Cabaret'],
+  ['concert', 'Concerten'],
 ]
 /** Zo lang ligt een kaart stil voor hij als gezien telt. */
 const RUST = 350
@@ -49,6 +50,10 @@ function Stroom() {
   const [maat, setMaat] = useState({ hoog: 0, breed: 0 })
   const [stil, setStil] = useState(true)
   const lijst = useRef<FlatList<K>>(null)
+  const tabs = useRef<ComponentRef<typeof ScrollView>>(null)
+  const plaats = useRef<Partial<Record<Tab, number>>>({})
+  // Het gekozen tabblad staat altijd helemaal in beeld, ook als Claude het kiest
+  useEffect(() => tabs.current?.scrollTo({ x: Math.max(0, (plaats.current[tab] ?? 0) - 90) }), [tab])
   const boven = top + 62 + Math.max(0, (maat.hoog - 700) * 0.1)
   const { hoog, breed } = maat
 
@@ -75,8 +80,8 @@ function Stroom() {
     plek.set(Math.max(0, Math.min(Math.round(y / hoog), rij.length)))
     setStil(true)
   }
-  const onMeer = useCallback((kaart: CabaretKaart) => open({ soort: 'meer', kaart }), [])
-  const onDag = useCallback((kaart: CabaretKaart) => open({ soort: 'dag', kaart }), [])
+  const onMeer = useCallback((kaart: AvondKaart) => open({ soort: 'meer', kaart }), [])
+  const onDag = useCallback((kaart: AvondKaart) => open({ soort: 'dag', kaart }), [])
   const onFilm = useCallback((kaart: TrailerKaart) => router.push({ pathname: '/film', params: { id: kaart.video } }), [])
 
   // Onder de liggende trailer draait dit scherm mee; de kaarten houden dan hun maat
@@ -106,8 +111,8 @@ function Stroom() {
           onMomentumScrollEnd={(e) => klaar(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={(e) => !e.nativeEvent.velocity?.y && e.nativeEvent.contentOffset.y % hoog < 1 && klaar(e.nativeEvent.contentOffset.y)}
           ListFooterComponent={
-            tab === 'cabaret' ? (
-              <Midden hoog={hoog} titel="Dat was al het cabaret" tekst="Trailers zijn er altijd nog meer.">
+            opDatum(tab) ? (
+              <Midden hoog={hoog} titel={tab === 'concert' ? 'Dat waren alle concerten' : 'Dat was al het cabaret'} tekst="Trailers zijn er altijd nog meer.">
                 <Pill label="Naar de trailers" wide onPress={() => kiesTab('trailers')} />
               </Midden>
             ) : undefined
@@ -119,9 +124,15 @@ function Stroom() {
           {haalt ? <ActivityIndicator color={color.doek} size="large" /> : <Pill label="Probeer opnieuw" wide onPress={() => void ververs(true)} />}
         </Midden>
       )}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tabs, { top: top + 4 }]} contentContainerStyle={{ paddingHorizontal: 10 }}>
+      <ScrollView
+        ref={tabs}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={[styles.tabs, { top: top + 4 }]}
+        contentContainerStyle={{ paddingHorizontal: 10 }}
+      >
         {TABS.map(([id, naam]) => (
-          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === tab }} onPress={() => kiesTab(id)} style={[styles.tab, id === tab && styles.gekozen]}>
+          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === tab }} onPress={() => kiesTab(id)} onLayout={(e) => void (plaats.current[id] = e.nativeEvent.layout.x)} style={[styles.tab, id === tab && styles.gekozen]}>
             <Txt weight={550} color={id === tab ? color.white : '#FFFFFFC4'}>
               {naam}
             </Txt>

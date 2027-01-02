@@ -8,7 +8,7 @@ export interface Voorstelling {
   regel: string
   zaal: string
   stad: string
-  /** Nederlandse tijd zonder zone: 2027-01-20T20:15 */
+  /** Nederlandse tijd zonder zone: 2027-01-20T20:15. Alleen de dag als de zaal nog geen tijd noemt. */
   start: string
   status: 'vrij' | 'bijna' | 'uit' | 'weg'
   /** De pagina van de zaal zelf, daar staan ook de kaartjes. */
@@ -22,11 +22,16 @@ export interface Voorstelling {
 /** Haalt tekst op en gooit een fout als dat niet lukt. */
 export type Haal = (url: string) => Promise<string>
 
+/** Fout als een paar losse pagina's niet lukten: wat er wel was telt, en de volgende keer proberen we de rest. */
+export type HalveLijst = Error & { lijst: Voorstelling[] }
+
 /** Een nieuwe zaal erbij is één zo'n blokje in bronnen.ts. */
 export interface Bron {
   id: string
   zaal: string
   stad: string
-  /** `vandaag` is 2027-01-01. */
-  lees(haal: Haal, vandaag: string): Promise<Voorstelling[]>
+  /** De site toont maar een deel: wat eerder gelezen is en nog komt, blijft staan. */
+  vultAan?: boolean
+  /** `vandaag` is 2027-01-01. `was` is de vorige lijst, zodat een losse pagina maar één keer gelezen wordt. */
+  lees(haal: Haal, vandaag: string, was?: readonly Voorstelling[]): Promise<Voorstelling[]>
 }

@@ -191,21 +191,25 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 
 ## Doek
 
-Ontdekken wat er te doen is: veeg door trailers en cabaret. Zonder inlog te gebruiken; de login van Thuis wordt overgenomen zodat Claude hem kan bedienen.
+Ontdekken wat er te doen is: veeg door trailers, cabaret en concerten. Zonder inlog te gebruiken; de login van Thuis wordt overgenomen zodat Claude hem kan bedienen.
 
 - De telefoon haalt alles zelf op (`src/stand.ts`): trailers hooguit elke drie uur, elk theater één keer per dag. Alles staat alleen op de telefoon, er is geen server. De feeds van YouTube geven soms uren 503; daarom begint een nieuwe installatie met `src/voorraad.json`. Ververs die af en toe met `npm run trailers`.
 - In Ontdekken vult een trailer het hele scherm met drie beelden uit de film (`components/Scenes.tsx`), niet met de film zelf. YouTube staat dat niet toe: er mag niets op de speler liggen, vegen of tikken op de speler mag niets anders doen, en vanzelf spelen mag alleen als meer dan de helft ervan te zien is ([regels](https://developers.google.com/youtube/terms/required-minimum-functionality)).
 - Een tik opent de trailer liggend (`app/film.tsx`), met geluid. De sluitknop ligt daarom naast de speler. De speler stuurt de pakketnaam mee als Referer, dat eist YouTube ook.
 - Zet in agenda schrijft in de agenda van de telefoon, bij voorkeur die van Google (`src/agenda.ts`). De theaters geven geen eindtijd, daarom rekent hij twee uur.
 - In de browser uitproberen: `npm run doek` en daarnaast `node scripts/doorgeef.mjs`. Theaters en YouTube staan rechtstreeks ophalen vanuit een webpagina niet toe; op de telefoon speelt dat niet.
-- Nog niet erin: bioscooptijden, premièredata, concerten en Spotify.
+- Nog niet erin: bioscooptijden, premièredata en Spotify.
 
 ## Uitagenda
 
-`packages/shared/uit/` leest de cabaretagenda van de Verkadefabriek, Theater aan de Parade en Carré, zonder AI en hooguit één keer per dag per theater. De app Doek gebruikt dit.
+`packages/shared/uit/` leest cabaret van de Verkadefabriek, Theater aan de Parade en Carré, en concerten van Paradiso, Melkweg, Ziggo Dome, AFAS Live (Amsterdam), EKKO, De Helling (Utrecht) en Willem Twee (Den Bosch, met De Toonzaal en de concerten in Theater aan de Parade), zonder AI en hooguit één keer per dag per theater. De app Doek gebruikt dit.
 
-- `npm run cabaret` haalt alles op en schrijft `.uit/cabaret.json`. Dat bestand hoort niet in git: het is informatie van de theaters, voor eigen gebruik.
+- `npm run uit` haalt alles op en schrijft `.uit/agenda.json`. Dat bestand hoort niet in git: het is informatie van de theaters, voor eigen gebruik.
 - Een theater erbij is een blokje in `bronnen.ts`. Lukt het lezen van een theater niet, dan blijft zijn vorige lijst staan (`agenda.ts`).
+- Paradiso toont op zijn voorpagina alleen de komende twee weken en wat net bekend is. Wat Doek daar eerder las blijft daarom staan tot het geweest is (`vultAan`).
+- AFAS Live en EKKO zetten tijd en foto op een losse pagina per concert. Die leest Doek één keer. Noemt AFAS Live nog geen tijd, dan heeft `start` alleen een dag en komt het concert als hele dag in de agenda.
+- De foto's van de Ziggo Dome hebben een adres dat na twee dagen verloopt, daarom gebruikt Doek een beeld uit hun YouTube-video.
+- TivoliVredenburg weert automatische bezoekers. Omzeil dat niet.
 - `npm run trailers` leest de openbare feeds van tien YouTube-kanalen (`trailers.ts`) naar `.uit/trailers.json`. Een feed geeft de nieuwste vijftien video's; oudere blijven bewaard, dus de voorraad groeit. Geen sleutel nodig.
 - De code werkt ook op de telefoon, dus de app kan zelf elke dag kijken en er is geen server nodig.
 - De Kleine Komedie en het Parktheater weren automatische bezoekers. Omzeil dat niet.

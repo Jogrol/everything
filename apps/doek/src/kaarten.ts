@@ -3,12 +3,14 @@ import type { Voorstelling } from '@mini/shared/uit/types'
 
 /** Van losse avonden en trailers naar kaarten, en de volgorde waarin je ze tegenkomt. Zonder React, zodat de tests erbij kunnen. */
 export interface Avond {
-  /** Nederlandse tijd zonder zone: 2027-01-20T20:15 */
+  /** Nederlandse tijd zonder zone: 2027-01-20T20:15. Alleen de dag als de tijd nog niet bekend is. */
   start: string
   status: Voorstelling['status']
+  /** De pagina van deze avond, als die een eigen pagina heeft. */
+  link?: string
 }
-export interface CabaretKaart {
-  soort: 'cabaret'
+export interface AvondKaart {
+  soort: 'cabaret' | 'concert'
   id: string
   titel: string
   regel: string
@@ -31,8 +33,8 @@ export interface TrailerKaart {
   dag: string
   link: string
 }
-export type Kaart = CabaretKaart | TrailerKaart
-export type Tab = 'voorjou' | 'trailers' | 'cabaret'
+export type Kaart = AvondKaart | TrailerKaart
+export type Tab = 'voorjou' | 'trailers' | 'cabaret' | 'concert'
 
 /** Drie beelden uit de film zelf, zonder de titel die op het grote plaatje staat. Het middelste beeld eerst. */
 export const scenes = (video: string) => [2, 1, 3].map((n) => `https://i.ytimg.com/vi/${video}/maxres${n}.jpg`)
@@ -55,6 +57,8 @@ export function dagNaam(iso: string, vandaag: string) {
   return `${DAGEN[weekdag(iso)]} ${d} ${m === 3 ? 'mrt' : MAANDEN[m - 1]!.slice(0, 3)}${j === Number(vandaag.slice(0, 4)) ? '' : ` ${j}`}`
 }
 export const tijd = (iso: string) => iso.slice(11, 16)
+/** 'wo 20 jan om 20:15', of alleen de dag. */
+export const wanneer = (iso: string, vandaag: string) => dagNaam(iso, vandaag) + (tijd(iso) && ` om ${tijd(iso)}`)
 export const hoofdletter = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 /** 'Naam - Titel' wordt 'Naam: Titel', en een naam die er twee keer staat komt er één keer in. */
@@ -66,15 +70,18 @@ export function titelVan(ruw: string) {
 }
 
 /** Eén kaart per voorstelling per zaal, met alle avonden. De lijst staat al op datum. */
-export function cabaretKaarten(lijst: readonly Voorstelling[]): CabaretKaart[] {
-  const kaarten = new Map<string, CabaretKaart>()
+export function avondKaarten(lijst: readonly Voorstelling[]): AvondKaart[] {
+  const kaarten = new Map<string, AvondKaart>()
   for (const v of lijst) {
-    const id = `c:${v.link}`
+    const soort = v.soort === 'concert' ? 'concert' : 'cabaret'
+    // Een vast concert heeft elke keer een eigen pagina, een voorstelling niet. De regel telt niet mee: die verandert als het uitverkoopt
+    const id = soort === 'concert' ? `k:${v.zaal}:${v.titel}`.toLowerCase() : `c:${v.link}`
     const k = kaarten.get(id)
-    if (k) k.avonden.push({ start: v.start, status: v.status })
-    else kaarten.set(id, { soort: 'cabaret', id, titel: titelVan(v.titel), regel: v.regel || `Cabaret in ${v.zaal}.`, beeld: v.beeld, midden: v.midden, zaal: v.zaal, stad: v.stad, link: v.link, avonden: [{ start: v.start, status: v.status }] })
+    if (k) k.avonden.push({ start: v.start, status: v.status, link: v.link })
+    else kaarten.set(id, { soort, id, titel: titelVan(v.titel), regel: v.regel || `${soort === 'concert' ? 'Concert' : 'Cabaret'} in ${v.zaal}.`, beeld: v.beeld, midden: v.midden, zaal: v.zaal, stad: v.stad, link: v.link, avonden: [{ start: v.start, status: v.status, link: v.link }] })
   }
-  return [...kaarten.values()]
+  // De knop gaat naar de eerste avond waar nog kaartjes voor zijn
+  return [...kaarten.values()].map((k) => ({ ...k, link: k.avonden.find((a) => a.status !== 'uit')?.link ?? k.link }))
 }
 
 export function trailerKaart(t: Trailer): TrailerKaart {
@@ -88,26 +95,28 @@ export function versEerst<K extends { id: string }>(kaarten: readonly K[], gezie
   return [...kaarten].sort((a, b) => (plek.get(a.id) ?? -1) - (plek.get(b.id) ?? -1))
 }
 
-/** Om en om cabaret en een trailer; is het cabaret op, dan alleen nog trailers. */
-export function meng(cabaret: readonly Kaart[], trailers: readonly Kaart[]): Kaart[] {
+/** Om en om, `voor` begint; is de ene op, dan alleen nog de andere. */
+export function meng(voor: readonly Kaart[], na: readonly Kaart[]): Kaart[] {
   const uit: Kaart[] = []
-  for (let i = 0; i < Math.max(cabaret.length, trailers.length); i++) {
-    if (trailers[i]) uit.push(trailers[i]!)
-    if (cabaret[i]) uit.push(cabaret[i]!)
+  for (let i = 0; i < Math.max(voor.length, na.length); i++) {
+    if (voor[i]) uit.push(voor[i]!)
+    if (na[i]) uit.push(na[i]!)
   }
   return uit
 }
 
 export interface Bronnen {
-  cabaret: readonly CabaretKaart[]
+  avonden: readonly AvondKaart[]
   trailers: readonly TrailerKaart[]
   gezien: readonly string[]
 }
-/** De rij van een tabblad, één keer rond. Cabaret staat op datum, de andere beginnen met wat je nog niet zag. */
-export function rijVan(tab: Tab, { cabaret, trailers, gezien }: Bronnen): Kaart[] {
-  if (tab === 'cabaret') return [...cabaret]
+export const opDatum = (tab: Tab): tab is AvondKaart['soort'] => tab === 'cabaret' || tab === 'concert'
+/** De rij van een tabblad, één keer rond. Cabaret en concerten staan op datum, de andere beginnen met wat je nog niet zag. */
+export function rijVan(tab: Tab, { avonden, trailers, gezien }: Bronnen): Kaart[] {
+  const van = (soort: AvondKaart['soort']) => avonden.filter((k) => k.soort === soort)
+  if (opDatum(tab)) return van(tab)
   const vers = versEerst(trailers, gezien)
-  return tab === 'trailers' ? vers : meng(versEerst(cabaret, gezien), vers)
+  return tab === 'trailers' ? vers : meng(vers, meng(versEerst(van('cabaret'), gezien), versEerst(van('concert'), gezien)))
 }
 
 /** Nieuwe gegevens terwijl je kijkt: wat je al langs had blijft liggen, de rest schikt zich erachter. */
@@ -126,11 +135,12 @@ export const PERIODES = [
 export type Periode = (typeof PERIODES)[number][0]
 const LENGTE: Record<Periode, number> = { week: 7, maand: 31, kwartaal: 92, alles: 9999 }
 export interface Regel {
-  kaart: CabaretKaart
+  kaart: AvondKaart
   avonden: Avond[]
 }
+export const SOORT = { cabaret: 'Cabaret', concert: 'Concert' } as const
 /** Wat er in een stad speelt, op de eerste avond binnen de periode. */
-export function inDeStad(kaarten: readonly CabaretKaart[], stad: string, periode: Periode, vandaag: string): Regel[] {
+export function inDeStad(kaarten: readonly AvondKaart[], stad: string, periode: Periode, vandaag: string): Regel[] {
   const tot = plusDagen(vandaag, LENGTE[periode])
   return kaarten
     .filter((k) => k.stad === stad)

@@ -1,10 +1,10 @@
-// Haalt de cabaretagenda op, hooguit één keer per dag per theater: npm run cabaret
-// De lijst komt in .uit/cabaret.json en staat niet in git: het is informatie van de theaters, voor eigen gebruik.
+// Haalt cabaret en concerten op, hooguit één keer per dag per theater: npm run uit
+// De lijst komt in .uit/agenda.json en staat niet in git: het is informatie van de theaters, voor eigen gebruik.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { komend, werkBij, type Bewaard } from '../packages/shared/uit/agenda.ts'
-import { CABARET } from '../packages/shared/uit/bronnen.ts'
+import { PROGRAMMA } from '../packages/shared/uit/bronnen.ts'
 
-const PAD = '.uit/cabaret.json'
+const PAD = '.uit/agenda.json'
 let oud: Bewaard = {}
 try {
   oud = JSON.parse(readFileSync(PAD, 'utf8'))
@@ -18,9 +18,9 @@ const haal = async (url: string) => {
   return r.text()
 }
 
-const nieuw = await werkBij(CABARET, oud, haal)
+const nieuw = await werkBij(PROGRAMMA, oud, haal)
 mkdirSync('.uit', { recursive: true })
 writeFileSync(PAD, JSON.stringify(nieuw, null, 1))
-for (const b of CABARET) console.log(`${b.zaal}: ${nieuw[b.id].lijst.length} data${nieuw[b.id].fout ? `, lezen mislukt (${nieuw[b.id].fout}), vorige lijst gehouden` : ''}`)
+for (const b of PROGRAMMA) console.log(`${b.zaal}: ${nieuw[b.id].lijst.length} data${nieuw[b.id].fout ? `, lezen mislukt (${nieuw[b.id].fout}), vorige lijst gehouden` : ''}`)
 console.log(`Samen ${komend(nieuw).length} avonden die nog komen, in ${PAD}`)
-if (CABARET.some((b) => nieuw[b.id].fout)) process.exitCode = 1
+if (PROGRAMMA.some((b) => nieuw[b.id].fout)) process.exitCode = 1

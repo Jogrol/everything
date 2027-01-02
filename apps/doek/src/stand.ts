@@ -1,10 +1,10 @@
 import 'expo-sqlite/localStorage/install'
 import { createStore, useStore, type Store } from '@mini/shared/lib/store'
-import { datumHier, komend, werkBij, type Bewaard } from '@mini/shared/uit/agenda'
-import { CABARET } from '@mini/shared/uit/bronnen'
+import { datumHier, gemist, komend, werkBij, type Bewaard } from '@mini/shared/uit/agenda'
+import { CABARET, CONCERT, PROGRAMMA } from '@mini/shared/uit/bronnen'
 import { haalTrailers, type Trailer } from '@mini/shared/uit/trailers'
 import { useMemo } from 'react'
-import { cabaretKaarten, rijVan, schuifIn, trailerKaart, type Kaart, type Tab } from './kaarten'
+import { avondKaarten, opDatum, rijVan, schuifIn, trailerKaart, type Kaart, type Tab } from './kaarten'
 import { haal } from './net'
 import voorraad from './voorraad.json'
 
@@ -41,7 +41,7 @@ const UREN = 3600_000
 let laatst = 0
 let loopt: Promise<void> | null = null
 
-/** Trailers om de drie uur, elk theater één keer per dag. Elk theater verschijnt zodra het binnen is. */
+/** Trailers om de drie uur, elke zaal één keer per dag. Elke zaal verschijnt zodra die binnen is. */
 export function ververs(nu = false): Promise<void> {
   if (loopt) return loopt
   if (!nu && Date.now() - laatst < 10 * 60_000) return Promise.resolve()
@@ -56,27 +56,37 @@ export function ververs(nu = false): Promise<void> {
     trailers.set(lijst)
     gehaald.set(Date.now())
   }
-  const zaal = async (bron: (typeof CABARET)[number]) => {
+  const zaal = async (bron: (typeof PROGRAMMA)[number]) => {
     const een = await werkBij([bron], agendas.get(), haal)
     agendas.set((nu) => ({ ...nu, ...een }))
   }
-  return (loopt = Promise.allSettled([film(), ...CABARET.map(zaal)]).then(() => {
+  const zalen = async () => {
+    await Promise.allSettled(PROGRAMMA.map(zaal))
+    // Haperde het bij een paar, dan nog één keer, nu om de beurt
+    const mis = PROGRAMMA.filter((b) => agendas.get()[b.id]?.fout)
+    if (mis.length < PROGRAMMA.length) for (const b of mis) await zaal(b)
+  }
+  return (loopt = Promise.allSettled([film(), zalen()]).then(() => {
     bezig.set(false)
     loopt = null
   }))
 }
 
 export const vandaag = () => datumHier(new Date())
-export const alleCabaret = () => cabaretKaarten(komend(agendas.get()).filter((v) => CABARET.some((b) => b.zaal === v.zaal)))
+export const alleAvonden = () => avondKaarten(komend(Object.fromEntries(Object.entries(agendas.get()).filter(([id]) => PROGRAMMA.some((b) => b.id === id)))))
 export const alleTrailers = () => trailers.get().map(trailerKaart)
-export const vindKaart = (id: string): Kaart | undefined => alleCabaret().find((k) => k.id === id) ?? alleTrailers().find((k) => k.id === id) ?? hartjes.get().find((k) => k.id === id)
+export const vindKaart = (id: string): Kaart | undefined => alleAvonden().find((k) => k.id === id) ?? alleTrailers().find((k) => k.id === id) ?? hartjes.get().find((k) => k.id === id)
 
-export function useCabaret() {
+export function useAvonden() {
   const nu = useStore(agendas)
   const dag = vandaag()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(alleCabaret, [nu, dag])
+  return useMemo(alleAvonden, [nu, dag])
 }
+
+/** Zalen in deze stad waarvan de agenda de laatste keer niet lukte. */
+export const useGemist = (stad: string, soort: 'alles' | 'cabaret' | 'concert') =>
+  gemist(soort === 'alles' ? PROGRAMMA : soort === 'concert' ? CONCERT : CABARET, useStore(agendas), stad)
 
 // De stroom: welke kaarten er liggen en bij welke je bent
 
@@ -91,7 +101,7 @@ export const spring = createStore<{ index: number; zacht: boolean } | null>(null
 
 const maakRij = (tab: Tab) => {
   const uit = new Set(weg.get())
-  return rijVan(tab, { cabaret: alleCabaret().filter((k) => !uit.has(k.id)), trailers: alleTrailers().filter((k) => !uit.has(k.id)), gezien: gezien.get() })
+  return rijVan(tab, { avonden: alleAvonden().filter((k) => !uit.has(k.id)), trailers: alleTrailers().filter((k) => !uit.has(k.id)), gezien: gezien.get() })
 }
 const naar = (index: number, zacht = false) => {
   plek.set(index)
@@ -107,7 +117,7 @@ export function schik() {
   const { tab, rij } = stroom.get()
   const nieuw = maakRij(tab)
   // Op volgorde van datum is er niets te schuiven: blijf bij dezelfde kaart
-  if (tab === 'cabaret') {
+  if (opDatum(tab)) {
     const hier = rij[plek.get()]
     stroom.set({ tab, rij: nieuw })
     const i = hier ? nieuw.findIndex((k) => k.id === hier.id) : -1
@@ -119,7 +129,7 @@ export function schik() {
 /** Trailers houden nooit op: aan het eind begint de rij opnieuw, met wat je het langst geleden zag. */
 export function meer() {
   const { tab, rij } = stroom.get()
-  if (tab === 'cabaret') return
+  if (opDatum(tab)) return
   const erbij = maakRij('trailers')
   if (erbij.length) stroom.set({ tab, rij: [...rij, ...erbij] })
 }
@@ -132,7 +142,7 @@ export function toonKaart(k: Kaart) {
   const { tab, rij } = stroom.get()
   const i = rij.findIndex((x) => x.id === k.id)
   if (i >= 0) return naar(i)
-  const soort: Tab = k.soort === 'cabaret' ? 'cabaret' : 'trailers'
+  const soort: Tab = k.soort === 'trailer' ? 'trailers' : k.soort
   const eigen = tab === soort ? rij : maakRij(soort)
   const daar = eigen.findIndex((x) => x.id === k.id)
   stroom.set({ tab: soort, rij: daar >= 0 ? eigen : [k, ...eigen] })

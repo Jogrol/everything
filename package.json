@@ -23,7 +23,7 @@
     "nieuw": "node scripts/nieuw.mjs",
     "bouw": "node scripts/bouw.mjs",
     "stuur": "node scripts/stuur.mjs",
-    "cabaret": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cabaret.ts",
+    "uit": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/uit.ts",
     "trailers": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/trailers.ts",
     "live": "node scripts/live.mjs",
     "verslag": "node scripts/verslag.mjs",

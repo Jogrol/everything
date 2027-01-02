@@ -1,4 +1,4 @@
-import type { Bron, Haal, Voorstelling } from './types'
+import type { Bron, Haal, HalveLijst, Voorstelling } from './types'
 
 export interface Bewaard {
   [bron: string]: { gelezen: string; lijst: Voorstelling[]; fout?: string }
@@ -16,9 +16,13 @@ export async function werkBij(bronnen: Bron[], oud: Bewaard, haal: Haal, nu = ne
       const was = oud[b.id]
       if (was && !was.fout && nu.getTime() - Date.parse(was.gelezen) < DAG) return [b.id, was]
       try {
-        return [b.id, { gelezen: nu.toISOString(), lijst: await b.lees(haal, datumHier(nu)) }]
+        const vandaag = datumHier(nu)
+        const lijst = await b.lees(haal, vandaag, was?.lijst)
+        const ids = new Set(lijst.map((v) => v.id))
+        const eerder = b.vultAan ? (was?.lijst ?? []).filter((v) => v.start.slice(0, 10) >= vandaag && !ids.has(v.id)) : []
+        return [b.id, { gelezen: nu.toISOString(), lijst: [...lijst, ...eerder] }]
       } catch (e) {
-        return [b.id, { gelezen: was?.gelezen ?? '', lijst: was?.lijst ?? [], fout: e instanceof Error ? e.message : String(e) }]
+        return [b.id, { gelezen: was?.gelezen ?? '', lijst: (e as Partial<HalveLijst>)?.lijst ?? was?.lijst ?? [], fout: e instanceof Error ? e.message : String(e) }]
       }
     }),
   )
@@ -33,3 +37,6 @@ export const komend = (b: Bewaard, nu = new Date()): Voorstelling[] => {
     .filter((v) => v.start.slice(0, 10) >= vandaag && v.status !== 'weg')
     .sort((x, y) => x.start.localeCompare(y.start) || x.titel.localeCompare(y.titel))
 }
+
+/** Namen van de zalen in een stad waarvan het lezen de laatste keer niet lukte. */
+export const gemist = (bronnen: Bron[], b: Bewaard, stad: string): string[] => bronnen.filter((z) => z.stad === stad && b[z.id]?.fout).map((z) => z.zaal)

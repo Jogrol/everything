@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { komend, werkBij } from '../packages/shared/uit/agenda'
-import { carre, datum, parade, schoon, verkadefabriek } from '../packages/shared/uit/bronnen'
+import { gemist, komend, werkBij } from '../packages/shared/uit/agenda'
+import { afas, carre, CONCERT, datum, ekko, helling, melkweg, paradiso, parade, schoon, verkadefabriek, willemTwee, ziggo } from '../packages/shared/uit/bronnen'
 import type { Bron, Voorstelling } from '../packages/shared/uit/types'
 
 const blokV = (pad: string, dag: string, titel: string, stand = '') => `<a class="no_decoration" href="/agenda/${pad}">
@@ -42,7 +42,7 @@ it('leest Carré, ook als één pagina stuk is', async () => {
 })
 
 it('meldt een veranderde site in plaats van een lege agenda', async () => {
-  for (const b of [verkadefabriek, parade, carre]) await expect(b.lees(site({}), '2027-01-01')).rejects.toThrow('veranderd')
+  for (const b of [verkadefabriek, parade, carre, ...CONCERT.filter((b) => b !== ziggo)]) await expect(b.lees(site({}), '2027-01-01')).rejects.toThrow('veranderd')
 })
 
 it('kijkt één keer per dag en houdt de vorige lijst als een theater niet meewerkt', async () => {
@@ -59,4 +59,90 @@ it('kijkt één keer per dag en houdt de vorige lijst als een theater niet meewe
   expect(twee.z).toMatchObject({ fout: 'stuk', gelezen: een.z.gelezen, lijst: een.z.lijst })
   await werkBij([bron], twee, site({}), new Date('2027-01-02T08:01:00Z'))
   expect(lees).toHaveBeenCalledTimes(3)
+})
+
+it('leest concerten van Paradiso, in Nederlandse tijd en zonder feesten', async () => {
+  const foto = 'https://assets.paradiso.nl/images/transforms/event/_50x50_crop_center-center_none/a-–-b.jpg'
+  const rij = (pad: string, titel: string, begin: string, rest: string) => `{"uri":"programma/${pad}","title":${JSON.stringify(titel)},"startDateTime":"${begin}",${rest},"image":[{"mobile":"${foto}"}]}`
+  const data = [rij('pond/1', 'Pond', '2027-06-06T18:30:00+00:00', '"eventType":[{"title":"Concert"}]'), rij('disco/2', 'We Love 00s', '2027-01-16T23:30:00+01:00', '"soldOut":"no"'), rij('talk/3', 'De avond', '2027-01-18T18:30:00+00:00', '"eventType":[{"title":"Talk"}]'), rij('jett/4', 'Jett "J" Rebel', '2027-01-07T19:30:00+01:00', '"subtitle":"Rock","soldOut":"yes","location":{"id":"1","title":"Tolhuistuin"}')].join(',')
+  const html = [data.slice(0, 90), data.slice(90)].map((d) => `<script>self.__next_f.push([1,${JSON.stringify(d)}])</script>`).join('')
+  const lijst = await paradiso.lees(site({ 'https://www.paradiso.nl/': html }), '2027-01-02')
+  expect(lijst.map((v) => [v.id, v.titel, v.start, v.status, v.zaal])).toEqual([['paradiso:1', 'Pond', '2027-06-06T20:30', 'vrij', 'Paradiso'], ['paradiso:4', 'Jett "J" Rebel', '2027-01-07T19:30', 'uit', 'Tolhuistuin']])
+  expect(lijst[0]).toMatchObject({ soort: 'concert', link: 'https://www.paradiso.nl/programma/pond/1', beeld: 'https://assets.paradiso.nl/images/transforms/event/_1392x1740_crop_center-center_none/a-%E2%80%93-b.jpg' })
+})
+
+it('leest concerten van Willem Twee, zonder quizzen', async () => {
+  const blok = (pad: string, titel: string, knop: string, plek = 'Poppodium') => `<div class="article-wrapper col"><a href="/alle-activiteiten/${pad}"><img class="b" src="https://x/${pad}.jpg" /><span class="tag">${plek}</span><span class="btn btn-primary">${knop}</span><h4 class="article-title">${titel}</h4><h6 class="article-subtitle">Afscheid</h6><span class="article-date">vr 8 jan. - 20:30</span><span class="article-genre">\nPop\n</span></a></div>`
+  const lijst = await willemTwee.lees(site({ 'https://www.willem-twee.nl/alle-activiteiten?page=1': blok('gruppo', 'Gruppo Sportivo', 'Uitverkocht') + blok('quiz', 'Bossche Popquiz', 'Tickets') + blok('rouse', 'Josh Rouse', 'Bestel tickets', 'Toonzaal') }), '2027-01-02')
+  expect(lijst.map((v) => [v.titel, v.zaal, v.start, v.status, v.beeld])).toEqual([['Gruppo Sportivo', 'Willem Twee', '2027-01-08T20:30', 'uit', 'https://x/gruppo.jpg'], ['Josh Rouse', 'De Toonzaal', '2027-01-08T20:30', 'vrij', 'https://x/rouse.jpg']])
+})
+
+it('houdt bij een site die maar een deel toont wat eerder gelezen is', async () => {
+  const v = (id: string, start: string): Voorstelling => ({ id, soort: 'concert', titel: id, regel: '', zaal: 'Z', stad: 'S', start, status: 'vrij', link: '' })
+  const lees = vi.fn(async () => [v('a', '2027-01-02T20:00'), v('later', '2027-06-01T20:00')])
+  const bron: Bron = { id: 'z', zaal: 'Z', stad: 'S', vultAan: true, lees }
+  const een = await werkBij([bron], {}, site({}), new Date('2027-01-01T08:00:00Z'))
+  lees.mockResolvedValueOnce([v('nieuw', '2027-01-05T20:00')])
+  const twee = await werkBij([bron], een, site({}), new Date('2027-01-03T08:00:00Z'))
+  expect(twee.z!.lijst.map((x) => x.id)).toEqual(['nieuw', 'later'])
+})
+
+it('leest de Melkweg en de Ziggo Dome, zonder clubnachten en met Nederlandse tijd', async () => {
+  const m = (id: string, name: string, extra: object) => ({ id, attributes: { name, profile: 'Concert', startDate: '2027-07-09T18:00:00.000000Z', tags: ['Pop'], url: `/nl/agenda/${id}`, media: { featuredImage: [{ filename: 'https://assets.melkweg.nl/eventpages/x/a b.png' }] }, ...extra } })
+  const data = { props: { pageProps: { pageData: { attributes: { content: [{ attributes: { initialEvents: [m('1', 'Loïs Lane', {}), m('2', 'Hitjes', { profile: 'Clubnacht' }), m('3', 'DJ', { tags: ['Clubnacht'] }), m('4', 'Weg', { isCancelled: true })] } }] } } } } }
+  const mw = await melkweg.lees(site({ 'https://www.melkweg.nl/nl/agenda/': `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>` }), '2027-01-02')
+  expect(mw.map((v) => [v.titel, v.start, v.status])).toEqual([['Loïs Lane', '2027-07-09T20:00', 'vrij'], ['Weg', '2027-07-09T20:00', 'weg']])
+  expect(mw[0]!.beeld).toBe('https://assets.melkweg.nl/scaled/width:1000_height:/eventpages/x/a%20b.png')
+  const z = (id: string, extra: object) => ({ id, showDate: '2027-01-16 19:00:00', performerName: id, genres: '[{"name":"Pop"}]', event: { title: 'Tour', youtubeUrl: 'https://www.youtube.com/watch?v=PGj1nF2SMI8&list=R' }, showState: 'SoldOut', salesUrl: 'https://kaart', ...extra })
+  const bladen = { 'https://www.ziggodome.nl/api/agenda/aankomend/?limit=50&offset=0': JSON.stringify({ data: [z('Thieves', {}), z('Darts', { genres: '[{"name":"Sport"}]' })], pagination: { hasMore: true } }), 'https://www.ziggodome.nl/api/agenda/aankomend/?limit=50&offset=50': JSON.stringify({ data: [z('UB40', { showState: 'OnSale', showTimeUnknown: 1 })], pagination: { hasMore: false } }) }
+  const zd = await ziggo.lees(site(bladen), '2027-01-02')
+  expect(zd.map((v) => [v.titel, v.start, v.status])).toEqual([['Thieves', '2027-01-16T20:00', 'uit'], ['UB40', '2027-01-16', 'vrij']])
+  expect(zd[0]).toMatchObject({ link: 'https://kaart', beeld: 'https://i.ytimg.com/vi/PGj1nF2SMI8/maxresdefault.jpg' })
+})
+
+it('leest van AFAS Live en EKKO elke losse pagina maar één keer', async () => {
+  const a = (pad: string, naam: string) => `<article id="_agenda_1" class="st-none"><a href="https://www.afaslive.nl/agenda/${pad}"><img src="https://x/${pad}.jpg" /></a><h4>${naam}</h4><span class="d">zaterdag 8 mei 2027</span></article>`
+  const haal = site({
+    'https://www.afaslive.nl/agenda': a('famke', 'Famke') + a('mega', 'Megadeth') + a('brave', 'B-Brave 15:00') + a('brave', 'B-Brave 20:00'),
+    'https://www.afaslive.nl/agenda/famke': '<datetime>vrijdag 7 mei 2027<span> - </span><time>19:00</time></datetime><datetime>zaterdag 8 mei 2027<span> - </span><time>20:30</time></datetime>',
+    'https://www.afaslive.nl/agenda/mega': '<datetime>zaterdag 8 mei 2027</datetime>',
+    'https://ekko.nl/agenda/': '<a href="https://ekko.nl/event/alice/" data-filter-value="concert"><h3>Alice</h3><span>+ AIDAN</span><h4>Uitverkocht</h4></a><a href="https://ekko.nl/event/bus/" data-filter-value="club"><h3>Bus</h3></a>',
+    'https://ekko.nl/event/alice/': '<meta property="og:image" content="https://x/alice.jpg" /><dt>Datum</dt><dd>vr 15 jan</dd><dt>Open</dt><dd>19:30</dd><dt>Aanvang</dt><dd>20:00</dd><dt>Locatie</dt><dd>EKKO</dd>',
+  })
+  const live = await afas.lees(haal, '2027-01-02')
+  expect(live.map((v) => [v.titel, v.start])).toEqual([['Famke', '2027-05-08T20:30'], ['Megadeth', '2027-05-08'], ['B-Brave', '2027-05-08T15:00'], ['B-Brave', '2027-05-08T20:00']])
+  const e = await ekko.lees(haal, '2027-01-02')
+  expect(e).toEqual([expect.objectContaining({ titel: 'Alice', regel: '+ AIDAN', start: '2027-01-15T20:00', status: 'uit', beeld: 'https://x/alice.jpg', zaal: 'EKKO' })])
+  haal.mockClear()
+  expect(await afas.lees(haal, '2027-01-02', live)).toEqual(live)
+  expect(await ekko.lees(haal, '2027-01-02', e)).toEqual(e)
+  expect(haal).toHaveBeenCalledTimes(2)
+})
+
+it('leest De Helling, zonder clubnachten', async () => {
+  const k = (naam: string, tijd: string, tekst: string, label = '') => `<div class="c-event-card" id="x"><img data-srcset="https://x/a-680x400.jpg 680w, https://x/a-1360x800.jpg 1360w, https://x/a-1536x904.jpg 1536w, https://x/a.jpg 4000w" /><li>${label}</li><script type="application/ld+json" aria-hidden="true">${JSON.stringify({ name: naam, url: `https://dehelling.nl/agenda/${naam}/`, image: 'https://x/a-680x400.jpg', description: tekst, startDate: `2027-01-16 ${tijd}:00` })}</script></div>`
+  const lijst = await helling.lees(site({ 'https://dehelling.nl/agenda/': k('Kift', '20:15', 'Band', 'Uitverkocht') + k('Laat', '23:00', 'Dans') + k('Helder', '21:00', 'Dé sober-clubnacht') }), '2027-01-02')
+  expect(lijst.map((v) => [v.titel, v.start, v.status, v.beeld])).toEqual([['Kift', '2027-01-16T20:15', 'uit', 'https://x/a-1360x800.jpg']])
+})
+
+it('een zaal die niet lukte is te zien, zodat een lege lijst niet "er speelt niets" heet', async () => {
+  const bron = (id: string, stad: string, stuk: boolean) => ({ id, zaal: id, stad, lees: async () => (stuk ? Promise.reject(new Error('weg')) : []) })
+  const bronnen = [bron('a', 'Utrecht', true), bron('b', 'Utrecht', false), bron('c', 'Amsterdam', true)]
+  const na = await werkBij(bronnen, {}, async () => '')
+  expect(gemist(bronnen, na, 'Utrecht')).toEqual(['a'])
+})
+
+it('bewaart een hapering op een losse pagina niet als gelukt', async () => {
+  const a = '<article id="_agenda_1"><a href="https://www.afaslive.nl/agenda/famke"></a><h4>Famke</h4><span class="d">zaterdag 8 mei 2027</span></article>'
+  const e = (dag: string) => `<a href="https://ekko.nl/event/alice/" data-filter-value="concert"><span>vr</span><span>${dag}</span><h3>Alice</h3></a>`
+  const lijsten = { 'https://www.afaslive.nl/agenda': a, 'https://ekko.nl/agenda/': e('15 jan') }
+  const paginas = { 'https://www.afaslive.nl/agenda/famke': '<datetime>zaterdag 8 mei 2027<time>20:30</time></datetime>', 'https://ekko.nl/event/alice/': 'Datum vr 15 jan Open 19:30 Aanvang 20:00' }
+  const stuk = async (url: string) => (url in lijsten ? lijsten[url as keyof typeof lijsten] : Promise.reject(new Error('weg')))
+  const een = await werkBij([afas, ekko], {}, stuk, new Date('2027-01-02T08:00:00Z'))
+  expect([een.afas!.fout, een.ekko!.fout]).toEqual(['Niet elke pagina was te lezen', 'Niet elke pagina was te lezen'])
+  const twee = await werkBij([afas, ekko], een, site({ ...lijsten, ...paginas }), new Date('2027-01-02T08:01:00Z'))
+  expect([twee.afas!.lijst[0]!.start, twee.ekko!.lijst[0]!.start, twee.afas!.fout]).toEqual(['2027-05-08T20:30', '2027-01-15T20:00', undefined])
+  // Verzet naar een andere dag: dezelfde pagina wordt opnieuw gelezen
+  const drie = await ekko.lees(site({ 'https://ekko.nl/agenda/': e('20 mrt'), 'https://ekko.nl/event/alice/': 'Datum za 20 mrt Open 19:30 Aanvang 20:30' }), '2027-01-03', twee.ekko!.lijst)
+  expect(drie.map((v) => v.start)).toEqual(['2027-03-20T20:30'])
 })

@@ -1,4 +1,4 @@
-import type { Bron, Haal, Voorstelling } from './types'
+import type { Bron, Haal, HalveLijst, Voorstelling } from './types'
 
 const LETTERS: Record<string, string> = { amp: '&', quot: '"', apos: "'", nbsp: ' ', lt: '<', gt: '>', eacute: 'é', euml: 'ë', egrave: 'è', iuml: 'ï', ouml: 'ö', uuml: 'ü', rsquo: '’', lsquo: '‘', ndash: '–', hellip: '…' }
 export const schoon = (html = '') =>
@@ -21,8 +21,20 @@ export function datum(tekst: string, vandaag: string): string | null {
   return `${jaar}-${dag}T${m[4].padStart(2, '0')}:${m[5]}`
 }
 
-const stand = (tekst: string): Voorstelling['status'] => (/geannuleerd|verplaatst/i.test(tekst) ? 'weg' : /uitverkocht/i.test(tekst) ? 'uit' : /laatste kaarten/i.test(tekst) ? 'bijna' : 'vrij')
+const stand = (tekst: string): Voorstelling['status'] => (/geannuleerd|verplaatst|afgelast/i.test(tekst) ? 'weg' : /uitverkocht/i.test(tekst) ? 'uit' : /laatste kaarten/i.test(tekst) ? 'bijna' : 'vrij')
 const eerste = (tekst: string, zoek: RegExp) => zoek.exec(tekst)?.[1]
+
+/** Leest losse pagina's. Na drie missers houdt het op: dan ligt het aan de verbinding. */
+function losse(haal: Haal) {
+  let missers = 0
+  return {
+    klaar: (lijst: Voorstelling[]) => {
+      if (missers) throw Object.assign(new Error('Niet elke pagina was te lezen'), { lijst }) satisfies HalveLijst
+      return lijst
+    },
+    lees: async (url: string) => (missers >= 3 ? null : haal(url).catch(() => (missers++, null))),
+  }
+}
 
 /** Leest pagina's tot er geen nieuwe meer komen. Nul op de eerste pagina is een fout: dan is de site veranderd. */
 async function bladzijden(haal: Haal, url: (n: number) => string, blokken: (html: string) => string[], max = 40) {
@@ -114,3 +126,236 @@ export const carre: Bron = {
 }
 
 export const CABARET: Bron[] = [verkadefabriek, parade, carre]
+
+/** Zalen zetten ook feesten, films en quizzen tussen de concerten. */
+const GEEN_CONCERT = /\b(disco|b-movie|film|quiz\w*|\w+quiz|borrel|talk|podcast|workshop|korendagen|lezing|dance again)\b/i
+/** Dit staat soms alleen in de regel eronder. */
+const FEEST = /clubnacht|\bcomed(y|ians?)\b|\bdj[- ]special\b/i
+
+/** '2027-03-12T18:30:00+00:00' wordt de tijd in Nederland. */
+export const hierTijd = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)).replace(' ', 'T')
+
+const PARADISO = 'https://www.paradiso.nl'
+export const paradiso: Bron = {
+  id: 'paradiso',
+  zaal: 'Paradiso',
+  stad: 'Amsterdam',
+  // De voorpagina heeft de komende twee weken en wat net bekend is. De rest komt pas door te klikken.
+  vultAan: true,
+  async lees(haal, vandaag) {
+    const html = await haal(`${PARADISO}/`)
+    const tekst = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((m) => JSON.parse(m[1]) as string).join('')
+    const uit = new Map<string, Voorstelling>()
+    for (const b of tekst.split('"uri":"programma/').slice(1)) {
+      const lees = (naam: string) => {
+        const ruw = eerste(b, new RegExp(`"${naam}":("(?:[^"\\\\]|\\\\.)*")`))
+        return ruw ? schoon(JSON.parse(ruw)) : ''
+      }
+      const pad = eerste(b, /^([^"]+)"/)
+      const titel = lees('title')
+      const begin = lees('startDateTime')
+      if (!pad || !titel || !begin) continue
+      const start = hierTijd(begin)
+      const soorten = eerste(b, /"eventType":\[(.*?)\]/)
+      // Niet elke regel noemt zijn soort; wat zo laat begint is een clubnacht
+      if (start.slice(0, 10) < vandaag || GEEN_CONCERT.test(titel) || start.slice(11) >= '23' || start.slice(11) < '06' || (soorten && !/"Concert"/.test(soorten))) continue
+      // Nieuwere foto's hebben een nummer in hun adres, dus dat nemen we over
+      const foto = eerste(b, /https:\/\/assets\.paradiso\.nl\/images\/transforms\/event\/[^/"]+\/((?:\d+\/)?[^/"]+\.(?:jpe?g|png))"/i)
+      const id = `paradiso:${pad.split('/').pop()}`
+      const was = uit.get(id)
+      uit.set(id, { id, soort: 'concert', titel, regel: lees('subtitle') || was?.regel || '', zaal: eerste(b, /"location":[[{]+[^}]*?"title":"([^"]+)"/) ?? this.zaal, stad: this.stad, start, status: lees('eventStatus') === 'cancelled' ? 'weg' : /yes|uitverkocht/i.test(lees('soldOut')) ? 'uit' : (was?.status ?? 'vrij'), link: `${PARADISO}/programma/${pad}`, beeld: foto ? `https://assets.paradiso.nl/images/transforms/event/_1392x1740_crop_center-center_none/${encodeURI(decodeURI(foto))}` : was?.beeld })
+    }
+    if (!uit.size) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
+    return [...uit.values()]
+  },
+}
+
+const TWEE = 'https://www.willem-twee.nl'
+const TWEE_ZALEN: Record<string, string> = { Poppodium: 'Willem Twee', Toonzaal: 'De Toonzaal' }
+export const willemTwee: Bron = {
+  id: 'willemtwee',
+  zaal: 'Willem Twee',
+  stad: 'Den Bosch',
+  async lees(haal, vandaag) {
+    const blokken = await bladzijden(haal, (n) => `${TWEE}/alle-activiteiten?page=${n}`, (t) => t.split('<div class="article-wrapper').slice(1))
+    return blokken.flatMap((b) => {
+      const pad = eerste(b, /href="(\/alle-activiteiten\/[^"]+)"/)
+      const start = datum(schoon(eerste(b, /class="article-date">(.*?)<\/span>/s)), vandaag)
+      const titel = schoon(eerste(b, /class="article-title">(.*?)<\/h4>/s))
+      const regel = schoon(eerste(b, /class="article-subtitle">(.*?)<\/h6>/s))
+      const plek = schoon(eerste(b, /class="tag">(.*?)<\/span>/s))
+      const genre = schoon(eerste(b, /class="article-genre">(.*?)<\/span>/s))
+      if (!pad || !start || !titel || !genre || plek === 'Kunstruimte' || GEEN_CONCERT.test(titel)) return []
+      const labels = [...b.matchAll(/class="(?:tag|btn btn-primary)">([^<]*)/g)].map((m) => m[1]).join(' ')
+      return [{ id: `willemtwee:${pad.split('/').pop()}:${start}`, soort: 'concert' as const, titel, regel: /uitverkocht/i.test(regel) ? genre : regel || genre, zaal: TWEE_ZALEN[plek] ?? plek, stad: this.stad, start, status: stand(`${labels} ${regel}`), link: TWEE + pad, beeld: schoon(eerste(b, /<img[^>]*src="([^"]+)"/)) || undefined }]
+    })
+  },
+}
+
+const MELKWEG = 'https://www.melkweg.nl'
+interface MelkwegAvond {
+  id: string
+  attributes: { name: string; subtitle?: string | null; profile?: string; startDate: string; isCancelled?: boolean; isPrivateEvent?: boolean; isSoldOut?: boolean; status?: string; tags?: string[]; url: string; media?: { featuredImage?: { filename?: string }[] } }
+}
+export const melkweg: Bron = {
+  id: 'melkweg',
+  zaal: 'Melkweg',
+  stad: 'Amsterdam',
+  async lees(haal, vandaag) {
+    const html = await haal(`${MELKWEG}/nl/agenda/`)
+    const blokken = (JSON.parse(eerste(html, /id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s) ?? '{}').props?.pageProps?.pageData?.attributes?.content ?? []) as { attributes?: { initialEvents?: MelkwegAvond[] } }[]
+    const avonden = blokken.flatMap((b) => b.attributes?.initialEvents ?? [])
+    if (!avonden.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
+    return avonden.flatMap(({ id, attributes: a }) => {
+      const start = hierTijd(a.startDate)
+      if (a.profile !== 'Concert' || a.isPrivateEvent || FEEST.test(`${a.name} ${a.subtitle ?? ''} ${(a.tags ?? []).join(' ')}`) || start.slice(0, 10) < vandaag) return []
+      const foto = a.media?.featuredImage?.[0]?.filename
+      const status = a.isCancelled ? 'weg' : a.isSoldOut ? 'uit' : stand(a.status ?? '')
+      return [{ id: `melkweg:${id}`, soort: 'concert' as const, titel: schoon(a.name), regel: schoon(a.subtitle ?? '') || (a.tags ?? []).slice(0, 3).join(', '), zaal: this.zaal, stad: this.stad, start, status: status === 'weg' && /verplaatst/i.test(a.status ?? '') && !a.isCancelled ? 'vrij' : status, link: MELKWEG + a.url, beeld: foto && encodeURI(decodeURI(foto)).replace('melkweg.nl/eventpages/', 'melkweg.nl/scaled/width:1000_height:/eventpages/') }]
+    })
+  },
+}
+
+const ZIGGO = 'https://www.ziggodome.nl'
+interface ZiggoAvond {
+  id: string
+  /** In wereldtijd, zonder dat erbij staat: '2027-01-16 19:00:00' is acht uur 's avonds. */
+  showDate: string
+  showTimeUnknown?: number
+  showState?: string
+  privateEvent?: number
+  performerName?: string
+  preview?: string | null
+  salesUrl?: string | null
+  genres?: string | null
+  event?: { title?: string | null; youtubeUrl?: string | null } | null
+  artistImage?: { assetFileSas?: string } | null
+}
+export const ziggo: Bron = {
+  id: 'ziggo',
+  zaal: 'Ziggo Dome',
+  stad: 'Amsterdam',
+  async lees(haal, vandaag) {
+    const avonden: ZiggoAvond[] = []
+    for (let n = 0; n < 10; n++) {
+      const { data, pagination } = JSON.parse(await haal(`${ZIGGO}/api/agenda/aankomend/?limit=50&offset=${n * 50}`)) as { data?: ZiggoAvond[]; pagination?: { hasMore?: boolean } }
+      avonden.push(...(data ?? []))
+      if (!pagination?.hasMore) break
+    }
+    if (!avonden.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
+    return avonden.flatMap((a) => {
+      const start = hierTijd(`${a.showDate.replace(' ', 'T')}Z`).slice(0, a.showTimeUnknown ? 10 : undefined)
+      const genres = (JSON.parse(a.genres || '[]') as { name: string }[]).map((g) => g.name)
+      const muziek = genres.filter((g) => !['Sport', 'Comedy', 'Show', 'Familie'].includes(g))
+      if (!a.performerName || a.privateEvent || start.slice(0, 10) < vandaag || (genres.length && !muziek.length)) return []
+      // Hun eigen foto's hebben een adres dat na twee dagen verloopt; een beeld uit hun YouTube-video blijft
+      const video = eerste(a.event?.youtubeUrl ?? '', /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)
+      const regel = schoon(a.event?.title ?? '') || schoon(a.preview ?? '') || muziek.join(', ')
+      return [{ id: `ziggo:${a.id}`, soort: 'concert' as const, titel: schoon(a.performerName), regel, zaal: this.zaal, stad: this.stad, start, status: a.showState === 'SoldOut' ? 'uit' : a.showState === 'Cancelled' ? 'weg' : 'vrij', link: a.salesUrl?.startsWith('https://') ? a.salesUrl : `${ZIGGO}/agenda/`, beeld: video ? `https://i.ytimg.com/vi/${video}/maxresdefault.jpg` : a.artistImage?.assetFileSas }]
+    })
+  },
+}
+
+const AFAS = 'https://www.afaslive.nl'
+export const afas: Bron = {
+  id: 'afas',
+  zaal: 'AFAS Live',
+  stad: 'Amsterdam',
+  async lees(haal, vandaag, was = []) {
+    const blokken = (await haal(`${AFAS}/agenda`)).split('<article id="_agenda_').slice(1)
+    if (!blokken.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
+    const eerder = new Map(was.map((v) => [v.id, v]))
+    const paginas = new Map<string, string | null>()
+    const los = losse(haal)
+    const uit: Voorstelling[] = []
+    for (const b of blokken) {
+      const link = eerste(b, /href="(https:\/\/www\.afaslive\.nl\/agenda\/[^"]+)"/)
+      // Twee keer op één dag: dan zet AFAS Live de tijd achter de naam
+      const [, titel = '', uur] = /^(.*?)(?: (\d{2}:\d{2}))?$/.exec(schoon(eerste(b, /<h4[^>]*>(.*?)<\/h4>/s))) ?? []
+      const dag = datum(`${schoon(eerste(b, /class="d">(.*?)<\/span>/s))} 00:00`, vandaag)?.slice(0, 10)
+      if (!link || !titel || !dag || dag < vandaag || GEEN_CONCERT.test(titel)) continue
+      const id = `afas:${link.split('/').pop()}:${dag}${uur ? `T${uur}` : ''}`
+      let start = uur ? `${dag}T${uur}` : eerder.get(id)?.start
+      // Vaak is er maanden vooraf nog geen tijd; pas in de laatste weken is opnieuw kijken de moeite
+      if (!start || (start === dag && Date.parse(dag) - Date.parse(vandaag) < 30 * 86_400_000)) {
+        // De aanvangstijd staat alleen op de pagina van het concert
+        if (!paginas.has(link)) paginas.set(link, await los.lees(link))
+        const pagina = paginas.get(link)
+        if (pagina == null) {
+          const oud = eerder.get(id)
+          if (oud) uit.push(oud)
+          continue
+        }
+        start = [...pagina.matchAll(/<datetime>(.*?)<\/datetime>/gs)].map((m) => datum(schoon(m[1]), vandaag)).find((d) => d?.startsWith(dag)) ?? dag
+      }
+      const foto = eerste(b, /<img[^>]*src="([^"]+)"/)
+      uit.push({ id, soort: 'concert', titel, regel: '', zaal: this.zaal, stad: this.stad, start, status: /st-soldout/.test(b) ? 'uit' : stand(schoon(eerste(b, /class="statusLabel[^>]*>(.*?)<\/a>/s))), link, beeld: foto && encodeURI(decodeURI(foto)) })
+    }
+    return los.klaar(uit)
+  },
+}
+
+const EKKO = 'https://ekko.nl'
+export const ekko: Bron = {
+  id: 'ekko',
+  zaal: 'EKKO',
+  stad: 'Utrecht',
+  async lees(haal, vandaag, was = []) {
+    const blokken = (await haal(`${EKKO}/agenda/`)).split(`<a href="${EKKO}/event/`).slice(1)
+    if (!blokken.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
+    const eerder = new Map(was.map((v) => [v.id, v]))
+    const los = losse(haal)
+    const uit: Voorstelling[] = []
+    for (const b of blokken) {
+      const naam = eerste(b, /^([^"/]+)/)
+      const titel = schoon(eerste(b, /<h3[^>]*>(.*?)<\/h3>/s))
+      if (!naam || !titel || eerste(b, /data-filter-value="([^"]*)"/) !== 'concert' || GEEN_CONCERT.test(titel)) continue
+      const id = `ekko:${naam}`
+      const status = stand(schoon(eerste(b, /<h4[^>]*>(.*?)<\/h4>/s)))
+      const oud = eerder.get(id)
+      // Zonder jaartal: 'do 14 jan'. Staat er een andere dag, dan is het concert verzet en lezen we opnieuw
+      const dag = datum(`${eerste(schoon(b.slice(b.indexOf('>') + 1)), /\b(\d{1,2} (?:jan|feb|mrt|maart|apr|mei|jun|jul|aug|sep|okt|nov|dec)[a-z]*)\b/i) ?? ''} 00:00`, vandaag)?.slice(0, 10)
+      if (oud && (!dag || dag === oud.start.slice(0, 10) || status === 'weg')) {
+        if (oud.start.slice(0, 10) >= vandaag) uit.push({ ...oud, status })
+        continue
+      }
+      // Tijd en foto staan alleen op de pagina van het concert
+      const pagina = await los.lees(`${EKKO}/event/${naam}/`)
+      if (pagina == null) {
+        if (oud) uit.push(oud)
+        continue
+      }
+      const tekst = schoon(pagina.replace(/<(script|style|svg).*?<\/\1>/gs, ' '))
+      const start = datum(eerste(tekst, /\bDatum (.{0,60}?Aanvang \d{1,2}:\d{2})/)?.replace(/Open \d{1,2}:\d{2}/, '') ?? '', vandaag)
+      if (!start) continue
+      const naast = schoon(eerste(b, /<h3[^>]*>.*?<\/h3>\s*<span[^>]*>(.*?)<\/span>/s))
+      uit.push({ id, soort: 'concert', titel, regel: naast || schoon(eerste(pagina, /property="og:description" content="([^"]*)"/)), zaal: schoon(eerste(tekst, /\bLocatie (EKKO|De Helling|dB's|TivoliVredenburg)\b/)) || this.zaal, stad: this.stad, start, status, link: `${EKKO}/event/${naam}/`, beeld: eerste(pagina, /property="og:image" content="([^"]+)"/) })
+    }
+    return los.klaar(uit)
+  },
+}
+
+const HELLING = 'https://dehelling.nl'
+export const helling: Bron = {
+  id: 'helling',
+  zaal: 'De Helling',
+  stad: 'Utrecht',
+  async lees(haal, vandaag) {
+    const blokken = (await haal(`${HELLING}/agenda/`)).split('class="c-event-card"').slice(1)
+    if (!blokken.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
+    return blokken.flatMap((b) => {
+      const d = JSON.parse(eerste(b, /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s) ?? 'null') as { name: string; url: string; image?: string; description?: string; startDate: string } | null
+      if (!d) return []
+      const start = d.startDate.slice(0, 16).replace(' ', 'T')
+      const titel = schoon(d.name)
+      if (start.slice(0, 10) < vandaag || start.slice(11) >= '23' || start.slice(11) < '06' || GEEN_CONCERT.test(titel) || FEEST.test(`${titel} ${d.description ?? ''}`)) return []
+      const kaart = b.slice(0, b.indexOf('<script'))
+      // Het origineel is soms 8 MB; de grootste verkleinde foto is scherp genoeg
+      const klein = [...b.matchAll(/(https:\/\/[^\s",]+-\d+x\d+\.\w+) (\d+)w/g)].filter((m) => +m[2]! <= 1400).sort((x, y) => +y[2]! - +x[2]!)[0]?.[1]
+      return [{ id: `helling:${d.url.replace(/\/$/, '').split('/').pop()}`, soort: 'concert' as const, titel, regel: schoon(d.description), zaal: this.zaal, stad: this.stad, start, status: stand(schoon(kaart)), link: d.url, beeld: klein ?? d.image }]
+    })
+  },
+}
+
+export const CONCERT: Bron[] = [paradiso, melkweg, ziggo, afas, willemTwee, ekko, helling]
+export const PROGRAMMA: Bron[] = [...CABARET, ...CONCERT]

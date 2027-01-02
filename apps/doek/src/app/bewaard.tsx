@@ -9,16 +9,16 @@ import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Balk } from '../components/Balk'
 import { Regel } from '../components/Regel'
-import { dagNaam, tijd, type CabaretKaart } from '../kaarten'
-import { hartjes, toonKaart, useCabaret, vandaag } from '../stand'
+import { dagNaam, tijd, type AvondKaart } from '../kaarten'
+import { hartjes, toonKaart, useAvonden, vandaag } from '../stand'
 
 export default function Bewaard() {
   const { top, bottom } = useSafeAreaInsets()
   const hart = useStore(hartjes)
   const nu = vandaag()
-  const vers = new Map(useCabaret().map((k) => [k.id, k]))
+  const vers = new Map(useAvonden().map((k) => [k.id, k]))
   const uit = hart
-    .filter((k): k is CabaretKaart => k.soort === 'cabaret')
+    .filter((k): k is AvondKaart => k.soort !== 'trailer')
     .map((k) => vers.get(k.id) ?? { ...k, avonden: k.avonden.filter((a) => a.start.slice(0, 10) >= nu) })
     .sort((a, b) => (a.avonden[0]?.start ?? '9').localeCompare(b.avonden[0]?.start ?? '9'))
   const films = hart.filter((k) => k.soort === 'trailer')

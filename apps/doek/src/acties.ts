@@ -7,19 +7,19 @@ import { Linking } from 'react-native'
 import { GeenAgenda, haalUitAgenda, sleutel, zetInAgenda } from './agenda'
 import { open, sluit } from './blad'
 import { buurt, STEDEN, zetBuurt } from './buurt'
-import { dagNaam, PERIODES, tijd, type CabaretKaart, type Kaart } from './kaarten'
+import { dagNaam, PERIODES, tijd, type AvondKaart, type Kaart } from './kaarten'
 import * as s from './stand'
 
 /** Alles wat je in Doek kunt doen, voor Claude. Roept dezelfde functies aan als de knoppen. */
 
-const TABS = { 'voor jou': 'voorjou', trailers: 'trailers', cabaret: 'cabaret' } as const
+const TABS = { 'voor jou': 'voorjou', trailers: 'trailers', cabaret: 'cabaret', concerten: 'concert' } as const
 const WELKE = { type: 'string', optional: true, description: 'Id of titel van de kaart. Weglaten betekent de kaart die nu in beeld is.' } as const
 const DICHT = 'De app moet open staan. Vraag de gebruiker om Doek te openen.'
 
 const voorClaude = (k: Kaart) =>
   k.soort === 'trailer'
     ? { id: k.id, soort: 'trailer', titel: k.titel, op_youtube_sinds: k.dag, link: k.link, bewaard: s.isBewaard(k.id) }
-    : { id: k.id, soort: 'cabaret', titel: k.titel, over: k.regel, zaal: k.zaal, stad: k.stad, avonden: k.avonden.map((a) => ({ start: a.start, kaartjes: a.status, in_agenda: !!s.afspraken.get()[sleutel(k, a)] })), link: k.link, bewaard: s.isBewaard(k.id) }
+    : { id: k.id, soort: k.soort, titel: k.titel, over: k.regel, zaal: k.zaal, stad: k.stad, avonden: k.avonden.map((a) => ({ start: a.start, kaartjes: a.status, in_agenda: !!s.afspraken.get()[sleutel(k, a)] })), link: k.link, bewaard: s.isBewaard(k.id) }
 
 const inBeeld = () => (path.get() === '/' ? s.stroom.get().rij[s.plek.get()] : undefined)
 function kaart(welke?: string): Kaart {
@@ -28,13 +28,13 @@ function kaart(welke?: string): Kaart {
     if (!k) throw new Refusal('Er is nu geen kaart in beeld. Noem de titel.')
     return k
   }
-  const allemaal = [...s.alleCabaret(), ...s.alleTrailers()]
+  const allemaal = [...s.alleAvonden(), ...s.alleTrailers()]
   const ids = new Set(allemaal.map((k) => k.id))
   return findOne([...allemaal, ...s.hartjes.get().filter((k) => !ids.has(k.id))], welke, (k) => k.titel, 'Een kaart')
 }
-function voorstelling(welke?: string): CabaretKaart {
-  const k = welke ? findOne(s.alleCabaret(), welke, (x) => x.titel, 'De voorstelling') : kaart()
-  if (k.soort !== 'cabaret') throw new Refusal('Dit is een trailer, daar hoort geen avond bij.')
+function voorstelling(welke?: string): AvondKaart {
+  const k = welke ? findOne(s.alleAvonden(), welke, (x) => x.titel, 'De voorstelling') : kaart()
+  if (k.soort === 'trailer') throw new Refusal('Dit is een trailer, daar hoort geen avond bij.')
   return k
 }
 const begin = () => {
@@ -64,28 +64,30 @@ const isDag = (d: string) => {
 }
 
 const zoek = defineAction({
-  name: 'zoek_cabaret',
-  description: 'Zoekt cabaret in de Verkadefabriek en Theater aan de Parade (Den Bosch) en Carré (Amsterdam), op naam, stad en periode. Gebruik dit voor "wat is er te doen" en "wanneer speelt ...". Andere zalen, concerten, toneel en bioscooptijden zitten er nog niet in.',
+  name: 'zoek_voorstelling',
+  description: 'Zoekt cabaret en concerten, op naam, soort, stad en periode. Cabaret: Verkadefabriek, Theater aan de Parade (Den Bosch) en Carré (Amsterdam). Concerten: Paradiso (de komende twee weken en wat net bekend is), Melkweg, Ziggo Dome en AFAS Live (Amsterdam), EKKO en De Helling (Utrecht), en Willem Twee, De Toonzaal en Theater aan de Parade (Den Bosch). Staat er bij een avond alleen een dag, dan is de tijd nog niet bekend. Gebruik dit voor "wat is er te doen" en "wanneer speelt ...". Andere zalen zoals TivoliVredenburg, toneel en bioscooptijden zitten er nog niet in.',
   input: {
-    woorden: { type: 'string', optional: true, description: 'Naam van de cabaretier of de voorstelling' },
-    stad: { type: 'string', options: STEDEN, optional: true, description: 'Weglaten zoekt in beide steden' },
+    woorden: { type: 'string', optional: true, description: 'Naam van de artiest of de voorstelling' },
+    soort: { type: 'string', options: ['cabaret', 'concert'], optional: true, description: 'Weglaten zoekt in allebei' },
+    stad: { type: 'string', options: STEDEN, optional: true, description: 'Weglaten zoekt in alle drie de steden' },
     van: { type: 'string', optional: true, description: 'Eerste dag als JJJJ-MM-DD. Weglaten betekent vandaag.' },
     tot: { type: 'string', optional: true, description: 'Laatste dag als JJJJ-MM-DD' },
   },
   readOnly: true,
   whenClosed: DICHT,
-  run: async ({ woorden, stad, van, tot }) => {
-    await s.ververs()
+  run: async ({ woorden, soort, stad, van, tot }) => {
+    // De eerste keer per dag duurt het lezen te lang voor een antwoord; dan geldt wat er al is
+    await Promise.race([s.ververs(), new Promise((r) => setTimeout(r, 8000))])
     const q = woorden ? plain(woorden) : ''
     const eerste = van ? isDag(van) : s.vandaag()
     const laatste = tot ? isDag(tot) : '9999'
     const lijst = s
-      .alleCabaret()
-      .filter((k) => (!stad || k.stad === stad) && (!q || plain(`${k.titel} ${k.regel}`).includes(q)))
+      .alleAvonden()
+      .filter((k) => (!stad || k.stad === stad) && (!soort || k.soort === soort) && (!q || plain(`${k.titel} ${k.regel}`).includes(q)))
       .map((k) => ({ ...k, avonden: k.avonden.filter((a) => a.start.slice(0, 10) >= eerste && a.start.slice(0, 10) <= laatste) }))
       .filter((k) => k.avonden.length)
     const niet = Object.values(s.agendas.get()).filter((b) => b.fout).length
-    return { result: { gevonden: lijst.slice(0, 30).map(voorClaude), totaal: lijst.length, ...(niet && { let_op: 'Niet elk theater was bereikbaar; van die zalen is dit de vorige lijst.' }) } }
+    return { result: { gevonden: lijst.slice(0, 30).map(voorClaude), totaal: lijst.length, ...(s.bezig.get() ? { let_op: 'Doek is de agenda’s nog aan het ophalen. Vraag het over een minuut nog eens voor de hele lijst.' } : niet && { let_op: 'Niet elke zaal was bereikbaar; van die zalen is dit de vorige lijst.' }) } }
   },
 })
 
@@ -121,15 +123,15 @@ const toon = defineAction({
     const back = terugNaar()
     begin()
     s.toonKaart(k)
-    if (alle_data && k.soort === 'cabaret') open({ soort: 'meer', kaart: k })
+    if (alle_data && k.soort !== 'trailer') open({ soort: 'meer', kaart: k })
     return { result: voorClaude(k), said: `opende ${k.titel}`, back }
   },
 })
 
 const tabblad = defineAction({
   name: 'toon_tabblad',
-  description: 'Gaat naar Voor jou, Trailers of Cabaret en begint daar bovenaan.',
-  input: { tabblad: { type: 'string', options: ['voor jou', 'trailers', 'cabaret'], description: 'Welk tabblad' } },
+  description: 'Gaat naar Voor jou, Trailers, Cabaret of Concerten en begint daar bovenaan.',
+  input: { tabblad: { type: 'string', options: ['voor jou', 'trailers', 'cabaret', 'concerten'], description: 'Welk tabblad' } },
   whenClosed: DICHT,
   run: async ({ tabblad }) => {
     const back = terugNaar()
@@ -158,14 +160,18 @@ const inDeBuurt = defineAction({
   input: {
     stad: { type: 'string', options: STEDEN, optional: true, description: 'Weglaten houdt wat er staat' },
     periode: { type: 'string', options: PERIODES.map(([id]) => id), optional: true, description: 'De komende week, maand, drie maanden (kwartaal) of alles' },
-    zaal: { type: 'string', options: ['Verkadefabriek', 'Theater aan de Parade', 'alle'], optional: true, description: 'Alleen één zaal in Den Bosch' },
+    zaal: { type: 'string', options: ['Verkadefabriek', 'Theater aan de Parade', 'Willem Twee', 'De Toonzaal', 'alle'], optional: true, description: 'Alleen één zaal in Den Bosch' },
+    soort: { type: 'string', options: ['cabaret', 'concert', 'alles'], optional: true, description: 'Alleen cabaret of alleen concerten' },
   },
   whenClosed: DICHT,
-  run: async ({ stad, periode, zaal }) => {
+  run: async ({ stad, periode, zaal, soort }) => {
     const was = buurt.get()
     const pad = path.get()
     sluit()
     zetBuurt({ ...(stad && { stad, zaal: null }), ...(periode && { periode }), ...(zaal && { zaal: zaal === 'alle' ? null : zaal, ...(zaal !== 'alle' && { stad: 'Den Bosch' as const }) }) })
+    // Een filter dat nog aanstond mag de zaal of de soort waar om gevraagd is niet leegmaken
+    if (soort) zetBuurt({ soort, ...(!zaal && { zaal: null }) })
+    else if (zaal && zaal !== 'alle') zetBuurt({ soort: 'alles' })
     go('/buurt')
     return { result: buurt.get(), said: `toont ${buurt.get().stad}`, back: { label: 'Terug', run: () => (buurt.set(was), pad !== '/buurt' && router.canGoBack() && router.back()) } }
   },
@@ -248,7 +254,7 @@ const agenda = defineAction({
 
 const link = defineAction({
   name: 'open_link',
-  description: 'Opent de pagina van het theater met de kaartjes, of de trailer op YouTube. Kopen doet de gebruiker zelf.',
+  description: 'Opent de pagina van de zaal met de kaartjes, of de trailer op YouTube. Kopen doet de gebruiker zelf.',
   input: { kaart: WELKE },
   whenClosed: DICHT,
   run: async ({ kaart: welke }, { late }) => {
@@ -281,12 +287,12 @@ const speel = defineAction({
 
 const ververs = defineAction({
   name: 'ververs',
-  description: 'Haalt nieuwe trailers en de agenda van de theaters op. Dat gebeurt ook vanzelf; gebruik dit alleen als de gebruiker erom vraagt.',
+  description: 'Haalt nieuwe trailers en de agenda van de zalen op. Dat gebeurt ook vanzelf; gebruik dit alleen als de gebruiker erom vraagt.',
   input: {},
   whenClosed: DICHT,
   run: async () => {
     await s.ververs(true)
-    return { result: { voorstellingen: s.alleCabaret().length, trailers: s.trailers.get().length }, said: 'haalde alles opnieuw op' }
+    return { result: { voorstellingen: s.alleAvonden().length, trailers: s.trailers.get().length }, said: 'haalde alles opnieuw op' }
   },
 })
 
