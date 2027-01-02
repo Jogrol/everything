@@ -22,7 +22,7 @@ import { best, plain } from '../packages/shared/agent/find'
 import { path } from '../packages/shared/agent/screen'
 import { acties } from '../apps/muziek/src/claude/acties'
 import { plaatVan } from '../apps/muziek/src/claude/vind'
-import { favorieten, laadBieb } from '../apps/muziek/src/spotify/bieb'
+import { albums, favorieten, laadBieb, voorraad } from '../apps/muziek/src/spotify/bieb'
 import { inlog } from '../apps/muziek/src/spotify/inlog'
 import { nummerNu, speler } from '../apps/muziek/src/spotify/speler'
 import type { Album } from '../apps/muziek/src/spotify/vormen'
@@ -120,6 +120,28 @@ describe('Claude bedient Muziek', () => {
   it('opent de bibliotheek op het goede tabblad', async () => {
     await doe('open', { scherm: 'albums' })
     expect(router.push).toHaveBeenCalledWith('/bibliotheek')
+  })
+  it('vult Ontdek met twintig albums van buiten je kast, en later bij', async () => {
+    const een = (await doe('open', { scherm: 'ontdek' })).result as { titel: string; vak: string; waarom: string; artiest: string }[]
+    expect(router.push).toHaveBeenCalledWith('/ontdek')
+    expect(een.filter((t) => t.vak === 'besproken').length).toBeGreaterThanOrEqual(5)
+    expect(een.filter((t) => t.vak === 'vroeger')).toHaveLength(6)
+    expect(een.map((t) => t.waarom)).toEqual(expect.arrayContaining(['Besproken door 3voor12 en Pitchfork', 'Stereogum noemt Otto Lind, uit je likes', '3voor12 noemt Noor Vesting, uit je likes']))
+    expect(een.some((t) => albums.get()!.some((a) => a.titel === t.titel))).toBe(false)
+    const weg = await doe('niet_voor_mij', { naam: een[0]!.titel })
+    expect(voorraad.get()!.tips).toHaveLength(een.length - 1)
+    await weg.back!.run()
+    expect(voorraad.get()!.tips.map((t) => t.titel)).toEqual(een.map((t) => t.titel))
+    // Binnen twee dagen verandert er niets, erna komt er bij
+    await doe('open', { scherm: 'ontdek' })
+    expect(voorraad.get()!.tips.map((t) => t.titel)).toEqual(een.map((t) => t.titel))
+    ;(globalThis as unknown as { nepEditie: () => void }).nepEditie()
+    voorraad.set((v) => v && { ...v, gevuld: v.gevuld - 48 * 3_600_000, tips: v.tips.map((t) => ({ ...t, op: t.op - 48 * 3_600_000 })) })
+    await doe('open', { scherm: 'ontdek' })
+    const twee = voorraad.get()!.tips
+    expect(twee.some((t) => !een.some((e) => e.titel === t.titel))).toBe(true)
+    expect(twee.length).toBeLessThanOrEqual(20)
+    await expect(doe('niet_voor_mij', { naam: 'zzz' })).rejects.toThrow('niet op Ontdek')
   })
   it('wacht bij het openen tot Spotify bekend is', async () => {
     inlog.set({ klaar: false, binnen: false })

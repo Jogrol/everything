@@ -9,6 +9,30 @@ const cirkel = (x: number, y: number, r: number, f: string) => `<circle cx="${x}
 const vlak = (x: number, y: number, b: number, h: number, f: string) => `<path d="M${x} ${y}h${b}v${h}h${-b}Z" fill="${f}"/>`
 const hoes = (binnen: string) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 100 100">${binnen}</svg>`)}`
 
+const ONTDEK: [string, string, string, string, string, string, string][] = [
+  ['o1', 'Schemerland', 'Wieke Dam', '2026', '#7A4E9C', '#E7DDF0', cirkel(50, 50, 30, '#7A4E9C') + cirkel(62, 42, 24, '#E7DDF0')],
+  ['o2', 'Ruisvoorn', 'Kanaal Negen', '2026', '#2C6E63', '#D5E8E0', vlak(18, 20, 64, 8, '#2C6E63') + vlak(18, 38, 48, 8, '#2C6E63') + vlak(18, 56, 64, 8, '#2C6E63') + vlak(18, 74, 30, 8, '#2C6E63')],
+  ['o3', 'Hotel Oost', 'Bar Lotus', '2026', '#B5472F', '#F4D9C6', vlak(20, 24, 60, 76, '#B5472F') + vlak(44, 64, 12, 36, '#F4D9C6')],
+  ['o4', 'Tussen de regels', 'Suze Maan', '2026', '#33507F', '#E3E8F1', cirkel(30, 34, 12, '#33507F') + cirkel(70, 34, 12, '#33507F') + cirkel(30, 70, 12, '#33507F') + cirkel(70, 70, 12, '#C98A2B')],
+  ['o5', 'Kunstlicht', 'Nora & De Nacht', '2026', '#C98A2B', '#1E1F27', cirkel(50, 40, 20, '#F0B84C') + vlak(46, 60, 8, 40, '#8A8D99')],
+  ['o6', 'Rotonde', 'Derde Afslag', '2026', '#4A4F55', '#D9DCDD', cirkel(50, 50, 36, '#4A4F55') + cirkel(50, 50, 20, '#9DB77A')],
+  ['o7', 'Vlinderslag', 'Zwembad Zuid', '2026', '#237C9E', '#BFE3EC', vlak(0, 24, 100, 6, '#237C9E') + vlak(0, 47, 100, 6, '#237C9E') + vlak(0, 70, 100, 6, '#237C9E') + cirkel(66, 37, 7, '#D9562F')],
+  ['o8', 'Papieren maan', 'Lou Verbeek', '2026', '#8C7A3C', '#F2ECD6', cirkel(56, 44, 26, '#D9C67A') + vlak(0, 82, 100, 18, '#8C7A3C')],
+  ['o9', 'Gordijn', 'Theater Leeg', '2026', '#8E2F46', '#EFD3D8', [8, 26, 44, 62, 80].map((x) => vlak(x, 0, 11, 100, '#8E2F46')).join('')],
+  ['o10', 'Achterom', 'De Buurvrouw', '2026', '#566B3A', '#E5EBD6', vlak(12, 50, 76, 50, '#566B3A') + vlak(30, 30, 40, 20, '#C4693F')],
+  ['o11', 'Ochtendmist', 'Stille Vaart', '2026', '#7C8A93', '#E9EEF0', vlak(0, 60, 100, 40, '#A9B8C0') + cirkel(50, 60, 18, '#7C8A93')],
+  ['o12', 'Nachtbus 88', 'Halfacht', '2026', '#D9A521', '#23252E', vlak(10, 36, 80, 34, '#D9A521') + vlak(18, 42, 18, 14, '#23252E') + vlak(41, 42, 18, 14, '#23252E') + vlak(64, 42, 18, 14, '#23252E')],
+  ['o13', 'Koperdraad', 'Anna Smit Trio', '1969', '#A65E2E', '#F0DFCF', cirkel(50, 50, 34, '#A65E2E') + cirkel(50, 50, 26, '#F0DFCF') + cirkel(50, 50, 18, '#A65E2E')],
+  ['o14', 'Wolkenfabriek', 'De Gasten', '1973', '#4F7FA8', '#DCE9F2', cirkel(34, 52, 18, '#FFFFFF') + cirkel(56, 46, 22, '#FFFFFF') + vlak(0, 76, 100, 24, '#4F7FA8')],
+  ['o15', 'Blauwe dinsdag', 'Otis Kramer', '1966', '#2A3F78', '#2A3F78', cirkel(50, 50, 24, '#C9D3EC')],
+  ['o16', 'Dansles', 'Carla Roos', '1982', '#C23F7C', '#F7D7E5', vlak(20, 20, 26, 26, '#C23F7C') + vlak(54, 54, 26, 26, '#C23F7C') + cirkel(67, 33, 13, '#F2B33D')],
+  ['o17', 'Zandweg', 'Familie Terp', '1977', '#9A7B45', '#EEE3CB', vlak(42, 0, 16, 100, '#9A7B45') + cirkel(24, 30, 10, '#6E8A4E') + cirkel(78, 58, 10, '#6E8A4E')],
+  ['o18', 'Tweede stem', 'Koor Zonder Naam', '1991', '#3E4A52', '#D4DADC', [20, 40, 60, 80].map((x) => cirkel(x, 50, 8, '#3E4A52')).join('')],
+  ['o19', 'Spiegelschrift', 'Ilse Kok', '1988', '#6A5AA6', '#E4E0F3', vlak(0, 0, 50, 100, '#6A5AA6') + cirkel(50, 50, 16, '#F2B33D')],
+  ['o20', 'Kermis', 'Ronnie Draai', '1985', '#D0502F', '#FBE6B8', cirkel(50, 46, 30, '#D0502F') + cirkel(50, 46, 9, '#FBE6B8') + vlak(46, 70, 8, 30, '#3E4A52')],
+  ['o21', 'Laatste kaartje', 'Perron Vier', '2026', '#2F7A57', '#D6EBDD', vlak(16, 32, 68, 36, '#2F7A57') + cirkel(16, 50, 7, '#D6EBDD') + cirkel(84, 50, 7, '#D6EBDD')],
+  ['o22', 'Glasbak', 'Fles & Fles', '2026', '#3C8C7A', '#E2F0EA', vlak(26, 30, 14, 56, '#3C8C7A') + vlak(48, 42, 14, 44, '#C98A2B') + vlak(70, 24, 8, 62, '#8E2F46')],
+]
 const PLATEN = [
   { id: 'avond', t: 'Avondlicht', a: 'Noor Vesting', j: '2024', kl: '#C4512F', hoes: vlak(0, 0, 100, 100, '#EBC9A6') + cirkel(50, 58, 27, '#C4512F') + vlak(0, 58, 100, 42, '#2B3448'), n: 'Laatste tram 227|Balkon 198|Avondlicht 284|Kom je nog 212|Zout 251|Ramen open 236|De lange weg 318|Blauw uur 205|Slaap maar 264' },
   { id: 'zuid', t: 'Zuidwester', a: 'De Kade', j: '2019', kl: '#1F5D6B', hoes: vlak(0, 0, 100, 100, '#DDE6DF') + vlak(0, 36, 100, 20, '#8FB9BC') + vlak(0, 52, 100, 20, '#4C8B95') + vlak(0, 70, 100, 30, '#1F5D6B') + cirkel(74, 17, 6, '#D9782F'), n: 'Windkracht acht 243|Meeuwen 187|Zuidwester 262|Loods 6 221|Ankerplaats 254|Nat haar 196|Terug naar huis 301|Eb 178' },
@@ -22,6 +46,8 @@ const PLATEN = [
   { id: 'rook', t: 'Rookpauze', a: 'Trio Van Laer', j: '1964', kl: '#2F4C8C', hoes: vlak(0, 0, 100, 100, '#2F4C8C') + vlak(12, 12, 24, 76, '#F2EFE6') + vlak(42, 12, 20, 76, '#8EA3D2') + vlak(68, 12, 20, 76, '#E0B13C') + cirkel(24, 30, 7, '#2F4C8C') + cirkel(52, 50, 6, '#F2EFE6') + cirkel(78, 70, 6, '#2F4C8C'), n: 'Kleine zaal 418|Blauw in drieën 297|Laatste ronde 386|Garderobe 254|Van Laer loopt 433' },
   { id: 'neon', t: 'Neonregen', a: 'Kassa 4', j: '1984', kl: '#B23A6C', hoes: vlak(0, 0, 100, 100, '#1D1B33') + vlak(14, 22, 12, 56, '#E4508A') + vlak(44, 22, 12, 56, '#57C6C9') + vlak(74, 22, 12, 56, '#F2C84B') + vlak(0, 84, 100, 1.6, '#E4508A'), n: 'Wachttoon 234|Bandje twee 206|Koplampen 283|Regenjas 212|Aftiteling 301' },
   { id: 'grijs', t: 'Grijs gebied', a: 'Halte Noord', j: '1993', kl: '#55605A', hoes: vlak(0, 0, 100, 100, '#C6CBC6') + vlak(0, 0, 100, 46, '#9BA39D') + vlak(16, 20, 12, 66, '#3A423D') + vlak(36, 32, 18, 54, '#59645D') + vlak(62, 12, 10, 74, '#3A423D') + vlak(78, 44, 14, 42, '#59645D') + vlak(0, 86, 100, 14, '#E5E8E4'), n: 'Beton 243|Trappenhuis 198|Lijn 7 265|Galerij 231|Parkeerdek 276|Ochtendploeg 344' },
+  // Voor de pagina Ontdek: staat nergens in je bibliotheek
+  ...ONTDEK.map(([id, t, a, j, kl, grond, vorm]) => ({ id, t, a, j, kl, hoes: vlak(0, 0, 100, 100, grond) + vorm, n: 'Begin 201|Midden 244|Overgang 187|Draai 262|Slot 305' })),
 ].map((p) => ({ ...p, hoes: hoes(p.hoes) }))
 export const NEPKLEUR: Record<string, string> = Object.fromEntries(PLATEN.map((p) => [p.hoes, p.kl]))
 
@@ -35,10 +61,10 @@ const NUMMERS: any[] = PLATEN.flatMap((p) =>
     return { type: 'track', id: `${p.id}-${i}`, uri: `spotify:track:${p.id}-${i}`, name: naam, duration_ms: Number(sec) * 1000, artists: [artiestVan(p)], album: albumVan(p), disc_number: 1 }
   }),
 )
-const OUD = ['zilver', 'motel', 'rook', 'neon', 'grijs']
+const OUD = ['zilver', 'motel', 'rook', 'neon', 'grijs', ...ONTDEK.map(([id]) => id)]
 const GEWOON = NUMMERS.filter((n) => !OUD.includes(n.album.id))
 const kies = (n: number, van: number, stap: number) => Array.from({ length: n }, (_, i) => GEWOON[(van + i * stap) % GEWOON.length])
-const vanOud = NUMMERS.filter((n) => OUD.includes(n.album.id) && n.id.endsWith('-0'))
+const vanOud = NUMMERS.filter((n) => OUD.slice(0, 5).includes(n.album.id) && n.id.endsWith('-0'))
 const kleurLijst: [string, string, any[], string][] = [
   ['zondag', 'Zondagochtend', kies(12, 19, 13), vlak(0, 0, 100, 100, '#F3E3BE') + cirkel(50, 100, 44, '#DDA33A')],
   ['auto', 'In de auto', kies(14, 8, 17), vlak(0, 0, 100, 100, '#3B4A57') + vlak(46, 30, 8, 70, '#8D9AA5')],
@@ -127,6 +153,8 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
     const p = PLATEN.find((x) => `art-${x.id}` === b)!
     return c === 'albums' ? blad([albumVan(p)], q) : artiestVan(p)
   }
+  const veld = a === 'search' && /album:(.*?)(?: artist:(.*))?$/.exec(q.get('q')!)
+  if (veld) return { albums: { items: PLATEN.filter((p) => p.t === veld[1]).map(albumVan) } }
   if (a === 'search') {
     const z = q.get('q')!.toLowerCase()
     const past = (...x: string[]) => x.some((t) => t.toLowerCase().includes(z))
@@ -165,6 +193,21 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
   return null
 }
 
+/** De muzieksites van papier, in dezelfde vorm als hun echte feeds. Elke site kent een ander deel, en na `nepEditie` zijn er nieuwe stukken. */
+let editie = 0
+export async function nepFeed(url: string) {
+  await new Promise((k) => setTimeout(k, 80))
+  const nieuw = ONTDEK.filter(([, , , j]) => j === '2026')
+  const [v3, pf, sg, tq] = [nieuw.slice(0, 5), nieuw.slice(3, 8), nieuw.slice(7, 11), editie ? nieuw.slice(11) : nieuw.slice(11, 12)]
+  const oud = ONTDEK.filter(([, , , j]) => j !== '2026').slice(0, 6 + editie * 2)
+  const stuk = (kop: string, i: number, soorten: string[], tekst = '') => `<item><title>${kop.replaceAll('&', '&amp;')}</title><link>https://voorbeeld.nl/${encodeURIComponent(kop)}</link><description>${tekst}</description><pubDate>${new Date(Date.now() - i * 86_400_000).toUTCString()}</pubDate>${soorten.map((s) => `<category><![CDATA[${s}]]></category>`).join('')}</item>`
+  if (url.includes('3voor12')) return v3.map(([, t, a], i) => stuk(`Album van de Dag: ${a} - ${t}`, i, ['Album van de dag'], i === 2 ? 'Voor wie met Noor Vesting opgroeide.' : '')).join('')
+  if (url.includes('pitchfork')) return pf.map(([, t, a], i) => stuk(`${a}: ${t}`, i, ['Albums'], i === 4 ? 'Met een gastrol van Ruis &amp; Roet.' : '')).join('')
+  if (url.includes('album-of-the-week')) return sg.map(([, t, a], i) => stuk(`Album Of The Week: ${a} ${t}`, i * 7, ['Album Of The Week', a, ...(i === 1 ? ['Otto Lind'] : [])])).join('')
+  if (url.includes('quietus')) return tq.map(([, t, a], i) => stuk(`${a} – ${t}`, i, ['Reviews'])).join('') + oud.map(([, t, a], i) => stuk(`${t} by ${a} at 50`, i, ['Anniversary'])).join('')
+  throw new Error('404')
+}
+
 /** De Spotify-app op de telefoon, die wel alles mag. */
 async function viaApp<T>(doe: () => Promise<T>) {
   const waar = speler.waar
@@ -192,4 +235,4 @@ export async function nepHier(wat: string, waarde: number, uri: string) {
   await viaApp(() => nepHaal(methode!, `/me/player/${pad}`))
 }
 /** Voor de kliktest: alsof iemand in de Spotify-app een andere speaker koos. */
-if (isProef) Object.assign(globalThis, { nepWaar: (id: string) => void (speler.waar = id), nepTraag: (ms: number) => void (traag = ms) })
+if (isProef) Object.assign(globalThis, { nepWaar: (id: string) => void (speler.waar = id), nepTraag: (ms: number) => void (traag = ms), nepEditie: () => void editie++ })

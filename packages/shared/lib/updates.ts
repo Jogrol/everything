@@ -2,6 +2,7 @@ import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { useEffect } from 'react'
 import { AppState, Platform } from 'react-native'
+import { record } from './log'
 
 /** Vaker dan dit kijken heeft geen zin. */
 const AGAIN = 15 * 60_000
@@ -9,6 +10,14 @@ const AGAIN = 15 * 60_000
 const AWAY = 30 * 60_000
 
 const on = Platform.OS !== 'web' && !__DEV__ && Updates.isEnabled
+
+/** Welke code er draait, voor het logboek: zo is na te gaan of een update is aangekomen. Het nummer is dat van Expo. */
+export function running() {
+  if (!Updates.isEnabled) return 'zonder updates'
+  if (Updates.isEmergencyLaunch) return 'teruggevallen op het installatiebestand, de update startte niet'
+  if (Updates.isEmbeddedLaunch) return 'zoals geïnstalleerd'
+  return `update ${Updates.updateId} van ${Updates.createdAt?.toISOString().slice(0, 16)}`
+}
 
 /**
  * Haalt een nieuwe versie op zonder dat je iets hoeft te installeren. De app kijkt bij het openen en als je
@@ -18,6 +27,7 @@ const on = Platform.OS !== 'web' && !__DEV__ && Updates.isEnabled
 export function useUpdates(calm = false) {
   useEffect(() => {
     if (!on) return
+    record('draait', running())
     let checked = Date.now()
     let left = 0
     let waiting = false

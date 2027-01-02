@@ -64,11 +64,12 @@ export function HartVlak({ maat }: { maat: number }) {
   )
 }
 
-export function AlbumTegel({ a, breed, sub }: { a: Album; breed: number; sub: string }) {
+/** `onder` is een rustige derde regel, `nieuw` zet daar "Nieuw" voor. */
+export function AlbumTegel({ a, breed, sub, onder, nieuw }: { a: Album; breed: number; sub: string; onder?: string; nieuw?: boolean }) {
   const router = useRouter()
   const k = useTone()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${a.titel}, ${sub}`} onPress={() => router.push(`/album/${a.id}`)} style={({ pressed }) => [{ width: breed }, pressed && { opacity: 0.7 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={[a.titel, sub, nieuw && 'nieuw', onder].filter(Boolean).join(', ')} onPress={() => router.push(`/album/${a.id}`)} style={({ pressed }) => [{ width: breed }, pressed && { opacity: 0.7 }]}>
       <Hoes url={a.hoes} maat={breed} schaduw />
       <Txt size={16} weight={550} numberOfLines={1} style={{ marginTop: 10 }}>
         {a.titel}
@@ -76,6 +77,16 @@ export function AlbumTegel({ a, breed, sub }: { a: Album; breed: number; sub: st
       <Txt size={15} numberOfLines={1} color={k.soft}>
         {sub}
       </Txt>
+      {!!onder && (
+        <Txt size={14} numberOfLines={2} color={k.soft} style={{ marginTop: 3 }}>
+          {nieuw && (
+            <Txt size={14} weight={550}>
+              Nieuw.{' '}
+            </Txt>
+          )}
+          {onder}
+        </Txt>
+      )}
     </Pressable>
   )
 }

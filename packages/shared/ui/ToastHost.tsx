@@ -12,7 +12,7 @@ import { useTone } from './tone'
 
 export const TOAST_HEIGHT = 70
 
-/** `atTop` voor een scherm met de bediening onderaan. */
+/** `atTop` voor een scherm met de bediening onderaan; `lift` schuift hem dan omlaag, onder de kop. */
 export function ToastHost({ lift = 0, atTop }: { lift?: number; atTop?: boolean }) {
   const toast = useStore(currentToast)
   // Blijft nog even staan om weg te kunnen schuiven
@@ -39,7 +39,7 @@ function Notice({ toast, gone, onGone, lift, atTop: high }: { toast: Toast; gone
     <Animated.View
       pointerEvents={gone ? 'none' : 'auto'}
       accessibilityLiveRegion="polite"
-      style={[styles.toast, atTop ? { top: top + 8 } : { bottom: aboveBar(bottom) + lift }, { backgroundColor: list ? color.boodschappen : tone.dark ? tone.bar : color.white, boxShadow: tone.toastShadow }, come]}
+      style={[styles.toast, atTop ? { top: top + 8 + (high ? lift : 0) } : { bottom: aboveBar(bottom) + lift }, { backgroundColor: list ? color.boodschappen : tone.dark ? tone.bar : color.white, boxShadow: tone.toastShadow }, come]}
     >
       <Txt size={16} weight={550} color={ink} style={{ flex: 1, lineHeight: 20 }}>
         {toast.text}

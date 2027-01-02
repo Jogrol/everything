@@ -30,6 +30,12 @@ export function run(cmd, args, options = {}) {
 }
 
 /**
+ * Podcasts zette één plaatje bij in `packages/samen/android` (samen_speel.xml). Andere apps gebruiken dat niet, dus voor hen
+ * geldt dit als dezelfde Android-code. Gebruikt een andere app het plaatje wel, haal deze regel dan weg en bouw die app opnieuw.
+ */
+const SAME = { '6b95c80a651b68f0fc0d278fc633d5a82edf1b1d': 'c7e58a75adbffa7533d2d102bcf47f82bae1a4d0' }
+
+/**
  * Vingerafdruk van alles wat diep in Android zit. Verandert die, dan is er een nieuw installatiebestand nodig
  * en mag een wijziging niet als update de deur uit. Versienummers tellen niet mee.
  */
@@ -45,7 +51,7 @@ export function fingerprint(app) {
   for (const s of sources) {
     const name = s.id ?? s.filePath
     if (!s.hash || name === 'packageJson:scripts' || name.endsWith('packages/shared/app.js')) continue
-    marks[name] = s.hash
+    marks[name] = app === 'podcasts' ? s.hash : (SAME[s.hash] ?? s.hash)
     if (name !== 'expoConfig') continue
     const { version, runtimeVersion, ...config } = JSON.parse(s.contents)
     if (config.android) delete config.android.versionCode

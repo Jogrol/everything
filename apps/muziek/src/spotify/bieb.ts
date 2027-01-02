@@ -3,6 +3,7 @@ import { createStore, useStore, type Store } from '@mini/shared/lib/store'
 import { useEffect, useState } from 'react'
 import { SpotifyFout, vraag } from './api'
 import { isProef } from './inlog'
+import type { Voorraad } from '../muziek/ontdek'
 import type { Kaart } from '../muziek/tien'
 import { naarAlbum, naarLijst, naarNummer, type Album, type Artiest, type Lijst, type Nummer } from './vormen'
 
@@ -39,6 +40,8 @@ export const favorieten = bewaard<Nummer[] | null>('favorieten', null)
 export const tien = bewaard<{ deel: string; platen: Kaart[] } | null>('tien', null)
 /** Wat er laatst in de bak lag, nieuwste eerst. */
 export const gezien = bewaard<string[]>('gezien', [])
+/** De albums op de pagina Ontdek; `ontdek.ts` vult ze aan. */
+export const voorraad = bewaard<Voorraad | null>('ontdek', null)
 export const gezocht = bewaard<string[]>('gezocht', [])
 /** De laatste fout bij het laden, tot het weer lukt. */
 export const laadFout = createStore<unknown>(null)
@@ -238,6 +241,7 @@ export function vergeetAlles() {
   favorieten.set(null)
   tien.set(null)
   gezien.set([])
+  voorraad.set(null)
   gezocht.set([])
   bekendeLijsten.set({})
   laadFout.set(null)

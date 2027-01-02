@@ -1,6 +1,6 @@
 import { Refusal } from '@mini/shared/agent/define'
 import { best, plain } from '@mini/shared/agent/find'
-import { albums, alleArtiesten, FAVORIETEN, favorieten, gevolgd, haalAlbum, lijsten, zoek, zoekArtiesten } from '../spotify/bieb'
+import { albums, alleArtiesten, tien, voorraad, FAVORIETEN, favorieten, gevolgd, haalAlbum, lijsten, zoek, zoekArtiesten } from '../spotify/bieb'
 import { nummerNu, speler } from '../spotify/speler'
 import type { Album, Artiest, Lijst, Nummer } from '../spotify/vormen'
 
@@ -32,7 +32,7 @@ export async function vindAlbum(naam?: string, artiest?: string): Promise<Album>
     const n = speeltNu()
     return n.albumId ? (await haalAlbum(n.albumId)).album : mis('Het album van', n.titel)
   }
-  const mijn = (albums.get() ?? []).find((a) => precies(a, naam, artiest))
+  const mijn = [...(albums.get() ?? []), ...(voorraad.get()?.tips ?? []), ...(tien.get()?.platen ?? [])].find((a) => precies(a, naam, artiest))
   if (mijn) return mijn
   const lijst = (await zoek(vraagtekst(naam, artiest))).albums
   return lijst.find((a) => precies(a, naam, artiest)) ?? best(lijst, naam, (a) => a.titel) ?? lijst[0] ?? mis('Het album', naam)
