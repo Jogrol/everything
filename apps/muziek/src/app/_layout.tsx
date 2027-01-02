@@ -14,6 +14,7 @@ import { Bladen } from '../components/Bladen'
 import { laadBieb } from '../spotify/bieb'
 import { beginInlog, useInlog } from '../spotify/inlog'
 import { lokaal } from '../spotify/lokaal'
+import { useOntdekBijhouden } from '../spotify/ontdek'
 import { kijkMee } from '../spotify/speler'
 
 export default function Layout() {
@@ -52,6 +53,7 @@ export default function Layout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
           <Stack.Protected guard={binnen}>
+            <Stack.Screen name="ontdek" dangerouslySingular />
             <Stack.Screen name="bibliotheek" dangerouslySingular />
             <Stack.Screen name="album/[id]" dangerouslySingular />
             <Stack.Screen name="lijst/[id]" dangerouslySingular />
@@ -64,8 +66,15 @@ export default function Layout() {
         <Balk />
         <ToastHost atTop={pad === '/draaitafel'} />
         <Bladen />
+        {binnen && <Ontdekt />}
       </View>
       </ToneContext>
     </AppShell>
   )
+}
+
+/** Pas als je binnen bent, want zonder Spotify valt er niets op te zoeken. */
+function Ontdekt() {
+  useOntdekBijhouden()
+  return null
 }

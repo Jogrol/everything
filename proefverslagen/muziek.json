@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T06:08",
- "code": "1ed084cacb8e4fd2372d6a771bc5f40c04525806",
- "schermen": "Nagebootste telefoon met verzonnen gegevens: Polsslag (Vandaag, Verloop, terugknop, Sporten), Muziek (draaitafel, terug, albums met de balk, weer naar de draaitafel), Financien (Alle posten en terug), Recepten (recept open en dicht, alle recepten). De beweging zelf beeld voor beeld in de browser. Boodschappen en Taken krijgen alleen de opkomende balk en de draaiende plus en zijn niet apart bekeken",
- "koppeling": "Geen wijziging aan koppelingen; alles met verzonnen gegevens",
- "nagekeken": "Een andere Claude dan de bouwer las de wijziging met frisse blik en vond een zeldzame fout in Muziek en een klein schoonheidsfoutje; beide hersteld",
- "niet": "echte telefoon en hoe vloeiend het daar voelt, echte Spotify, Garmin en Thuis, de stand minder beweging"
+ "datum": "2027-01-02T06:20",
+ "code": "8597efe242e54b92c1940eae11c5746bfbec5e7f",
+ "schermen": "Nagebootste telefoon met verzonnen platen: startpagina met de regel Ontdek, Ontdek zelf met scrollen, albumpagina met recensielink. Door de bouwer in de browser: ook Niet voor mij met Zet terug, donker, 360x640 en liggend",
+ "koppeling": "Het lezen van de sites is gedraaid op echte feeds van 3voor12, Stereogum, The Quietus en Bandcamp Daily. Pitchfork en The Guardian niet, die weigeren onze server; valt een site uit dan gaan de andere door. Zoeken bij echte Spotify niet geprobeerd",
+ "nagekeken": "Een andere Claude dan de bouwer las de code en bekeek hem op de nagebootste telefoon; een te vaak herhaalde poging is begrensd tot eens per uur",
+ "niet": "echte telefoon, echte Spotify, feeds van Pitchfork en The Guardian, feeds ophalen vanaf Android"
 }

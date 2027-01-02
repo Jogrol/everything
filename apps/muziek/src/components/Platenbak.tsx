@@ -22,6 +22,7 @@ import { albumPlaat, leg, useSpeler, wissel } from '../spotify/speler'
 import { tienAndere, useTienBijhouden, vooraan } from '../spotify/tien'
 import { Hoes, Melding, styles } from './Basis'
 import { MiniPlaat } from './MiniPlaat'
+import { NaarOntdek } from './Ontdek'
 import { TABS, tabStand, type Tab } from './tabStand'
 import { Vlak } from './Vlak'
 import { useVoet } from './Voet'
@@ -124,6 +125,7 @@ export function Platenbak() {
             )}
           </View>
         )}
+        <NaarOntdek />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 }}>
           {TABS.map(([id, naam]) => (
             <Tap
