@@ -4,10 +4,10 @@ import { isoDate, longDate, parseIso, shift } from '@mini/shared/todos/dates'
 import { antwoord, blanco, conceptVan, Kan, kerenVoor, verwijder, voegToe, wijzig, type Concept, type Gedaan, type Keren } from './agenda/bewerk'
 import { dagVan, minuten, tegelijk, uur, wanneer, type Afspraak } from './agenda/dag'
 import { herhaalNamen, inWoorden, type Herhaal } from './agenda/regel'
-import { agendas, begin, dag, kiesDag, leesTussen, mislukt, staatAan, toegang, vind, zetAan, zichtbaar, zoek } from './agenda/stand'
+import { agendas, begin, dag, leesTussen, mislukt, staatAan, toegang, vind, zetAan, zichtbaar, zoek } from './agenda/stand'
 import { telefoon } from './agenda/telefoon'
 import type { Antwoord } from './agenda/vormen'
-import { blad, gaNaar, maand, nieuw, open, sluit, toonDag } from './blad'
+import { blad, eenDag, gaNaar, kiesAlles, kiesEenDag, maand, nieuw, open, sluit, toonDag } from './blad'
 
 /** Alles wat je in Agenda kunt doen, voor Claude. Roept dezelfde functies aan als de knoppen. */
 
@@ -69,12 +69,12 @@ async function pak(id: string) {
 
 const klaar = (g: Gedaan, said: string, result: object = {}): Done => ({ result: { gedaan: true, ...result }, said, ...(g.terug && { back: { label: 'Zet terug', run: g.terug } }) })
 
-/** Laat de dag zien en onthoudt waar je was. */
-function ga(iso: string) {
-  const was = dag.get()
+/** Laat de dag zien, of de hele week of maand eromheen, en onthoudt waar je was. */
+function ga(iso: string, toon = kiesEenDag) {
+  const [was, wasEenDag] = [dag.get(), eenDag.get()]
   sluit()
-  kiesDag(iso)
-  return { label: 'Terug', run: () => (sluit(), kiesDag(was)) } as const
+  toon(iso)
+  return { label: 'Terug', run: () => (sluit(), (wasEenDag ? kiesEenDag : kiesAlles)(was)) } as const
 }
 
 const bekijk = defineAction({
@@ -107,13 +107,13 @@ const zoekActie = defineAction({
 
 const toonDagActie = defineAction({
   name: 'toon_dag',
-  description: 'Laat in de app een dag zien, met de week of de hele maand erboven.',
-  input: { datum: DAG, weergave: { type: 'string', options: ['week', 'maand'], optional: true, description: 'Weglaten houdt wat er staat' } },
-  run: met(async ({ datum, weergave }) => {
+  description: 'Laat in de app een dag zien, of alle afspraken van de hele week of maand waar die dag in valt.',
+  input: { datum: DAG, weergave: { type: 'string', options: ['week', 'maand'], optional: true, description: 'Weglaten houdt wat er staat' }, alles: { type: 'boolean', optional: true, description: 'Waar: de lijst toont alles van die week of maand. Weglaten toont alleen de dag zelf.' } },
+  run: met(async ({ datum, weergave, alles }) => {
     const was = maand.get()
-    const terug = ga(isDag(datum))
+    const terug = ga(isDag(datum), alles ? kiesAlles : kiesEenDag)
     if (weergave) maand.set(weergave === 'maand')
-    return { result: { open: datum }, said: `opende ${longDate(datum)}`, back: { label: 'Terug', run: () => (maand.set(was), terug.run()) } }
+    return { result: { open: datum }, said: alles ? `opende de ${maand.get() ? 'maand' : 'week'} van ${longDate(datum)}` : `opende ${longDate(datum)}`, back: { label: 'Terug', run: () => (maand.set(was), terug.run()) } }
   }),
 })
 

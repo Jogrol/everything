@@ -1,12 +1,15 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
 //! Tekent Rust. De wijzerplaat en het keuzescherm gebruiken dezelfde tekening.
 class Plaat {
     private const GEEL = 0xFFAA00;
-    private const GRONDLIJN = { :tijd => 142, :datum => 62, :waarde => 199, :onder => 228 };
+    // Zoveel pixels schuiven de cijfers van de tijd in elkaar.
+    private const TIJD_DICHT = 5;
+    private const GRONDLIJN = { :tijd => 140, :datum => 62, :waarde => 199, :onder => 223 };
     private const VAK_X = [58, 130, 202] as Array<Number>;
     // Tekens in het icoonlettertype, in de volgorde van Keuzes.
     private const ICOON = ["a", "b", "c", "d", "e", "f", "g"] as Array<String>;
@@ -37,9 +40,10 @@ class Plaat {
         var grond = donker ? 0x000000 : 0xFFFFFF;
         var inkt = donker ? 0xFFFFFF : 0x000000;
         var zacht = donker ? 0xAAAAAA : 0x555555;
-        var rood = donker ? 0xFF5555 : 0xAA0000;
-        var teal = donker ? 0x55AAAA : 0x005555;
-        var blauw = donker ? 0x55AAFF : 0x0055AA;
+        // Alle kleuren zijn duidelijk licht of donker, zodat ze ook in zwart-wit goed afsteken.
+        var rood = donker ? 0xFFAAAA : 0xAA0000;
+        var teal = donker ? 0x55FFFF : 0x005555;
+        var blauw = donker ? 0xAAFFFF : 0x0055AA;
         var kiest = kies >= 0;
 
         dc.setColor(inkt, grond);
@@ -50,22 +54,26 @@ class Plaat {
             dc.setColor(GEEL, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(5);
             dc.drawArc(130, 130, 127, Graphics.ARC_CLOCKWISE, 90, (450 - seconde * 6) % 360);
+            // Geel valt weg op wit als de kleuren uitstaan; het punt aan het eind niet.
+            var hoek = Math.toRadians(seconde * 6);
+            dc.setColor(inkt, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(130 + 126 * Math.sin(hoek), 130 - 126 * Math.cos(hoek), 4);
         }
 
         if (kiest) {
             tekst(dc, 130, 36, kies == 4 ? "Uiterlijk" : "Kies een vak", inkt);
         } else {
-            status(dc, stand, zacht);
+            status(dc, stand, inkt);
         }
 
         var datum = Gegevens.datum(false);
         if (dc.getTextWidthInPixels(datum, _tekst) > 190) {
             datum = Gegevens.datum(true);
         }
-        tekst(dc, 130, GRONDLIJN[:datum], datum, zacht);
-        regel(dc, _tijd, 130, GRONDLIJN[:tijd], Gegevens.tijd(), kiest ? zacht : inkt);
+        tekst(dc, 130, GRONDLIJN[:datum], datum, kiest ? zacht : inkt);
+        tekenTijd(dc, Gegevens.tijd(), kiest ? zacht : inkt);
 
-        var kleuren = [rood, teal, zacht, zacht, blauw, rood, teal] as Array<Number>;
+        var kleuren = [rood, teal, inkt, inkt, blauw, rood, teal] as Array<Number>;
         for (var i = 0; i < 3; i++) {
             var soort = Keuzes.vakken[i];
             var x = VAK_X[i];
@@ -73,8 +81,7 @@ class Plaat {
             var waardeKleur = inkt;
             var teken = ICOON[soort];
             if (kies == i) {
-                dc.setColor(GEEL, Graphics.COLOR_TRANSPARENT);
-                dc.fillRoundedRectangle(x - 35, 152, 70, 56, 12);
+                keuzevlak(dc, x - 35, 152, 70, 56, inkt);
                 kleur = 0x000000;
                 waardeKleur = 0x000000;
             } else if (kiest) {
@@ -103,8 +110,7 @@ class Plaat {
             onder = Keuzes.onder == Keuzes.ZON ? "Zon" : "Leeg";
         }
         if (kies >= 3) {
-            dc.setColor(GEEL, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(46, 210, 168, 26, 12);
+            keuzevlak(dc, -15, 203, 290, 28, inkt);
             onderKleur = 0x000000;
         }
         tekst(dc, 130, GRONDLIJN[:onder], onder, onderKleur);
@@ -140,6 +146,32 @@ class Plaat {
             }
             x += tussen;
         }
+    }
+
+    //! Per cijfer, want met een krappe letterafstand kapt het horloge het laatste cijfer af.
+    private function tekenTijd(dc as Dc, s as String, kleur as Number) as Void {
+        var tekens = s.toCharArray();
+        var breed = -TIJD_DICHT * (tekens.size() - 1);
+        for (var i = 0; i < tekens.size(); i++) {
+            breed += dc.getTextWidthInPixels(tekens[i].toString(), _tijd);
+        }
+        var x = 130 - breed / 2;
+        var y = GRONDLIJN[:tijd] - Graphics.getFontAscent(_tijd);
+        dc.setColor(kleur, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < tekens.size(); i++) {
+            var teken = tekens[i].toString();
+            dc.drawText(x, y, _tijd, teken, Graphics.TEXT_JUSTIFY_LEFT);
+            x += dc.getTextWidthInPixels(teken, _tijd) - TIJD_DICHT;
+        }
+    }
+
+    //! Geel met een rand, zodat je ook zonder kleur ziet wat gekozen is.
+    private function keuzevlak(dc as Dc, x as Number, y as Number, breed as Number, hoog as Number, rand as Number) as Void {
+        dc.setColor(GEEL, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(x, y, breed, hoog, 12);
+        dc.setColor(rand, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        dc.drawRoundedRectangle(x + 1, y + 1, breed - 2, hoog - 2, 12);
     }
 
     private function icoon(dc as Dc, x as Number, y as Number, teken as String, kleur as Number) as Void {

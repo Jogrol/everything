@@ -2,8 +2,8 @@ import { Icon } from '@mini/shared/ui/Icon'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { dagBegin, duur, uur, wanneer, type Regel, type Stuk } from '../agenda/dag'
-import { isoDate } from '@mini/shared/todos/dates'
+import { dagBegin, dagVan, duur, uur, wanneer, type Regel, type Stuk } from '../agenda/dag'
+import { isoDate, longDate } from '@mini/shared/todos/dates'
 
 /** Waar het staat, als het niet je eigen agenda is. */
 const bron = (s: Stuk) => (s.a.agenda.hoofd ? '' : s.a.agenda.naam)
@@ -14,11 +14,17 @@ function tijden({ a, van, tot, heel }: Stuk) {
   return [van === 0 && a.begin < dagBegin(isoDate(new Date(a.eind))) ? 'Tot' : uur(van), doorTot ? 'morgen' : uur(tot)]
 }
 
-/** Een afspraak in de lijst van een dag. */
-export function Rij({ stuk, voorbij, onOpen }: { stuk: Stuk; voorbij?: boolean; onOpen: () => void }) {
+/** Loopt iets dagen door, dan staat het maar één keer in de lijst van een week of maand. */
+const totEnMet = ({ a }: Stuk) => {
+  const laatste = isoDate(new Date(a.eind - 1))
+  return a.heel && laatste !== dagVan(a) ? `Tot en met ${longDate(laatste)}` : ''
+}
+
+/** Een afspraak in de lijst. `eenKeer`: hij staat niet ook nog op de andere dagen dat hij duurt. */
+export function Rij({ stuk, voorbij, eenKeer, onOpen }: { stuk: Stuk; voorbij?: boolean; eenKeer?: boolean; onOpen: () => void }) {
   const { a } = stuk
   const [van, tot] = tijden(stuk)
-  const sub = a.plek && !a.gesprek ? a.plek : a.gesprek ? 'Online' : ''
+  const sub = [eenKeer && totEnMet(stuk), a.gesprek ? 'Online' : a.plek].filter(Boolean).join(', ')
   const ink = voorbij ? color.soft : color.ink
   const vraag = a.uitnodiging && !a.antwoord
   return (

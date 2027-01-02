@@ -7,8 +7,8 @@ export interface StrookStand {
   uit?: boolean
   boven?: string
   onder?: string
-  /** Adres achter de plus, en hoe een schermlezer die noemt. */
-  plus?: { open: string; label: string }
+  /** Adres achter de ronde knop, hoe een schermlezer die noemt, en een andere tekening dan de plus. */
+  plus?: { open: string; label: string; beeld?: 'samen_speel' }
 }
 
 /** Eén regel van een app, met een plus om meteen iets toe te voegen. */
@@ -33,7 +33,7 @@ export const Strook = (p: StrookStand) => {
       {plus ? (
         <Box modifiers={[fillMaxSize()]} contentAlignment="centerEnd">
           <Box modifiers={[size(46, 46), cornerRadius(23), background('#F1F2F0'), openURL(plus.open)]} contentAlignment="center">
-            <Image source={{ uri: 'samen_plus' }} tint="#17191B" modifiers={[size(24, 24)]} contentDescription={plus.label} />
+            <Image source={{ uri: plus.beeld ?? 'samen_plus' }} tint="#17191B" modifiers={[size(24, 24)]} contentDescription={plus.label} />
           </Box>
         </Box>
       ) : null}

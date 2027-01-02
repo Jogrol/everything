@@ -1,0 +1,16 @@
+<resources>
+    <strings>
+        <string id="AppName">Polsslag</string>
+    </strings>
+    <drawables>
+        <bitmap id="LauncherIcon" filename="drawables/launcher.png"/>
+    </drawables>
+    <fonts>
+        <font id="Groot" filename="fonts/groot.fnt" antialias="true"/>
+        <font id="Band" filename="fonts/band.fnt" antialias="true"/>
+        <font id="Kop" filename="fonts/kop.fnt" antialias="true"/>
+        <font id="Midden" filename="fonts/midden.fnt" antialias="true"/>
+        <font id="Klein" filename="fonts/klein.fnt" antialias="true"/>
+        <font id="Icoon" filename="fonts/icoon.fnt" antialias="true"/>
+    </fonts>
+</resources>

@@ -1,7 +1,7 @@
 import { createStore, useStore } from '@mini/shared/lib/store'
 import { useEffect } from 'react'
 import { hoesKleuren } from '../spotify/lokaal'
-import { kiesKleur, RUSTIG, tintVan, type Tint } from './kleur'
+import { kiesKleur, RUSTIG, tintVan, type Tint } from '@mini/shared/lib/tint'
 
 const bekend = createStore<Record<string, Tint>>({})
 const gevraagd = new Set<string>()

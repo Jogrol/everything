@@ -1,5 +1,7 @@
 # Mini apps
 
+`main` is de hoofdversie. Hoe we werken staat in [CLAUDE.md](CLAUDE.md).
+
 Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze delen één huisstijl en dezelfde gegevens als Thuis.
 
 | App | Map | Pakket | Kleur |
@@ -10,8 +12,11 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Taken | `apps/taken` | `nl.jogrol.taken` | blauw |
 | Babyfoon | `apps/babyfoon` | `nl.jogrol.babyfoon` | aubergine |
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
+| Doek | `apps/doek` | `nl.jogrol.doek` | bijna zwart met gordijnroze |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
+| Podcasts | `apps/podcasts` | `nl.jogrol.podcasts` | pistache, de speler kleurt mee met de podcast |
 | Agenda | `apps/agenda` | `nl.jogrol.agenda` | lichtblauw |
+| Landjepik | `apps/landjepik` | `nl.jogrol.landjepik` | lichtblauw, elk veroverd stuk een eigen lichte tint |
 
 ## Zo zit het in elkaar
 
@@ -46,7 +51,7 @@ De zwevende balk onderin lijkt op elk scherm dezelfde te blijven. Geef hem aan `
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda, doek, podcasts, landjepik; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -91,7 +96,7 @@ npx eas-cli@latest login             # één keer per computer; met --device keu
 npm run stuur -- taken "Kalender begint op maandag"    # of meer namen, of: alle
 ```
 
-De opdracht controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
+De opdracht stuurt alleen wat op `main` staat. Hij controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
 
 **Een installatiebestand maken**, bij een nieuwe app, een ander icoon, een nieuw pakket met Android-code of een nieuwe versie van Expo:
 
@@ -143,6 +148,7 @@ Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is he
 
 - **Spotify loopt achter**: na een opdracht meldt Spotify nog seconden de oude stand. `speler.ts` houdt daarom tot tien seconden vast aan wat je koos (`verwacht`). Wat er gebeurt staat in het logboek: Uit je Spotify, Deel logboek.
 - **De platenbak** is de startpagina: tien albums uit je likes (bewaarde albums, en albums waar je een nummer van bewaarde), elke dag om 6:00 en 18:00 andere. De regels staan in `src/muziek/tien.ts`, het ophalen in `src/spotify/tien.ts`. Lijsten, albums, artiesten en nummers zitten een tik verder in `/bibliotheek`.
+- **Ontdek** toont twintig albums van buiten je eigen kast. De telefoon leest zelf de openbare feeds van 3voor12, Pitchfork, The Guardian, Stereogum, The Quietus en Bandcamp Daily (`src/muziek/recensies.ts`), kijkt welke artiesten uit je likes in een stuk genoemd worden (`src/muziek/ontdek.ts`) en zoekt het album op bij Spotify (`src/spotify/ontdek.ts`). Oude albums komen uit terugblikken van die sites en uit `klassiekers.ts`. Om de twee dagen komen er zeven bij, bij het openen van de app. Je likes verlaten de telefoon niet. Hoeveel elke site gaf staat in het logboek (`ontdek bronnen`); valt er een uit, dan gaat de rest door.
 - **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
 - **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
 - **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.
@@ -171,6 +177,40 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 - **Nog niet**: Claude kan deze gegevens niet lezen. Ze staan alleen op de telefoon, want wat in Thuis staat ziet het hele huishouden.
 - **Claude** leest alleen mee als je dat in de app aanzet (Verloop, "Claude in deze app"), en alleen terwijl de app open is. Ontkoppelen en de sleutel blijven bij jou.
 
+## Doek
+
+Ontdekken wat er te doen is: veeg door trailers en cabaret. Zonder inlog te gebruiken; de login van Thuis wordt overgenomen zodat Claude hem kan bedienen.
+
+- De telefoon haalt alles zelf op (`src/stand.ts`): trailers hooguit elke drie uur, elk theater één keer per dag. Alles staat alleen op de telefoon, er is geen server. De feeds van YouTube geven soms uren 503; daarom begint een nieuwe installatie met `src/voorraad.json`. Ververs die af en toe met `npm run trailers`.
+- Er is één YouTube-speler boven de kaarten (`components/Speler.tsx`). De regels van YouTube: nooit iets op de speler, nooit twee tegelijk, en de app stuurt zijn pakketnaam mee als Referer. Geluid staat uit tot je het aanzet.
+- Zet in agenda schrijft in de agenda van de telefoon, bij voorkeur die van Google (`src/agenda.ts`). De theaters geven geen eindtijd, daarom rekent hij twee uur.
+- In de browser uitproberen: `npm run doek` en daarnaast `node scripts/doorgeef.mjs`. Theaters en YouTube staan rechtstreeks ophalen vanuit een webpagina niet toe; op de telefoon speelt dat niet.
+- Nog niet erin: bioscooptijden, premièredata, concerten en Spotify.
+
+## Uitagenda
+
+`packages/shared/uit/` leest de cabaretagenda van de Verkadefabriek, Theater aan de Parade en Carré, zonder AI en hooguit één keer per dag per theater. De app Doek gebruikt dit.
+
+- `npm run cabaret` haalt alles op en schrijft `.uit/cabaret.json`. Dat bestand hoort niet in git: het is informatie van de theaters, voor eigen gebruik.
+- Een theater erbij is een blokje in `bronnen.ts`. Lukt het lezen van een theater niet, dan blijft zijn vorige lijst staan (`agenda.ts`).
+- `npm run trailers` leest de openbare feeds van tien YouTube-kanalen (`trailers.ts`) naar `.uit/trailers.json`. Een feed geeft de nieuwste vijftien video's; oudere blijven bewaard, dus de voorraad groeit. Geen sleutel nodig.
+- De code werkt ook op de telefoon, dus de app kan zelf elke dag kijken en er is geen server nodig.
+- De Kleine Komedie en het Parktheater weren automatische bezoekers. Omzeil dat niet.
+- Dit zijn geen officiële koppelingen. Meldt een bron dat de site veranderd is, pas dan `bronnen.ts` aan en zet het geval in `tests/uit.test.ts`.
+
+## Podcasts
+
+Een eigen speler op de open adressen (RSS) van podcasts. Wat alleen in Spotify staat, kan hier niet. Staat los van Thuis, op het uitschrijven na.
+
+- **Zoeken** gaat via Apple (`src/feed/apple.ts`), zonder sleutel. Je kunt ook het adres van een feed plakken. Een feed is soms 8 MB: `src/feed/lees.ts` leest hem zonder XML-boom.
+- **Het geluid** zit in `modules/afspeler` (Media3): speelt door met het scherm uit, slaat stiltes over en onthoudt zelf waar je was, ook als Android de app stopt. `src/speler.ts` is de baas over rij, slaaptimer en Sonos en haalt bij het openen de stand van de speler op (`bij`).
+- **Tekst** levert een maker soms mee (`src/feed/tekst.ts` leest SRT, VTT en JSON). Reclame schuift de tekst op; de app schat hoeveel, en anders zet je hem gelijk door de zin aan te tikken die je hoort.
+- **Zonder tekst** schrijft de functie in `server/podcasts` hem op aanvraag uit. Dat kost geld per aflevering en gebeurt dus nooit vanzelf. Claude kan ook zelf samenvatten, met `lees_tekst` en `zet_samenvatting`.
+- **Sonos** (`src/sonos/`) gaat rechtstreeks over je wifi, niet via een officiële koppeling. In de Sonos-app moet UPnP aan staan, onder Account, Privacy en beveiliging. De telefoon geeft de volgende aflevering vooraf door, zodat hij ook dicht doorspeelt.
+- **De balk onderin** (`src/components/Onderbalk.tsx`) ligt één keer in de schil: op het begin met zoeken en afspelen, tijdens het bladeren met wat er speelt. De speler, meelezen en panelen hebben hun eigen bediening, daar zakt hij weg.
+- **Overnemen uit Spotify** is eenmalig en leest alleen welke podcasts je volgt. Zet `podcasts://login` als Redirect URI bij de Spotify-app van Muziek.
+- **In de browser** mag je feeds niet rechtstreeks lezen: draai `node scripts/doorgeef-podcasts.mjs` ernaast. Die heeft ook een verzonnen podcast met geluid, hoofdstukken en tekst op `http://localhost:8098/proef/feed.xml`.
+
 ## Agenda
 
 Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en geen server: de app leest en schrijft in de agenda-opslag van Android, en Google en Outlook houden die zelf bij.
@@ -178,10 +218,20 @@ Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en 
 - **Google** heen en terug: wat je hier toevoegt of wijzigt, brengt Google naar je account. Google Agenda moet op de telefoon staan, met *Instellingen, Algemeen, Google Agenda-gegevens delen met andere apps* aan.
 - **Outlook** alleen lezen. Het verschijnt zodra in de Outlook-app bij het werkaccount *Agenda's synchroniseren* aan staat. De app schrijft alleen in agenda's van Google (`schrijfbaar` in `dag.ts`), ook als Android meer toestaat.
 - **`modules/telefoonagenda`** is het stukje Android, `src/agenda/telefoon.ts` de ingang ervan. In de browser en in de tests vervangt `nep.ts` die, met verzonnen afspraken. `?toegang`, `?dicht` en `?leeg` achter het adres tonen de andere beginschermen.
+- **De lijst** toont de hele week of maand (`periode` in `dag.ts`), met wat voorbij is opgevouwen onderaan. Tik op een dag voor alleen die dag, met de vrije tijd ertussen; nog een tik of *Hele week* brengt alles terug. Vegen gaat naar de volgende week, maand of dag, net wat er staat.
 - **Een reeks** wijzig je voor deze keer, deze en alles erna, of alle keren (`bewerk.ts`). Een reeks die op meer dagen valt kan niet in zijn geheel naar een andere dag. De regels staan in `regel.ts`.
 - **Verwijderen** gebeurt pas als de melding met *Zet terug* weg is of je de app verlaat. Zo komt een afspraak met gasten heel terug.
 - **Claude** bedient de app met `src/acties.ts`, als je in een van de Thuis-apps bent ingelogd. Claude ziet alleen agenda's die in de app aan staan. Een wijziging die klaarlag terwijl de app dicht was, voert de app niet alsnog uit: Claude doet dat dan zelf via Google.
 - **Nog niet**: sporten uit Polsslag. Die staan alleen in Polsslag en zijn daar nog niet te lezen voor andere apps.
+
+## Landjepik
+
+Een spel in de stijl van Xonix: trek een lijn door het water, sluit een stuk af en blijf uit de buurt van de ballen. Bij 75% heb je het level gehaald.
+
+- **De regels** staan zonder scherm in `src/spel/regels.ts`, in vakjes en seconden. Hoe moeilijk een level is, bepaalt het begin van `maakSpel`.
+- **Het scherm** (`Bord.tsx`) leest de regels elk beeld. Ballen, speler en lijn bewegen via gedeelde waarden zonder dat React opnieuw tekent; het land wordt alleen opnieuw getekend als er een stuk bij komt.
+- **Bewaren**: je verste level en de instellingen staan alleen op de telefoon. Een spel dat loopt, is weg als Android de app afsluit.
+- **Claude** kan een level klaarzetten, pauzeren, stoppen, instellingen wijzigen en opnieuw beginnen (`src/claude/acties.ts`). Sturen kan alleen jij: dat vraagt reacties binnen een fractie van een seconde. De app heeft geen inlogscherm en neemt de login over van een andere app op de telefoon.
 
 ## Een app erbij
 
