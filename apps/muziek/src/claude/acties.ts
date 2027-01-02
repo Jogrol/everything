@@ -10,6 +10,7 @@ import { bakTekst } from '../muziek/tien'
 import { uitleg } from '../spotify/api'
 import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, tien, voorraad, zetInLijst, zoek } from '../spotify/bieb'
 import { inlog } from '../spotify/inlog'
+import { leesplekken } from '../muziek/artikel'
 import { nietVoorMij, vulAan } from '../spotify/ontdek'
 import * as sp from '../spotify/speler'
 import { tienAndere, vooraan, zorgTien } from '../spotify/tien'
@@ -166,14 +167,14 @@ const nietVoorMijActie = defineAction({
 
 const leesRecensie = defineAction({
   name: 'lees_recensie',
-  description: 'Opent op de telefoon de recensie bij een album op Ontdek, en geeft de links terug.',
+  description: 'Opent op de telefoon de recensie of het artikel bij een album op Ontdek, en geeft alle links terug. Weet niemand er iets over, dan opent een zoekopdracht.',
   input: { naam: tipNaam },
   run: met(async ({ naam }) => {
     const tip = vindTip(naam)
-    if (!tip.lees.length) throw new Refusal(`Bij ${tip.titel} hoort geen recensie, het is een klassieker.`)
+    const lees = leesplekken(tip)
     ga(`/album/${tip.id}`)
-    await Linking.openURL(tip.lees[0]!.link)
-    return { result: { album: tip.titel, recensies: tip.lees }, said: `opende ${tip.lees[0]!.bron} over ${tip.titel}` }
+    await Linking.openURL(lees[0]!.link)
+    return { result: { album: tip.titel, recensies: lees }, said: lees[0]!.bron ? `opende ${lees[0]!.bron} over ${tip.titel}` : `zocht een recensie van ${tip.titel}` }
   }),
 })
 

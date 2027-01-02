@@ -197,6 +197,11 @@ export async function nepHaal(methode: string, adres: string, lijf?: any): Promi
 let editie = 0
 export async function nepFeed(url: string) {
   await new Promise((k) => setTimeout(k, 80))
+  if (url.includes('wikipedia')) {
+    // Van een album is er geen artikel, zodat ook de zoeklink te zien is
+    const p = ONTDEK.find(([, t]) => t !== 'Wolkenfabriek' && decodeURIComponent(url).includes(t))
+    return JSON.stringify({ query: { pages: p ? { 1: { title: p[1], description: `${p[3]} studio album by ${p[2]}`, fullurl: `https://en.wikipedia.org/wiki/${encodeURIComponent(p[1])}` } } : {} } })
+  }
   const nieuw = ONTDEK.filter(([, , , j]) => j === '2026')
   const [v3, pf, sg, tq] = [nieuw.slice(0, 5), nieuw.slice(3, 8), nieuw.slice(7, 11), editie ? nieuw.slice(11) : nieuw.slice(11, 12)]
   const oud = ONTDEK.filter(([, , , j]) => j !== '2026').slice(0, 6 + editie * 2)

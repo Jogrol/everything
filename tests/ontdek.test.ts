@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { kiesArtikel, leesLabel, leesplekken } from '../apps/muziek/src/muziek/artikel'
 import { KLASSIEKERS } from '../apps/muziek/src/muziek/klassiekers'
-import { aangevuld, isVroeger, nodig, omEnOm, PLEK, verdeel, voegToe, waarom, weeg, type Tip, type Vak } from '../apps/muziek/src/muziek/ontdek'
+import { aangevuld, isVroeger, metNieuweStukken, nodig, omEnOm, PLEK, verdeel, voegToe, waarom, weeg, type Tip, type Vak } from '../apps/muziek/src/muziek/ontdek'
 import { BRONNEN, leesFeed, SAMEN, type Vermelding } from '../apps/muziek/src/muziek/recensies'
 
-const stuk = (kop: string, soorten: string[] = [], tekst = '') =>
-  `<item>\n<title>${kop}</title><link>https://site.nl/x</link><pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate>${soorten.map((s) => `<category><![CDATA[${s}]]></category>`).join('')}<description><![CDATA[<p>${tekst}</p>]]></description></item>`
+const stuk = (kop: string, soorten: string[] = [], tekst = '', link = 'https://site.nl/x') =>
+  `<item>\n<title>${kop}</title><link>${link}</link><pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate>${soorten.map((s) => `<category><![CDATA[${s}]]></category>`).join('')}<description><![CDATA[<p>${tekst}</p>]]></description></item>`
 const lees = (bron: string, ...stukken: string[]) => leesFeed(stukken.join(''), BRONNEN.find((b) => b.naam === bron)!).map((v) => [v.artiest, v.titel, !!v.terug])
 
 describe('recensies lezen', () => {
@@ -19,6 +20,11 @@ describe('recensies lezen', () => {
     expect(lees('The Guardian', stuk('Naam: Titel review – een zin over de plaat'), stuk('Naam: Titel album review | Genre'), stuk('De beste platen van het jaar'))).toEqual([['Naam', 'Titel', false], ['Naam', 'Titel', false]])
     expect(lees('The Quietus', stuk('Naam – Titel', ['Reviews']), stuk('Titel by Naam at 50', ['Anniversary']), stuk('Naam – nieuws', ['News']))).toEqual([['Naam', 'Titel', false], ['Naam', 'Titel', true]])
     expect(lees('Bandcamp Daily', stuk('Naam, “Titel”', ['Album of the Day']), stuk('Various Artists, “Titel”', ['Album of the Day']), stuk('The Best Jazz', ['Best of 2026']))).toEqual([['Naam', 'Titel', false]])
+  })
+  it('Written in Music en Aquarium Drunkard: alleen albums', () => {
+    const wim = 'https://writteninmusic.com/albumrecensie/x/'
+    expect(lees('Written in Music', stuk('R.E.M. &#8211; Up', ['Alternative'], '', wim), stuk('R.E.M. &#8211; Up (EN)', [], '', wim), stuk('Naam - brengt iets uit', [], '', 'https://writteninmusic.com/nieuws/x/'))).toEqual([['R.E.M.', 'Up', false]])
+    expect(lees('Aquarium Drunkard', stuk('Misha Panfilov Septet :: Live in Leipzig and Berlin', ['Jazz', 'Misha Panfilov']), stuk('Kali Malone :: The Aquarium Drunkard Interview', ['Kali Malone', 'The AD Interview']), stuk('Political Music :: Catching Up With Horse Lords', ['Horse Lords']), stuk('Kolumbo :: Frankie’s Christmas', ['Holiday', 'Kolumbo']), stuk('Videodrome :: Een film', ['Videodrome']))).toEqual([['Misha Panfilov Septet', 'Live in Leipzig and Berlin', false], ['Kali Malone', null, false]])
   })
   it('struikelt niet over rommel', () => {
     expect(leesFeed('<html>storing</html>', BRONNEN[0]!)).toEqual([])
@@ -44,6 +50,23 @@ describe('wat bij je past', () => {
     expect(d.hip.map((k) => k.artiest)).toEqual(['M1', 'S1', 'M2'])
     expect(d.vroeger.map((k) => k.artiest)).toEqual(['O'])
     expect(omEnOm([])).toEqual([])
+  })
+})
+
+describe('overal iets te lezen', () => {
+  const antwoord = (...p: [string, string][]) => ({ query: { pages: Object.fromEntries(p.map(([title, description], i) => [i, { title, description, fullurl: `https://en.wikipedia.org/wiki/${i}` }])) } })
+  it('kiest op Wikipedia alleen het artikel over het album', () => {
+    expect(kiesArtikel(antwoord(['Television (band)', 'American rock band'], ['Marquee Moon', '1977 studio album by Television']), 'Marquee Moon (Remastered)', 'Television')).toBe('https://en.wikipedia.org/wiki/1')
+    expect(kiesArtikel(antwoord(['Blue (Joni Mitchell album)', '1971 studio album by Joni Mitchell'], ['Blue', 'Colour']), 'Blue', 'Joni Mitchell')).toBe('https://en.wikipedia.org/wiki/0')
+    expect(kiesArtikel(antwoord(['Blue', '1999 studio album by Third Eye Blind']), 'Blue', 'Joni Mitchell')).toBe(null)
+    expect(kiesArtikel({ batchcomplete: '' }, 'Blue', 'Joni Mitchell')).toBe(null)
+  })
+  it('zoekt als er niets is, en voegt latere recensies toe', () => {
+    const t = { titel: 'T', artiest: 'A', lees: [] as Tip['lees'] } as Tip
+    expect(leesplekken(t).map(leesLabel)).toEqual(['Zoek een recensie'])
+    const [met] = metNieuweStukken([t], weeg([v('A'), v('a', { bron: 'Pitchfork' })], []))
+    expect(leesplekken(met!).map(leesLabel)).toEqual(['Lees bij 3voor12', 'Lees bij Pitchfork'])
+    expect(metNieuweStukken([met!], weeg([v('A')], []))[0]).toBe(met)
   })
 })
 
