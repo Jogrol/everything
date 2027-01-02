@@ -65,6 +65,11 @@ export const color = {
   agendaInkt: '#2B5F7D',
   agendaBlok: '#4F87A8',
   agendaPale: '#E3ECF2',
+  landjepik: '#9CC3DC',
+  landjepikGrond: '#F4F8FA',
+  /** Leesbaar lichtblauw: de meter en de bal op het land. */
+  landjepikInkt: '#2E6484',
+  landjepikPale: '#DFE9EF',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {

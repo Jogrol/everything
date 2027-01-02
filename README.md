@@ -14,6 +14,7 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
 | Podcasts | `apps/podcasts` | `nl.jogrol.podcasts` | pistache, de speler kleurt mee met de podcast |
 | Agenda | `apps/agenda` | `nl.jogrol.agenda` | lichtblauw |
+| Landjepik | `apps/landjepik` | `nl.jogrol.landjepik` | lichtblauw, elk veroverd stuk een eigen lichte tint |
 
 ## Zo zit het in elkaar
 
@@ -47,7 +48,7 @@ De zwevende balk onderin lijkt op elk scherm dezelfde te blijven. Geef hem aan `
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda, doek; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda, doek, podcasts, landjepik; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -217,6 +218,15 @@ Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en 
 - **Verwijderen** gebeurt pas als de melding met *Zet terug* weg is of je de app verlaat. Zo komt een afspraak met gasten heel terug.
 - **Claude** bedient de app met `src/acties.ts`, als je in een van de Thuis-apps bent ingelogd. Claude ziet alleen agenda's die in de app aan staan. Een wijziging die klaarlag terwijl de app dicht was, voert de app niet alsnog uit: Claude doet dat dan zelf via Google.
 - **Nog niet**: sporten uit Polsslag. Die staan alleen in Polsslag en zijn daar nog niet te lezen voor andere apps.
+
+## Landjepik
+
+Een spel in de stijl van Xonix: trek een lijn door het water, sluit een stuk af en blijf uit de buurt van de ballen. Bij 75% heb je het level gehaald.
+
+- **De regels** staan zonder scherm in `src/spel/regels.ts`, in vakjes en seconden. Hoe moeilijk een level is, bepaalt het begin van `maakSpel`.
+- **Het scherm** (`Bord.tsx`) leest de regels elk beeld. Ballen, speler en lijn bewegen via gedeelde waarden zonder dat React opnieuw tekent; het land wordt alleen opnieuw getekend als er een stuk bij komt.
+- **Bewaren**: je verste level en de instellingen staan alleen op de telefoon. Een spel dat loopt, is weg als Android de app afsluit.
+- **Claude** kan een level klaarzetten, pauzeren, stoppen, instellingen wijzigen en opnieuw beginnen (`src/claude/acties.ts`). Sturen kan alleen jij: dat vraagt reacties binnen een fractie van een seconde. De app heeft geen inlogscherm en neemt de login over van een andere app op de telefoon.
 
 ## Een app erbij
 

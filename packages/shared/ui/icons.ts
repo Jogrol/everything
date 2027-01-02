@@ -63,6 +63,7 @@ const lines = {
   kaartje: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>',
   maand: '<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01" stroke-width="2.3"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/>',
   week: '<rect x="3.5" y="5" width="4.4" height="14" rx="2"/><rect x="9.8" y="5" width="4.4" height="14" rx="2"/><rect x="16.1" y="5" width="4.4" height="14" rx="2"/>',
+  land: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M4 13.5h7.5V20"/><circle cx="14.8" cy="9.2" r="1.9"/>',
 }
 /** Gevuld, voor de bediening van muziek. Het teken van Spotify blijft zoals Spotify het tekent, in één kleur en minstens 21 breed. */
 const solids = {
