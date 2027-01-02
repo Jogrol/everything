@@ -5,12 +5,12 @@ import { Sheet } from '@mini/shared/ui/Sheet'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { useClaudeControl } from '@mini/shared/ui/ClaudeControl'
-import { CABARET } from '@mini/shared/uit/bronnen'
+import { PROGRAMMA } from '@mini/shared/uit/bronnen'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { sleutel, wisselAgenda } from '../agenda'
 import { blad, sluit } from '../blad'
-import { dagNaam, hoofdletter, tijd, type CabaretKaart } from '../kaarten'
+import { hoofdletter, wanneer, type AvondKaart } from '../kaarten'
 import { afspraken, agendas, allesTerug, bezig, trailers, trailersMislukt, vandaag, ververs, weg } from '../stand'
 
 /** De panelen van onderen: alle data van een voorstelling, een dag kiezen, en de instellingen. */
@@ -47,7 +47,7 @@ export function Bladen() {
 }
 
 /** Houdt de inhoud vast terwijl het paneel dichtschuift. */
-function useLaatste(kaart: CabaretKaart | null) {
+function useLaatste(kaart: AvondKaart | null) {
   const [was, setWas] = useState(kaart)
   if (kaart && kaart !== was) setWas(kaart)
   return kaart ?? was
@@ -55,7 +55,7 @@ function useLaatste(kaart: CabaretKaart | null) {
 
 const STATUS = { vrij: '', bijna: ', laatste kaarten', uit: ', uitverkocht', weg: '' }
 
-function Dagen({ kaart }: { kaart: CabaretKaart }) {
+function Dagen({ kaart }: { kaart: AvondKaart }) {
   const erin = useStore(afspraken)
   const nu = vandaag()
   return (
@@ -65,9 +65,9 @@ function Dagen({ kaart }: { kaart: CabaretKaart }) {
         return (
           <Option
             key={a.start}
-            label={`${hoofdletter(dagNaam(a.start, nu))} om ${tijd(a.start)}`}
-            sub={`${kaart.zaal}${STATUS[a.status]}`}
-            accessibilityLabel={`${dagNaam(a.start, nu)} om ${tijd(a.start)}, ${aan ? 'staat in je agenda, haal eruit' : 'zet in je agenda'}`}
+            label={`${hoofdletter(wanneer(a.start, nu))}`}
+            sub={`${kaart.zaal}${a.start.length > 10 ? '' : ', tijd nog niet bekend'}${STATUS[a.status]}`}
+            accessibilityLabel={`${wanneer(a.start, nu)}, ${aan ? 'staat in je agenda, haal eruit' : 'zet in je agenda'}`}
             right={
               <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: aan ? color.doek : color.pale }}>
                 <Icon name={aan ? 'vink' : 'agenda'} size={21} />
@@ -98,9 +98,9 @@ function Instellingen({ open, claude }: { open: boolean; claude: React.ReactNode
         </Group>
       )}
       <Group>
-        {CABARET.map((b) => {
+        {PROGRAMMA.map((b) => {
           const l = lijsten[b.id]
-          return <Option key={b.id} disabled label={b.zaal} sub={l?.fout ? (l.lijst.length ? 'Nu niet bereikbaar, dit is de vorige lijst' : 'Nu niet bereikbaar') : l ? 'Agenda van het theater zelf, elke dag ververst' : 'Nog niet opgehaald'} right={l ? `${l.lijst.length}` : ''} />
+          return <Option key={b.id} disabled label={b.zaal} sub={l?.fout ? (l.lijst.length ? 'Nu niet bereikbaar, dit is de vorige lijst' : 'Nu niet bereikbaar') : l ? 'Agenda van de zaal zelf, elke dag ververst' : 'Nog niet opgehaald'} right={l ? `${l.lijst.length}` : ''} />
         })}
         <Option disabled label="Trailers" sub={filmFout ? 'YouTube is nu niet bereikbaar' : 'Tien kanalen op YouTube'} right={films ? `${films}` : ''} />
         <Option label={haalt ? 'Bezig met ophalen' : 'Haal opnieuw op'} icon="herhaal" disabled={haalt} onPress={() => void ververs(true)} />

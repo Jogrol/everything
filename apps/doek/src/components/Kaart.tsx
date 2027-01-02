@@ -9,7 +9,7 @@ import { memo, useState } from 'react'
 import { Linking, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { sleutel, wisselAgenda } from '../agenda'
-import { dagNaam, kaartjes, tijd, type CabaretKaart, type Kaart as K, type TrailerKaart } from '../kaarten'
+import { dagNaam, kaartjes, SOORT, tijd, type AvondKaart, type Kaart as K, type TrailerKaart } from '../kaarten'
 import { afspraken, hartjes, vandaag, verberg, zetHart } from '../stand'
 import { Beeld } from './Beeld'
 import { Scenes } from './Scenes'
@@ -24,8 +24,8 @@ interface Props {
   breed: number
   /** Hier begint een brede foto. */
   boven: number
-  onMeer: (k: CabaretKaart) => void
-  onDag: (k: CabaretKaart) => void
+  onMeer: (k: AvondKaart) => void
+  onDag: (k: AvondKaart) => void
   onFilm: (k: TrailerKaart) => void
 }
 
@@ -36,8 +36,8 @@ export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, on
   const heel = !film && maat > BREED
   const tik = () => (kaart.soort === 'trailer' ? onFilm(kaart) : onMeer(kaart))
   const nu = vandaag()
-  const midden = kaart.soort === 'cabaret' ? kaart.midden?.split(' ') : undefined
-  const avonden = kaart.soort === 'cabaret' ? kaart.avonden : []
+  const midden = kaart.soort !== 'trailer' ? kaart.midden?.split(' ') : undefined
+  const avonden = kaart.soort !== 'trailer' ? kaart.avonden : []
   return (
     <View style={{ height: hoog, width: breed, overflow: 'hidden', backgroundColor: color.ink }}>
       {kaart.soort === 'trailer' ? (
@@ -53,7 +53,7 @@ export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, on
           accessible={false}
         />
       )}
-      <LinearGradient pointerEvents="none" colors={['#000000B0', '#00000000', '#00000000', '#000000A8', '#000000E0']} locations={[0, 0.2, 0.38, 0.68, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient pointerEvents="none" colors={['#000000B0', '#00000000', '#00000000', '#000000B8', '#000000E8']} locations={[0, 0.2, 0.32, 0.6, 1]} style={StyleSheet.absoluteFill} />
       {heel && (
         <View style={{ position: 'absolute', top: boven, left: 0, right: 0 }}>
           <Beeld kaart={kaart} style={{ width: breed, height: breed / maat, backgroundColor: '#000' }} accessible={false} />
@@ -64,7 +64,7 @@ export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, on
         <View style={styles.soort}>
           <View style={styles.stip} />
           <Txt size={15} weight={550} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {kaart.soort === 'trailer' ? 'Trailer' : `Cabaret, ${kaart.zaal} in ${kaart.stad}`}
+            {kaart.soort === 'trailer' ? 'Trailer' : `${SOORT[kaart.soort]}, ${kaart.zaal} in ${kaart.stad}`}
           </Txt>
         </View>
         <Pressable accessibilityRole="button" accessibilityHint={film ? 'Speelt de trailer' : 'Toont meer'} onPress={tik}>

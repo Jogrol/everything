@@ -11,13 +11,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { open } from '../blad'
 import { Balk } from '../components/Balk'
 import { Kaart } from '../components/Kaart'
-import type { CabaretKaart, Kaart as K, Tab, TrailerKaart } from '../kaarten'
+import { opDatum, type AvondKaart, type Kaart as K, type Tab, type TrailerKaart } from '../kaarten'
 import { bezig, kiesTab, meer, plek, spring, stroom, ververs, ziet } from '../stand'
 
 const TABS: [Tab, string][] = [
   ['voorjou', 'Voor jou'],
   ['trailers', 'Trailers'],
   ['cabaret', 'Cabaret'],
+  ['concert', 'Concerten'],
 ]
 /** Zo lang ligt een kaart stil voor hij als gezien telt. */
 const RUST = 350
@@ -75,8 +76,8 @@ function Stroom() {
     plek.set(Math.max(0, Math.min(Math.round(y / hoog), rij.length)))
     setStil(true)
   }
-  const onMeer = useCallback((kaart: CabaretKaart) => open({ soort: 'meer', kaart }), [])
-  const onDag = useCallback((kaart: CabaretKaart) => open({ soort: 'dag', kaart }), [])
+  const onMeer = useCallback((kaart: AvondKaart) => open({ soort: 'meer', kaart }), [])
+  const onDag = useCallback((kaart: AvondKaart) => open({ soort: 'dag', kaart }), [])
   const onFilm = useCallback((kaart: TrailerKaart) => router.push({ pathname: '/film', params: { id: kaart.video } }), [])
 
   // Onder de liggende trailer draait dit scherm mee; de kaarten houden dan hun maat
@@ -106,8 +107,8 @@ function Stroom() {
           onMomentumScrollEnd={(e) => klaar(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={(e) => !e.nativeEvent.velocity?.y && e.nativeEvent.contentOffset.y % hoog < 1 && klaar(e.nativeEvent.contentOffset.y)}
           ListFooterComponent={
-            tab === 'cabaret' ? (
-              <Midden hoog={hoog} titel="Dat was al het cabaret" tekst="Trailers zijn er altijd nog meer.">
+            opDatum(tab) ? (
+              <Midden hoog={hoog} titel={tab === 'concert' ? 'Dat waren alle concerten' : 'Dat was al het cabaret'} tekst="Trailers zijn er altijd nog meer.">
                 <Pill label="Naar de trailers" wide onPress={() => kiesTab('trailers')} />
               </Midden>
             ) : undefined
