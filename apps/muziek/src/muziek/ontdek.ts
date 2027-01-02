@@ -1,5 +1,6 @@
 import { plain } from '@mini/shared/agent/find'
 import type { Album } from '../spotify/vormen'
+import type { Leesplek } from './artikel'
 import { SAMEN, sleutel, type Vermelding } from './recensies'
 
 /** De pagina Ontdek: twintig albums van buiten je eigen kast. Hier staan alleen de regels. */
@@ -21,7 +22,9 @@ const OUD_JAREN = 10
 export interface Tip extends Album {
   vak: Vak
   waarom: string
-  lees: { bron: string; link: string }[]
+  lees: Leesplek[]
+  /** We hebben al gekeken of Wikipedia er een artikel over heeft. */
+  gezocht?: boolean
   /** Wanneer hij op de pagina kwam. */
   op: number
 }
@@ -109,6 +112,15 @@ export const nodig = (tips: Tip[]): Record<Vak, number> =>
 
 /** Nieuwe voorop; wat het langst staat maakt plaats. Komt er niets bij, dan blijft alles staan. */
 export const voegToe = (oud: Tip[], nieuw: Tip[]): Tip[] => VAKKEN.flatMap(([v]) => [...nieuw, ...oud].filter((t) => t.vak === v).slice(0, PLEK[v]))
+
+/** Schreef er later nog een site over een album dat er al staat, dan komt die link erbij. */
+export const metNieuweStukken = (tips: Tip[], alle: Kandidaat[]): Tip[] => {
+  const op = new Map(alle.map((k) => [sleutel(k.artiest, k.titel), k.bronnen]))
+  return tips.map((t) => {
+    const erbij = (op.get(sleutel(t.artiest, t.titel)) ?? []).filter((b) => !t.lees.some((l) => l.bron === b.bron))
+    return erbij.length ? { ...t, lees: [...erbij, ...t.lees] } : t
+  })
+}
 
 export function aangevuld(nu: Date, gevuld: number, nieuw: number) {
   const dagen = Math.round((new Date(nu).setHours(0, 0, 0, 0) - new Date(gevuld).setHours(0, 0, 0, 0)) / 86_400_000)

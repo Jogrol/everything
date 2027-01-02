@@ -4,6 +4,7 @@ import { Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { useRouter } from 'expo-router'
 import { Linking, View } from 'react-native'
+import { leesLabel, leesplekken } from '../muziek/artikel'
 import type { Tip } from '../muziek/ontdek'
 import { nietVoorMij } from '../spotify/ontdek'
 
@@ -15,8 +16,8 @@ export function Waarom({ tip }: { tip: Tip }) {
     <View style={{ marginTop: 10, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: k.line }}>
       <Txt size={16}>{tip.waarom}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 }}>
-        {tip.lees.map((l) => (
-          <Quiet key={l.link} icon="link" label={`Lees bij ${l.bron}`} accessibilityRole="link" onPress={() => void Linking.openURL(l.link)} />
+        {leesplekken(tip).map((l) => (
+          <Quiet key={l.link} icon="link" label={leesLabel(l)} accessibilityRole="link" onPress={() => void Linking.openURL(l.link)} />
         ))}
         <Quiet
           icon="kruis"

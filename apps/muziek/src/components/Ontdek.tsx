@@ -9,9 +9,10 @@ import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, View } from 'react-native'
+import { Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { aangevuld, VAKKEN } from '../muziek/ontdek'
+import { leesLabel, leesplekken } from '../muziek/artikel'
+import { aangevuld, VAKKEN, type Tip } from '../muziek/ontdek'
 import { SpotifyFout, uitleg } from '../spotify/api'
 import { voorraad } from '../spotify/bieb'
 import { bekeken, verse, vulAan, vult } from '../spotify/ontdek'
@@ -77,9 +78,12 @@ export function Ontdek() {
                   <Txt size={15} color={k.soft} style={{ marginTop: 4, marginBottom: 16 }}>
                     {uitleg}
                   </Txt>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 24 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 18 }}>
                     {tips.map((t) => (
-                      <AlbumTegel key={t.id} a={t} breed={tegel} sub={[t.artiest, t.jaar].filter(Boolean).join(', ')} onder={t.waarom} nieuw={deels && nieuw.has(t.id)} />
+                      <View key={t.id} style={{ width: tegel }}>
+                        <AlbumTegel a={t} breed={tegel} sub={[t.artiest, t.jaar].filter(Boolean).join(', ')} onder={t.waarom} nieuw={deels && nieuw.has(t.id)} />
+                        <Lees tip={t} />
+                      </View>
                     ))}
                   </View>
                 </View>
@@ -100,6 +104,19 @@ export function Ontdek() {
       </ScrollView>
     </Vlak>
   )
+}
+
+/** Onder elk album direct naar het stuk, zonder eerst het album te openen. */
+function Lees({ tip }: { tip: Tip }) {
+  const k = useTone()
+  return leesplekken(tip).map((l) => (
+    <Pressable key={l.link} accessibilityRole="link" accessibilityLabel={`${leesLabel(l)}: ${tip.titel}`} onPress={() => void Linking.openURL(l.link)} style={({ pressed }) => [styles.regel, { minHeight: 44, gap: 7 }, pressed && { opacity: 0.6 }]}>
+      <Icon name="link" size={17} color={k.ink} />
+      <Txt size={15} weight={550} numberOfLines={1} style={{ flex: 1 }}>
+        {leesLabel(l)}
+      </Txt>
+    </Pressable>
+  ))
 }
 
 /** De ingang op de startpagina, met de nieuwste drie. */

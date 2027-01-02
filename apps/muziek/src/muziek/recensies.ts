@@ -22,6 +22,7 @@ interface Stuk {
   kop: string
   soorten: string[]
   tekst: string
+  link: string
 }
 type Gevonden = { artiest: string; titel: string | null; terug?: boolean } | null
 export interface Bron {
@@ -89,14 +90,30 @@ export const BRONNEN: Bron[] = [
       return m ? { artiest: m[1]!, titel: m[2]! } : null
     },
   },
+  {
+    // Recensies staan ook in het Engels op de site; nieuws herken je aan het adres
+    naam: 'Written in Music',
+    url: 'https://writteninmusic.com/feed/',
+    lees: ({ kop, link }) => (/\/albumrecensie\//.test(link) && !/\(EN\)$/.test(kop) ? streep(kop) : null),
+  },
+  {
+    naam: 'Aquarium Drunkard',
+    url: 'https://aquariumdrunkard.com/feed/',
+    lees: ({ kop, soorten }) => {
+      const m = /^(.+?) :: (.+)$/.exec(kop)
+      // De artiest staat ook bij de trefwoorden; mixtapes, films en radio vallen zo af
+      if (!m || soorten.some((s) => /^(Holiday|Mixtapes|SIRIUS|RFAD|Videodrome|Membership|Year In Review)$/i.test(s)) || !soorten.some((s) => ` ${plain(m[1]!)} `.includes(` ${plain(s)} `))) return null
+      return { artiest: m[1]!, titel: soorten.includes('The AD Interview') ? null : m[2]! }
+    },
+  },
 ]
 
 export const leesFeed = (xml: string, bron: Bron): Vermelding[] =>
   xml.split(/<item[\s>]/).slice(1).flatMap((ruw) => {
     const pak = (wat: string) => schoon(new RegExp(`<${wat}(?:\\s[^>]*)?>([\\s\\S]*?)</${wat}>`).exec(ruw)?.[1] ?? '')
     const soorten = [...ruw.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/g)].map((m) => schoon(m[1]!))
-    const stuk = { kop: pak('title'), soorten, tekst: pak('description') }
     const link = pak('link')
+    const stuk = { kop: pak('title'), soorten, tekst: pak('description'), link }
     const wat = bron.lees(stuk)
     if (!wat?.artiest || !/^https:\/\//.test(link) || /^various artists$/i.test(wat.artiest)) return []
     return [{ ...wat, bron: bron.naam, link, op: Date.parse(pak('pubDate')) || 0, genoemd: bron.naam === 'Stereogum' ? soorten : [], tekst: stuk.tekst }]
