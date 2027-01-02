@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T06:29",
- "code": "e638cbba36ce13f85618056ca3c89a404730ffae",
- "schermen": "begin (leeg, nieuw, speelt, pauze), mijn podcasts, bewaarde zinnen, podcast, speler en panelen in de browser; op de emulator begin, mijn podcasts, speler, Claude-paneel en heropenen na hard afsluiten",
- "koppeling": "geen, de wijziging zit alleen in beeld; geluid speelde en pauzeerde op de emulator met een proefpodcast",
- "nagekeken": "klein",
- "niet": "een echte telefoon, de beweging zelf op volle snelheid, echte Sonos, Spotify overnemen, uitschrijven"
+ "datum": "2027-01-02T09:10",
+ "code": "c3139c17e38c93b86e0445649e7fcba50b770005",
+ "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
+ "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
+ "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
+ "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
 }

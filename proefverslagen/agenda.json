@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T06:35",
- "code": "40403d53ce42635809092a29f8e924d820eeb3ac",
- "schermen": "nagebootste telefoon: hele week met vandaag, volgende en vorige week door in de lijst en op de strook te vegen, één dag aantikken en vegen, maand, maand vegen, lege maand, iets van meer dagen. Browser: hetzelfde, plus Eerder deze week openen, Hele week en Hele maand, na het samenvoegen met main opnieuw",
- "koppeling": "Android-agenda op een nagebootste telefoon met verzonnen Google- en Outlook-agenda; geen echt account",
- "nagekeken": "door de bouwer zelf",
- "niet": "echte telefoon, echte Google- en Outlook-agenda, een maand met heel veel afspraken, bedienen via de Claude-app en de widget"
+ "datum": "2027-01-02T09:10",
+ "code": "c7eab01499d23a719e00e97b1b524482712301de",
+ "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
+ "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
+ "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
+ "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
 }

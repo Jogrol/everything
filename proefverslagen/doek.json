@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T07:30",
- "code": "cf72ef089b0a1f597c48d49fe89c9b28af7e272c",
- "schermen": "Ontdekken met trailers en cabaret, vegen, trailer liggend openen via beeld en knop, sluiten met kruis en terugknop, zonder internet; browser en emulator",
- "koppeling": "YouTube aanvaardt de speler in een computerbrowser; afspelen zelf is daar niet te zien omdat de videoservers dicht zijn. In de emulator loopt de webweergave vast en komt de uitleg met de knop naar YouTube",
- "nagekeken": "klein",
- "niet": "trailer echt afspelen met geluid, draaien op een echt toestel, speel_trailer via Claude"
+ "datum": "2027-01-02T09:10",
+ "code": "2b6572c041d4d239345916a4a21b984c7564b6bd",
+ "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
+ "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
+ "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
+ "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
 }
