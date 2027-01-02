@@ -3,8 +3,9 @@ import { record } from '@mini/shared/lib/log'
 import { onActive } from '@mini/shared/lib/platform'
 import { createStore } from '@mini/shared/lib/store'
 import { useEffect } from 'react'
+import { artikelVraag, kiesArtikel } from '../muziek/artikel'
+import { isVroeger, MAX_GEHAD, metNieuweStukken, nodig, OM_DE, verdeel, VAKKEN, voegToe, waarom, weeg, type Kandidaat, type Tip, type Vak } from '../muziek/ontdek'
 import { KLASSIEKERS } from '../muziek/klassiekers'
-import { isVroeger, MAX_GEHAD, nodig, OM_DE, verdeel, VAKKEN, voegToe, waarom, weeg, type Kandidaat, type Tip, type Vak } from '../muziek/ontdek'
 import { BRONNEN, leesFeed, SAMEN, sleutel, type Vermelding } from '../muziek/recensies'
 import { SpotifyFout, vraag } from './api'
 import { albums, favorieten, gevolgd, laadBieb, laadFout, voorraad } from './bieb'
@@ -15,12 +16,12 @@ import { naarAlbum } from './vormen'
 /** Is de app nu aan het aanvullen? */
 export const vult = createStore(false)
 
-async function haalFeed(url: string) {
+async function haalFeed(url: string, headers?: Record<string, string>) {
   if (isProef) return nepFeed(url)
   const stop = new AbortController()
   const klok = setTimeout(() => stop.abort(), 20_000)
   try {
-    const r = await fetch(url, { signal: stop.signal })
+    const r = await fetch(url, { signal: stop.signal, headers })
     if (!r.ok) throw new Error(`${r.status}`)
     return await r.text()
   } finally {
@@ -86,6 +87,7 @@ export function vulAan(nu = false): Promise<number> {
         bekeken: oud?.bekeken ?? 0,
       })
       record('ontdek aangevuld', { nieuw: nieuw.length, totaal: voorraad.get()!.tips.length })
+      void zoekArtikelen()
       return nieuw.length
     } finally {
       vult.set(false)
@@ -100,7 +102,9 @@ async function kies(gehad: Set<string>, tips: Tip[]) {
   const kast = new Set((albums.get() ?? []).map((a) => a.id))
   const vermeldingen = await haalVermeldingen()
   if (!vermeldingen.length) throw new Error('geen enkele muzieksite gaf antwoord')
-  const over = verdeel(weeg(vermeldingen, mijn))
+  const gewogen = weeg(vermeldingen, mijn)
+  voorraad.set((v) => v && { ...v, tips: metNieuweStukken(v.tips, gewogen) })
+  const over = verdeel(gewogen)
   // Van vroeger: om en om een terugblik van nu en een klassieker
   const klassiek = schud(KLASSIEKERS.filter((k) => !ken.has(plain(k.artiest)))).map(klassieker)
   const rijen: Record<Vak, Kandidaat[]> = { ...over, vroeger: klassiek.flatMap((k, i) => [...(over.vroeger[i] ? [over.vroeger[i]] : []), k]) }
@@ -145,6 +149,30 @@ async function kies(gehad: Set<string>, tips: Tip[]) {
   return uit
 }
 
+let zoekt = false
+/** Zoekt bij de oude albums een artikel op Wikipedia, een voor een. Zonder bereik proberen we het een volgende keer. */
+export async function zoekArtikelen() {
+  if (zoekt) return
+  zoekt = true
+  let gevonden = 0
+  let keren = 0
+  try {
+    for (const t of voorraad.get()?.tips ?? []) {
+      if (t.vak !== 'vroeger' || t.gezocht) continue
+      // Wikipedia remt wie te snel vraagt, en wil weten dat er een programma vraagt
+      if (keren++ && !isProef) await new Promise((k) => setTimeout(k, 1500))
+      const link = kiesArtikel(JSON.parse(await haalFeed(artikelVraag(t.titel, t.artiest), { 'User-Agent': 'music-app/1.0' })), t.titel, t.artiest)
+      if (link) gevonden++
+      voorraad.set((v) => v && { ...v, tips: v.tips.map((x) => (x.id === t.id ? { ...x, gezocht: true, lees: link ? [...x.lees, { bron: 'Wikipedia', link }] : x.lees } : x)) })
+    }
+    if (keren) record('ontdek artikelen', { gezocht: keren, gevonden })
+  } catch (f) {
+    record('ontdek artikelen mis', String((f as Error)?.message ?? f).slice(0, 120))
+  } finally {
+    zoekt = false
+  }
+}
+
 /** Haalt een tip weg en laat hem niet meer terugkomen. Geeft de weg terug. */
 export function nietVoorMij(id: string) {
   const was = voorraad.get()
@@ -167,6 +195,7 @@ export function useOntdekBijhouden() {
     const kijk = () => {
       if (Date.now() - laatst < 3_600_000) return
       laatst = Date.now()
+      void zoekArtikelen()
       void vulAan().catch((f) => record('ontdek mis', String((f as Error)?.message ?? f).slice(0, 120)))
     }
     kijk()
