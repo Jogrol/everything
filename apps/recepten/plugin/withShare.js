@@ -8,6 +8,8 @@ const KOTLIN = `
   /** Gedeelde tekst wordt een link naar Ontdek. */
   private fun readShare(intent: android.content.Intent?) {
     if (intent?.action != android.content.Intent.ACTION_SEND) return
+    // Heropend vanuit de lijst met recente apps: dat is niet nog eens delen
+    if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
     val text = intent.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
     val title = intent.getStringExtra(android.content.Intent.EXTRA_SUBJECT) ?: ""
     intent.action = android.content.Intent.ACTION_VIEW
