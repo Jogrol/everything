@@ -3,12 +3,12 @@ const app = require('@mini/shared/app')
 module.exports = app({
   id: 'recepten',
   name: 'Recepten',
-  version: '1.3.0',
-  versionCode: 5,
+  version: '1.4.0',
+  versionCode: 6,
   project: 'b01029b9-d7b0-48f1-9631-dd3d69bd9f5e',
   fill: '#A63D29',
   ground: '#FFFFFF',
-  plugins: ['expo-image', 'expo-background-task'],
+  plugins: ['expo-image', 'expo-background-task', 'expo-web-browser', './plugin/withShare'],
   opens: ['nl.jogrol.boodschappen'],
   widgets: [
     { name: 'ReceptenVandaag', title: 'Recept van vandaag', text: 'Elke dag een ander recept uit je verzameling.', wide: 2, tall: 2 },

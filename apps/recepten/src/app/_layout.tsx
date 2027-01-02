@@ -21,6 +21,7 @@ export default function Layout() {
     <AppRoot app="recepten" look={look} actions={acties}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.receptenGrond } }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="ontdek" options={screens.beside} />
         <Stack.Screen name="alle" options={screens.beside} />
         <Stack.Screen name="r/[id]" options={screens.opens} />
       </Stack>

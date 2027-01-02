@@ -18,4 +18,4 @@ export const kind = (r: Recipe) => {
   return tag.charAt(0).toUpperCase() + tag.slice(1)
 }
 
-export const groundOf = (r: Recipe) => artFor(r, !!r.image_url).ground
+export const groundOf = (r: Pick<Recipe, 'id' | 'title' | 'tags' | 'image_url'>) => artFor(r, !!r.image_url).ground

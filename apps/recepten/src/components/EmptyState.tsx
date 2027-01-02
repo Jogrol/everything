@@ -5,16 +5,16 @@ import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 /** Met `retry` is het laden mislukt, en weten we dus niet of er recepten zijn. */
-export function EmptyState({ retry }: { retry?: () => Promise<void> }) {
+export function EmptyState({ retry, top: above = 14 }: { retry?: () => Promise<void>; top?: number }) {
   const { top, bottom } = useSafeAreaInsets()
   if (retry)
     return (
-      <View style={{ position: 'absolute', left: EDGE, right: EDGE, top: top + 14 }}>
+      <View style={{ position: 'absolute', left: EDGE, right: EDGE, top: top + above }}>
         <NotLoaded title="Je recepten laden niet" retry={retry} />
       </View>
     )
   return (
-    <View style={[styles.card, { top: top + 14, bottom: aboveBar(bottom) }]}>
+    <View style={[styles.card, { top: top + above, bottom: aboveBar(bottom) }]}>
       <View style={styles.table} />
       <View style={styles.plate}>
         <View style={styles.well} />
@@ -23,7 +23,7 @@ export function EmptyState({ retry }: { retry?: () => Promise<void> }) {
         Nog geen recepten
       </Title>
       <Txt color={color.soft} style={{ marginTop: 12, lineHeight: 24 }}>
-        Geef Claude een link naar een recept en vraag om het in Thuis te bewaren.
+        Kijk bij Ontdek wat je lekker lijkt, of geef Claude een link naar een recept.
       </Txt>
     </View>
   )
