@@ -1,9 +1,9 @@
 {
- "datum": "2027-01-02T00:20",
- "code": "162a9f004a9d2d7d653d724eabfe8b6e8cb24bba",
- "schermen": "nagebootste telefoon: eerste keer lezen mislukt (agenda-opslag uitgezet) en herstel met Probeer opnieuw, Google deelt niets, week met veeg naar de volgende, toevoegen door typen. Browser: later lezen mislukt terwijl er al afspraken staan, en herstel",
- "koppeling": "Android-agenda op een nagebootste telefoon met verzonnen Google-agenda: lezen en toevoegen; geen echt account",
- "nagekeken": "klein",
- "niet": "echte telefoon, echte Google- en Outlook-agenda, bedienen via de Claude-app, widget, en na het samenvoegen niet opnieuw: wijzigen, herhalen, verwijderen, uitnodigingen en zoeken",
- "bestand": "nog geen installatiebestand; de testversie installeerde over de vorige heen en opende"
+ "datum": "2027-01-02T02:18",
+ "code": "8354ab9f8fb1eb02288841a4755b8e80995f8660",
+ "schermen": "Nagebootste telefoon met deze code en echte animaties: openen, veeg naar de volgende week, maand, afspraak openen en sluiten, toevoegen door typen, verwijderen",
+ "koppeling": "Android-agenda op de nagebootste telefoon met een verzonnen Google-agenda: lezen, toevoegen en verwijderen kloppen ook in de opslag zelf; geen echt account",
+ "nagekeken": "De gedeelde code is door een andere Claude met frisse blik gelezen. De agenda zelf is door zijn eigen thread gebouwd en hier door een ander bekeken",
+ "niet": "echte telefoon, echte Google- en Outlook-agenda, widget, bedienen via de Claude-app, wijzigen, herhalen, uitnodigingen en zoeken na het samenvoegen",
+ "bestand": "zelfde sleutel als Agenda-1, versie 2 (1.1.0), echte adressen. De code draaide in een testversie; dit bestand zelf is niet geinstalleerd (arm64)"
 }
