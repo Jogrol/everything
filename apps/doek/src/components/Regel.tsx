@@ -2,7 +2,7 @@ import { Txt } from '@mini/shared/ui/Text'
 import { Option } from '@mini/shared/ui/Buttons'
 import { color } from '@mini/shared/ui/theme'
 import type { Kaart } from '../kaarten'
-import { Beeld } from './Kaart'
+import { Beeld } from './Beeld'
 
 /** Een kaart als regel in een lijst, met zijn foto ervoor. */
 export function Regel({ kaart, sub, rechts, onPress }: { kaart: Kaart; sub: string; rechts?: string; onPress: () => void }) {

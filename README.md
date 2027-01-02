@@ -182,7 +182,8 @@ Alles wat je Garmin-horloge meet, in één app. Staat los van Thuis.
 Ontdekken wat er te doen is: veeg door trailers en cabaret. Zonder inlog te gebruiken; de login van Thuis wordt overgenomen zodat Claude hem kan bedienen.
 
 - De telefoon haalt alles zelf op (`src/stand.ts`): trailers hooguit elke drie uur, elk theater één keer per dag. Alles staat alleen op de telefoon, er is geen server. De feeds van YouTube geven soms uren 503; daarom begint een nieuwe installatie met `src/voorraad.json`. Ververs die af en toe met `npm run trailers`.
-- Er is één YouTube-speler boven de kaarten (`components/Speler.tsx`). De regels van YouTube: nooit iets op de speler, nooit twee tegelijk, en de app stuurt zijn pakketnaam mee als Referer. Geluid staat uit tot je het aanzet.
+- In Ontdekken vult een trailer het hele scherm met drie beelden uit de film (`components/Scenes.tsx`), niet met de film zelf. YouTube staat dat niet toe: er mag niets op de speler liggen, vegen of tikken op de speler mag niets anders doen, en vanzelf spelen mag alleen als meer dan de helft ervan te zien is ([regels](https://developers.google.com/youtube/terms/required-minimum-functionality)).
+- Een tik opent de trailer liggend (`app/film.tsx`), met geluid. De sluitknop ligt daarom naast de speler. De speler stuurt de pakketnaam mee als Referer, dat eist YouTube ook.
 - Zet in agenda schrijft in de agenda van de telefoon, bij voorkeur die van Google (`src/agenda.ts`). De theaters geven geen eindtijd, daarom rekent hij twee uur.
 - In de browser uitproberen: `npm run doek` en daarnaast `node scripts/doorgeef.mjs`. Theaters en YouTube staan rechtstreeks ophalen vanuit een webpagina niet toe; op de telefoon speelt dat niet.
 - Nog niet erin: bioscooptijden, premièredata, concerten en Spotify.

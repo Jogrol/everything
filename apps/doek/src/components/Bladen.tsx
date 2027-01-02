@@ -1,5 +1,5 @@
 import { useStore } from '@mini/shared/lib/store'
-import { Group, Option, Pill, Switch } from '@mini/shared/ui/Buttons'
+import { Group, Option, Pill } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import { Sheet } from '@mini/shared/ui/Sheet'
 import { Txt } from '@mini/shared/ui/Text'
@@ -10,8 +10,8 @@ import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { sleutel, wisselAgenda } from '../agenda'
 import { blad, sluit } from '../blad'
-import { dagNaam, hoofdletter, tijd, type CabaretKaart, type Kaart } from '../kaarten'
-import { afspraken, agendas, allesTerug, bezig, geluid, trailers, trailersMislukt, vandaag, ververs, weg } from '../stand'
+import { dagNaam, hoofdletter, tijd, type CabaretKaart } from '../kaarten'
+import { afspraken, agendas, allesTerug, bezig, trailers, trailersMislukt, vandaag, ververs, weg } from '../stand'
 
 /** De panelen van onderen: alle data van een voorstelling, een dag kiezen, en de instellingen. */
 export function Bladen() {
@@ -27,7 +27,7 @@ export function Bladen() {
         footer={
           kaart && (
             <>
-              {nu?.soort !== 'dag' && <Pill pale label={kaart.soort === 'trailer' ? 'Op YouTube' : 'Kaartjes'} icon={kaart.soort === 'trailer' ? 'speel' : 'kaartje'} onPress={() => void Linking.openURL(kaart.link)} />}
+              {nu?.soort !== 'dag' && <Pill pale label="Kaartjes" icon="kaartje" onPress={() => void Linking.openURL(kaart.link)} />}
               <Pill label="Klaar" onPress={sluit} />
             </>
           )
@@ -38,7 +38,7 @@ export function Bladen() {
             {nu?.soort === 'dag' ? `Dan staat ${kaart.titel} in je agenda.` : kaart.regel}
           </Txt>
         )}
-        {kaart?.soort === 'cabaret' && <Dagen kaart={kaart} />}
+        {kaart && <Dagen kaart={kaart} />}
       </Sheet>
       <Instellingen open={nu?.soort === 'instellingen'} claude={claudeButton} />
       {claudeSheet}
@@ -47,7 +47,7 @@ export function Bladen() {
 }
 
 /** Houdt de inhoud vast terwijl het paneel dichtschuift. */
-function useLaatste(kaart: Kaart | null) {
+function useLaatste(kaart: CabaretKaart | null) {
   const [was, setWas] = useState(kaart)
   if (kaart && kaart !== was) setWas(kaart)
   return kaart ?? was
@@ -85,7 +85,6 @@ function Dagen({ kaart }: { kaart: CabaretKaart }) {
 }
 
 function Instellingen({ open, claude }: { open: boolean; claude: React.ReactNode }) {
-  const aan = useStore(geluid)
   const verborgen = useStore(weg).length
   const lijsten = useStore(agendas)
   const films = useStore(trailers).length
@@ -93,10 +92,11 @@ function Instellingen({ open, claude }: { open: boolean; claude: React.ReactNode
   const haalt = useStore(bezig)
   return (
     <Sheet open={open} onClose={sluit} title="Instellingen" footer={<Pill label="Klaar" onPress={sluit} />}>
-      <Group>
-        <Switch label="Geluid bij trailers" icon={aan ? 'luid' : 'demp'} on={aan} onPress={() => geluid.set(!aan)} />
-        {verborgen > 0 && <Option label="Toon weer wat je wegtikte" sub={verborgen === 1 ? 'Eén kaart' : `${verborgen} kaarten`} icon="herhaal" onPress={allesTerug} />}
-      </Group>
+      {verborgen > 0 && (
+        <Group>
+          <Option label="Toon weer wat je wegtikte" sub={verborgen === 1 ? 'Eén kaart' : `${verborgen} kaarten`} icon="herhaal" onPress={allesTerug} />
+        </Group>
+      )}
       <Group>
         {CABARET.map((b) => {
           const l = lijsten[b.id]

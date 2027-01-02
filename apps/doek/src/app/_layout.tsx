@@ -28,10 +28,11 @@ export default function Layout() {
   return (
     <AppShell>
       <View style={{ flex: 1, backgroundColor: color.doekGrond }}>
-        <Stack screenOptions={{ headerShown: false, ...screens.beside, contentStyle: { backgroundColor: color.doekGrond } }}>
+        <Stack screenOptions={{ headerShown: false, ...screens.beside, orientation: 'portrait_up', contentStyle: { backgroundColor: color.doekGrond } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="buurt" dangerouslySingular />
           <Stack.Screen name="bewaard" dangerouslySingular />
+          <Stack.Screen name="film" dangerouslySingular options={{ orientation: 'landscape', navigationBarHidden: true, contentStyle: { backgroundColor: '#000' } }} />
         </Stack>
         <ToastHost />
         <Bladen />

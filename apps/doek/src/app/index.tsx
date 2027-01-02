@@ -6,13 +6,12 @@ import { aboveBar, color } from '@mini/shared/ui/theme'
 import { night, ToneContext } from '@mini/shared/ui/tone'
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { blad, open } from '../blad'
+import { open } from '../blad'
 import { Balk } from '../components/Balk'
 import { Kaart } from '../components/Kaart'
-import { Speler } from '../components/Speler'
-import type { Kaart as K, Tab } from '../kaarten'
+import type { CabaretKaart, Kaart as K, Tab, TrailerKaart } from '../kaarten'
 import { bezig, kiesTab, meer, plek, spring, stroom, ververs, ziet } from '../stand'
 
 const TABS: [Tab, string][] = [
@@ -20,7 +19,7 @@ const TABS: [Tab, string][] = [
   ['trailers', 'Trailers'],
   ['cabaret', 'Cabaret'],
 ]
-/** Zo lang ligt een kaart stil voor hij als gezien telt en de trailer begint. */
+/** Zo lang ligt een kaart stil voor hij als gezien telt. */
 const RUST = 350
 
 export default function Ontdek() {
@@ -46,7 +45,6 @@ function Stroom() {
   const index = useStore(plek)
   const doel = useStore(spring)
   const haalt = useStore(bezig)
-  const paneel = useStore(blad)
   const voor = useIsFocused()
   const [maat, setMaat] = useState({ hoog: 0, breed: 0 })
   const [stil, setStil] = useState(true)
@@ -77,18 +75,25 @@ function Stroom() {
     plek.set(Math.max(0, Math.min(Math.round(y / hoog), rij.length)))
     setStil(true)
   }
-  const onMeer = useCallback((kaart: K) => open({ soort: 'meer', kaart }), [])
-  const onDag = useCallback((kaart: K) => open({ soort: 'dag', kaart }), [])
+  const onMeer = useCallback((kaart: CabaretKaart) => open({ soort: 'meer', kaart }), [])
+  const onDag = useCallback((kaart: CabaretKaart) => open({ soort: 'dag', kaart }), [])
+  const onFilm = useCallback((kaart: TrailerKaart) => router.push({ pathname: '/film', params: { id: kaart.video } }), [])
+
+  // Onder de liggende trailer draait dit scherm mee; de kaarten houden dan hun maat
+  const meet = (e: LayoutChangeEvent) => {
+    const { height, width } = e.nativeEvent.layout
+    if (!hoog || height > width) setMaat({ hoog: height, breed: width })
+  }
 
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => setMaat({ hoog: e.nativeEvent.layout.height, breed: e.nativeEvent.layout.width })}>
+    <View style={{ flex: 1 }} onLayout={meet}>
       {hoog > 0 && rij.length > 0 && (
         <FlatList
           key={`${tab} ${hoog}`}
           ref={lijst}
           data={rij}
           keyExtractor={(k, i) => `${i} ${k.id}`}
-          renderItem={({ item }) => <Kaart kaart={item} hoog={hoog} breed={breed} boven={boven} onMeer={onMeer} onDag={onDag} />}
+          renderItem={({ item }) => <Kaart kaart={item} hoog={hoog} breed={breed} boven={boven} onMeer={onMeer} onDag={onDag} onFilm={onFilm} />}
           getItemLayout={(_, i) => ({ length: hoog, offset: hoog * i, index: i })}
           initialScrollIndex={Math.min(index, rij.length - 1)}
           pagingEnabled
@@ -114,7 +119,6 @@ function Stroom() {
           {haalt ? <ActivityIndicator color={color.doek} size="large" /> : <Pill label="Probeer opnieuw" wide onPress={() => void ververs(true)} />}
         </Midden>
       )}
-      <Speler video={hier?.soort === 'trailer' && stil && voor && !paneel ? hier.video : null} boven={boven} breed={breed} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tabs, { top: top + 4 }]} contentContainerStyle={{ paddingHorizontal: 10 }}>
         {TABS.map(([id, naam]) => (
           <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === tab }} onPress={() => kiesTab(id)} style={[styles.tab, id === tab && styles.gekozen]}>
