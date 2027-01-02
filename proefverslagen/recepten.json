@@ -1,8 +1,9 @@
 {
- "datum": "2027-01-02T06:08",
- "code": "11fe98425964e1173b8fa6ce8fbc08e1b5fce1f7",
- "schermen": "Nagebootste telefoon met verzonnen gegevens: Polsslag (Vandaag, Verloop, terugknop, Sporten), Muziek (draaitafel, terug, albums met de balk, weer naar de draaitafel), Financien (Alle posten en terug), Recepten (recept open en dicht, alle recepten). De beweging zelf beeld voor beeld in de browser. Boodschappen en Taken krijgen alleen de opkomende balk en de draaiende plus en zijn niet apart bekeken",
- "koppeling": "Geen wijziging aan koppelingen; alles met verzonnen gegevens",
- "nagekeken": "Een andere Claude dan de bouwer las de wijziging met frisse blik en vond een zeldzame fout in Muziek en een klein schoonheidsfoutje; beide hersteld",
- "niet": "echte telefoon en hoe vloeiend het daar voelt, echte Spotify, Garmin en Thuis, de stand minder beweging"
+ "datum": "2027-01-02T07:49",
+ "code": "cc80b35d7836a023b0a0028c7ceed2ead53a05b8",
+ "schermen": "Ontdek op de emulator: vol met echte recepten van zeven sites, openen en terugkomen, bewaren, langer indrukken; in de browser leeg en vol zonder internet; recept met alleen een link",
+ "koppeling": "de zeven sites zelf, vanaf de emulator; delen koud, warm en twee keer achter elkaar; inloggen en bewaren bij een nagemaakte Supabase; foto's van Rutger Bakt waren in de cloud niet te laden",
+ "nagekeken": "andere Claude: zeven punten, allemaal opgelost en de belangrijkste opnieuw op de emulator geprobeerd",
+ "niet": "alles op een echte telefoon; foto's van Rutger Bakt; openen in Chrome zelf; Claude die Ontdek bedient (alleen in tests)",
+ "bestand": "zelfde handtekening en hoger nummer dan versie 5; het arm64-bestand zelf is niet geïnstalleerd, dezelfde code wel als x86-versie op de emulator, over een eerdere proefversie heen met behoud van login"
 }
