@@ -1,9 +1,8 @@
 {
- "datum": "2027-01-01T23:02",
- "code": "1342eec4355d0aef76af5e4a0a5c15f4e22aaa48",
- "schermen": "alle schermen doorgeklikt in de browser (leeg, vol, spelend, zonder tekst); op een emulator zoeken, volgen, spelen, speler, snelheid, waar speelt het, mijn podcasts, podcast en widget",
- "koppeling": "echte feeds gelezen via een doorgever; Sonos alleen nagebootst; Spotify, Soniox en Claude niet",
- "nagekeken": "een tweede Claude las alle code: 9 fouten, allemaal opgelost",
- "niet": "echte telefoon, echte Sonos, zoeken bij Apple vanaf een telefoon, overnemen uit Spotify, uitschrijven en samenvatten, ophalen op de achtergrond",
- "bestand": "eerste versie; een x86-bouw van dezelfde code geinstalleerd, geopend en over zichzelf heen bijgewerkt op een emulator met behoud van gegevens. Het arm64-bestand zelf is niet geopend"
+ "datum": "2027-01-02T06:29",
+ "code": "e638cbba36ce13f85618056ca3c89a404730ffae",
+ "schermen": "begin (leeg, nieuw, speelt, pauze), mijn podcasts, bewaarde zinnen, podcast, speler en panelen in de browser; op de emulator begin, mijn podcasts, speler, Claude-paneel en heropenen na hard afsluiten",
+ "koppeling": "geen, de wijziging zit alleen in beeld; geluid speelde en pauzeerde op de emulator met een proefpodcast",
+ "nagekeken": "klein",
+ "niet": "een echte telefoon, de beweging zelf op volle snelheid, echte Sonos, Spotify overnemen, uitschrijven"
 }
