@@ -180,6 +180,7 @@ Een eigen speler op de open adressen (RSS) van podcasts. Wat alleen in Spotify s
 - **Tekst** levert een maker soms mee (`src/feed/tekst.ts` leest SRT, VTT en JSON). Reclame schuift de tekst op; de app schat hoeveel, en anders zet je hem gelijk door de zin aan te tikken die je hoort.
 - **Zonder tekst** schrijft de functie in `server/podcasts` hem op aanvraag uit. Dat kost geld per aflevering en gebeurt dus nooit vanzelf. Claude kan ook zelf samenvatten, met `lees_tekst` en `zet_samenvatting`.
 - **Sonos** (`src/sonos/`) gaat rechtstreeks over je wifi, niet via een officiële koppeling. In de Sonos-app moet UPnP aan staan, onder Account, Privacy en beveiliging. De telefoon geeft de volgende aflevering vooraf door, zodat hij ook dicht doorspeelt.
+- **De balk onderin** (`src/components/Onderbalk.tsx`) ligt één keer in de schil: op het begin met zoeken en afspelen, tijdens het bladeren met wat er speelt. De speler, meelezen en panelen hebben hun eigen bediening, daar zakt hij weg.
 - **Overnemen uit Spotify** is eenmalig en leest alleen welke podcasts je volgt. Zet `podcasts://login` als Redirect URI bij de Spotify-app van Muziek.
 - **In de browser** mag je feeds niet rechtstreeks lezen: draai `node scripts/doorgeef-podcasts.mjs` ernaast. Die heeft ook een verzonnen podcast met geluid, hoofdstukken en tekst op `http://localhost:8098/proef/feed.xml`.
 
