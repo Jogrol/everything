@@ -108,7 +108,7 @@ function Block({ block, big, onPress }: { block: Placed; big: boolean; onPress: 
         <Txt size={roomy ? 17 : 14} weight={550} color={ink} numberOfLines={1}>
           {title}
         </Txt>
-        <Title accessibilityRole="text" size={roomy ? (big ? 38 : 26) : 15} color={ink} numberOfLines={1} style={{ letterSpacing: roomy ? -1.2 : -0.5, lineHeight: roomy ? (big ? 44 : 30) : 19 }}>
+        <Title accessibilityRole="text" size={roomy ? (big ? 38 : 26) : 15} color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ letterSpacing: roomy ? -1.2 : -0.5, lineHeight: roomy ? (big ? 44 : 30) : 19 }}>
           {money(total)}
         </Title>
       </Tap>
