@@ -3,13 +3,14 @@ import { best } from '@mini/shared/agent/find'
 import { go, goBack, path } from '@mini/shared/agent/screen'
 import { currentToast } from '@mini/shared/lib/toast'
 import { router } from 'expo-router'
-import { AppState } from 'react-native'
+import { AppState, Linking } from 'react-native'
 import { sluit, toon } from '../components/bladStand'
 import { tabStand, type Tab } from '../components/tabStand'
 import { bakTekst } from '../muziek/tien'
 import { uitleg } from '../spotify/api'
-import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, tien, zetInLijst, zoek } from '../spotify/bieb'
+import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, tien, voorraad, zetInLijst, zoek } from '../spotify/bieb'
 import { inlog } from '../spotify/inlog'
+import { nietVoorMij, vulAan } from '../spotify/ontdek'
 import * as sp from '../spotify/speler'
 import { tienAndere, vooraan, zorgTien } from '../spotify/tien'
 import type { Nummer } from '../spotify/vormen'
@@ -130,6 +131,52 @@ const inBak = () => {
   return { voor: bakTekst(new Date(), platen.length).onder, platen: platen.map((a) => ({ titel: a.titel, artiest: a.artiest, jaar: a.jaar, waarom: a.waarom })), vooraan: platen[vooraan.get()]?.titel ?? null }
 }
 
+const opOntdek = () => (voorraad.get()?.tips ?? []).map((t) => ({ titel: t.titel, artiest: t.artiest, jaar: t.jaar, vak: t.vak, waarom: t.waarom }))
+const vindTip = (naam: string) => {
+  const tip = best(voorraad.get()?.tips ?? [], naam, (t) => t.titel) ?? best(voorraad.get()?.tips ?? [], naam, (t) => t.artiest)
+  if (!tip) throw new Refusal(`"${naam}" staat nu niet op Ontdek.`)
+  return tip
+}
+const tipNaam = { type: 'string', description: 'Titel of artiest van een album dat nu op Ontdek staat' } as const
+
+const vulOntdekAan = defineAction({
+  name: 'vul_ontdek_aan',
+  description: 'Leest nu de nieuwste recensies en zet nieuwe albums op Ontdek, zonder op de twee dagen te wachten. Kan een halve minuut duren.',
+  input: {},
+  run: met(async () => {
+    ga('/ontdek')
+    const was = voorraad.get()
+    const erbij = await vulAan(true)
+    if (!erbij) return { result: { erbij: 0 } }
+    return { result: { erbij, albums: opOntdek() }, said: `zette ${erbij} nieuwe albums op Ontdek`, back: was ? { label: 'Zet terug', run: () => voorraad.set(was) } : undefined }
+  }),
+})
+
+const nietVoorMijActie = defineAction({
+  name: 'niet_voor_mij',
+  description: 'Haalt een album van Ontdek en laat het niet meer terugkomen. Bewaren kan met bewaar_album, spelen met speel.',
+  input: { naam: tipNaam },
+  run: met(async ({ naam }) => {
+    const tip = vindTip(naam)
+    ga('/ontdek')
+    const run = nietVoorMij(tip.id)!
+    return { result: { weg: tip.titel }, said: `haalde ${tip.titel} van Ontdek`, back: { label: 'Zet terug', run } }
+  }),
+})
+
+const leesRecensie = defineAction({
+  name: 'lees_recensie',
+  description: 'Opent op de telefoon de recensie bij een album op Ontdek, en geeft de links terug.',
+  input: { naam: tipNaam },
+  run: met(async ({ naam }) => {
+    const tip = vindTip(naam)
+    if (!tip.lees.length) throw new Refusal(`Bij ${tip.titel} hoort geen recensie, het is een klassieker.`)
+    ga(`/album/${tip.id}`)
+    await Linking.openURL(tip.lees[0]!.link)
+    return { result: { album: tip.titel, recensies: tip.lees }, said: `opende ${tip.lees[0]!.bron} over ${tip.titel}` }
+  }),
+})
+
 const tienAnderePlaten = defineAction({
   name: 'tien_andere_platen',
   description: 'Legt meteen tien andere albums uit de likes in de platenbak, de startpagina van Muziek. Voor "verras me", "geef me iets anders om te ontdekken". Speelt niets af; dat doe je daarna met speel.',
@@ -146,7 +193,7 @@ const open = defineAction({
   name: 'open',
   description: 'Gaat in Muziek naar een scherm zonder iets af te spelen, en geeft terug wat erop staat. Voor "laat ... zien", "ga naar ...", "wat staat er op ...".',
   input: {
-    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'platenbak', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'platenbak is de startpagina met tien albums uit de likes, die elke ochtend en avond om zes uur wisselen; met naam erbij komt die plaat vooraan; artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
+    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'platenbak', 'ontdek', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'platenbak is de startpagina met tien albums uit de likes, die elke ochtend en avond om zes uur wisselen; met naam erbij komt die plaat vooraan; ontdek toont twintig albums van buiten de eigen likes, uit recensies, om de twee dagen aangevuld; artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
     naam,
     artiest,
   },
@@ -187,6 +234,11 @@ const open = defineAction({
       if (naam && !doel) throw new Refusal(`"${naam}" ligt nu niet in de platenbak.`)
       if (doel) vooraan.set(platen.indexOf(doel))
       return { result: inBak(), said: doel ? `legde ${doel.titel} vooraan` : 'opende de platenbak' }
+    }
+    if (scherm === 'ontdek') {
+      ga('/ontdek')
+      await vulAan()
+      return { result: opOntdek(), said: 'opende Ontdek', back: goBack }
     }
     const was = tabStand.get()
     const open = path.get() === '/bibliotheek'
@@ -395,4 +447,4 @@ const bewaarAlbumActie = defineAction({
   }),
 })
 
-export const acties: readonly AnyAction[] = [speel, open, tienAnderePlaten, zoekActie, stand, bedien, spoel, instellen, speelHierna, maakLijstActie, zetInLijstActie, haalUitLijstActie, bewaarAlbumActie]
+export const acties: readonly AnyAction[] = [speel, open, tienAnderePlaten, vulOntdekAan, nietVoorMijActie, leesRecensie, zoekActie, stand, bedien, spoel, instellen, speelHierna, maakLijstActie, zetInLijstActie, haalUitLijstActie, bewaarAlbumActie]
