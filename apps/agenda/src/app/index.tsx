@@ -37,9 +37,16 @@ export default function AgendaScherm() {
   const isMaand = useStore(maand)
   const een = useStore(eenDag)
   const pad = usePathname()
+  // De widget en het snelmenu leggen een nieuwe week boven een open dag. Dan terug naar de eerste, zonder dag
+  const [dubbel] = useState(() => router.canGoBack())
+  useEffect(() => {
+    if (!dubbel) return
+    eenDag.set(false)
+    router.dismissAll()
+  }, [dubbel, router])
   // Een dag klapt open als eigen scherm, of je hem nu aantikt of dat Claude hem kiest
   useEffect(() => {
-    if (een && pad !== '/dag') router.push('/dag')
+    if (een && !dubbel && pad !== '/dag') router.push('/dag')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [een])
   const keuze = useKeuze()

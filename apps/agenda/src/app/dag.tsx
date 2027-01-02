@@ -12,6 +12,7 @@ import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dagbeeld, opDag, uur, type Afspraak, type Stuk } from '../agenda/dag'
 import { dag as dagStand, kiesDag, leesfout, useAfspraken, useKeuze } from '../agenda/stand'
@@ -35,17 +36,25 @@ export default function DagScherm() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [eerderOpen, zetEerderOpen] = useState(false)
-  const { close, opening } = useOpening(() => {
-    if (router.canGoBack()) router.back()
-    else router.replace('/')
-    eenDag.set(false)
-  })
+  const [geopend] = useState(dag)
+  const { close, opening } = useOpening(
+    () => {
+      if (router.canGoBack()) router.back()
+      else router.replace('/')
+      eenDag.set(false)
+    },
+    { same: dag === geopend },
+  )
+  const rol = useAnimatedRef<Animated.ScrollView>()
   // Claude of een melding kan ook de hele week weer tonen
   const een = useStore(eenDag)
   useEffect(() => {
     if (!een) close()
   }, [een, close])
-  useEffect(() => zetEerderOpen(false), [dag])
+  useEffect(() => {
+    zetEerderOpen(false)
+    rol.current?.scrollTo({ y: 0, animated: false })
+  }, [dag, rol])
 
   const isVandaag = dag === vandaag
   const { titel, eerst, over, lijst, eerder } = dagbeeld(opDag(afspraken, dag), dag, isVandaag ? nu : null)
@@ -73,7 +82,7 @@ export default function DagScherm() {
         </>
       }
     >
-      <PullScroll contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: EDGE, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <PullScroll ref={rol} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: EDGE, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <Veeg van={dag} onVeeg={(kant) => kiesDag(shift(dag, kant))} style={{ flexGrow: 1, gap: 21, paddingBottom: aboveBar(insets.bottom) + 20 }}>
           <View style={styles.kop} accessible accessibilityRole="header" accessibilityLabel={longDate(dag)}>
             <Shared name="getal" size={KOP}>

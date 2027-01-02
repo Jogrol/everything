@@ -216,7 +216,7 @@ export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed }: Props) {
   const verzet = (e: { nativeEvent: { actionName: string } }) => void naar(s.kant, s.nr, Math.max(0, plekNu(speler.get()) + (e.nativeEvent.actionName === 'increment' ? 15000 : -15000)))
   return (
     <>
-      <Arrive rise={0} style={plek}>
+      <Arrive n={5} rise={0} style={plek}>
         <Animated.View style={[styles.rond, { width: 2 * t.r, height: 2 * t.r, borderRadius: t.r, backgroundColor: matOp(k) }, zichtbaar]}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k.soft }} />
         </Animated.View>

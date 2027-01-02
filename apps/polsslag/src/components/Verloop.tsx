@@ -55,7 +55,7 @@ export function Verloop({ bar, begin = 'rust', tot, opening, sluit }: Props) {
   }, [params.maat, params.periode, sluit])
 
   const m = maat(id)
-  const v = useMemo(() => verloop(dagen, id, span, tot), [dagen, id, span, tot])
+  const v = useMemo(() => verloop(dagen, id, span, undefined, tot), [dagen, id, span, tot])
   const alles = useMemo(() => heeftAlles(dagen), [dagen])
   const kies = useStable((k: MaatId) => {
     zetId(k)

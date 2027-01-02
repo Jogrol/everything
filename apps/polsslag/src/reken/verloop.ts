@@ -49,22 +49,23 @@ const maandenTussen = (a: string, b: string) => (+b.slice(0, 4) - +a.slice(0, 4)
 /** Het begin van wat er staat, voor "Alles". */
 export const eersteDag = (dagen: Dagen) => Object.keys(dagen).reduce((a, b) => (b < a ? b : a), '9999')
 
-export function verloop(dagen: Dagen, id: MaatId, span: Span, nu = vandaag()): Verloop {
+/** Loopt tot en met `tot`, als je vanaf een eerdere dag kijkt. Alleen de echte dag van vandaag heet zo en telt nog niet mee. */
+export function verloop(dagen: Dagen, id: MaatId, span: Span, nu = vandaag(), tot = nu): Verloop {
   const m = maat(id)
   const lees = (d: string) => {
     const x = dagen[d]
     return x && m.van(x)
   }
   if (span === 'maand') {
-    const datums = Array.from({ length: 30 }, (_, i) => plus(nu, i - 29))
+    const datums = Array.from({ length: 30 }, (_, i) => plus(tot, i - 29))
     const punten = datums.map((d) => ({ naam: d === nu ? 'Vandaag' : datumTekst(d, nu), v: lees(d) ?? null }))
-    const mee = punten.map((p, i) => (m.telt && i === 29 ? null : p.v))
+    const mee = punten.map((p, i) => (m.telt && datums[i] === nu ? null : p.v))
     const kort = (d: string) => `${+d.slice(8)} ${maandNaam(d).slice(0, 3)}`
-    return { punten, gemiddeld: gem(mee.filter((v) => v !== null)), zin: vergelijk(m, mee.slice(0, 15), mee.slice(15), 4, 'de twee weken ervoor'), assen: [kort(datums[0]!), kort(datums[15]!), 'nu'] }
+    return { punten, gemiddeld: gem(mee.filter((v) => v !== null)), zin: vergelijk(m, mee.slice(0, 15), mee.slice(15), 4, 'de twee weken ervoor'), assen: [kort(datums[0]!), kort(datums[15]!), tot === nu ? 'nu' : kort(tot)] }
   }
   const eerst = eersteDag(dagen)
-  const aantal = span === 'jaar' ? 12 : Math.max(2, maandenTussen(eerst, nu) + 1)
-  const maanden = Array.from({ length: aantal }, (_, i) => maandVan(nu, i - aantal + 1))
+  const aantal = span === 'jaar' ? 12 : Math.max(2, maandenTussen(eerst, tot) + 1)
+  const maanden = Array.from({ length: aantal }, (_, i) => maandVan(tot, i - aantal + 1))
   const plek = new Map(maanden.map((x, i) => [x, i]))
   const bak: number[][] = maanden.map(() => [])
   for (const d of Object.keys(dagen)) {

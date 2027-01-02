@@ -5,11 +5,10 @@ import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
-import { createStore } from '../lib/store'
 import { Round } from './Buttons'
 import { Icon } from './Icon'
 import { move, settle } from './motion'
-import { fold, grow, takePressed } from './Opening'
+import { fold, grow, openSheets, takePressed, useReady } from './Opening'
 import { Title, Txt } from './Text'
 import { color, radius } from './theme'
 import { useTone } from './tone'
@@ -25,9 +24,6 @@ interface Props {
   footer?: ReactNode
   children: ReactNode
 }
-
-/** Hoeveel panelen er open staan, voor wat erboven zou liggen. */
-export const openSheets = createStore(0)
 
 /**
  * Paneel van onderen: sluit met de terugknop, een tik ernaast of door het omlaag te vegen. Opent een plusknop het, dan groeit
@@ -46,6 +42,7 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
   const [button] = useState(takePressed)
   /** Hoe ver het paneel uit de knop gegroeid is; zonder knop doet `offset` het werk. */
   const v = useSharedValue(button ? 0 : 1)
+  const ready = useReady(v)
   // Negatief zolang het toetsenbord open is
   const { height: keyboard } = useReanimatedKeyboardAnimation()
   const offset = useSharedValue(button ? 0 : screen)
@@ -154,7 +151,7 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
       </Animated.View>
       <Animated.View pointerEvents="box-none" style={[styles.window, window]}>
         <Animated.View onLayout={(e) => onLayout(e.nativeEvent.layout.height)} style={[styles.panel, { width }, room, panel]}>
-          <Animated.View style={[styles.inside, arrive]}>
+          <Animated.View pointerEvents={ready ? 'auto' : 'none'} style={[styles.inside, arrive]}>
             <GestureDetector gesture={drag}>
               <View style={[styles.header, button && { paddingRight: CROSS + 28 }]} collapsable={false}>
                 {typeof title === 'string' ? <Title>{title}</Title> : title}
