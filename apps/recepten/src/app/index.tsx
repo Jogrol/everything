@@ -19,6 +19,7 @@ import { Dish, Photo, usePhoto } from '../components/DishImage'
 import { EmptyState } from '../components/EmptyState'
 import { ListButton } from '../components/ListButton'
 import { ShopSheet } from '../components/ShopSheet'
+import { Tabs, TABS } from '../components/Tabs'
 import { frontId, groundOf, kind, titleSize } from '../view'
 
 /** Tekst en knoppen onderin de kaart, met de marge eronder. */
@@ -36,7 +37,7 @@ export default function DeckScreen() {
 
   const front = byId(useStore(frontId)) ?? all[0] ?? null
   useViewing('kaart', front?.id)
-  const card = { width: width - 2 * EDGE, height: height - insets.top - 14 - aboveBar(insets.bottom) }
+  const card = { width: width - 2 * EDGE, height: height - insets.top - TABS - aboveBar(insets.bottom) }
   const place = Math.max(0, all.findIndex((r) => r.id === front?.id))
   const latest = useRef(place)
   latest.current = place
@@ -70,19 +71,20 @@ export default function DeckScreen() {
       bar={
         <>
           <BarRound place="links" label="Alle recepten" icon="raster" onPress={() => router.push('/alle')} />
-          <Pill label="Zet op de lijst" icon="plus" disabled={!front} onPress={() => setShopping(true)} />
+          <Pill label="Zet op de lijst" icon="plus" disabled={!front?.ingredients.length} onPress={() => setShopping(true)} />
           <ListButton />
         </>
       }
       sheets={front && <ShopSheet open={shopping} onClose={() => setShopping(false)} recipe={front} />}
     >
+      <Tabs at="mijn" />
       <Animated.FlatList
         ref={deck}
         horizontal
         pagingEnabled
         data={all}
         keyExtractor={(r) => r.id}
-        style={{ marginTop: insets.top + 14, height: card.height, flexGrow: 0 }}
+        style={{ marginTop: 12, height: card.height, flexGrow: 0 }}
         showsHorizontalScrollIndicator={false}
         initialNumToRender={2}
         windowSize={5}
@@ -96,7 +98,7 @@ export default function DeckScreen() {
           </View>
         )}
       />
-      {!all.length && !loading && <EmptyState retry={missing ? refresh : undefined} />}
+      {!all.length && !loading && <EmptyState top={TABS} retry={missing ? refresh : undefined} />}
     </Screen>
   )
 }

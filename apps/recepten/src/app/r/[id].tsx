@@ -1,4 +1,4 @@
-import { toast, toastUndo } from '@mini/shared/lib/toast'
+import { toastUndo } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { ingredientQuantity, stepParts } from '@mini/shared/recipes/model'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
@@ -13,13 +13,14 @@ import { aboveBar, color, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Dish, Photo, usePhoto } from '../../components/DishImage'
 import { EditSheet } from '../../components/EditSheet'
 import { ListButton } from '../../components/ListButton'
 import { ShopSheet } from '../../components/ShopSheet'
 import { useAwake } from '../../components/useAwake'
+import { openSite } from '../../discover/visit'
 import { groundOf, titleSize } from '../../view'
 
 const HEADER = 386
@@ -53,10 +54,15 @@ export default function RecipeScreen() {
     toastUndo(`${gone.title} is verwijderd`, undo)
   }
 
+  const site = recipe && sourceOf(recipe)
   const bar = (
     <>
       <BarRound place="links" label="Sluit recept" icon="neer" onPress={close} />
-      <Pill label="Zet op de lijst" icon="plus" disabled={!recipe} onPress={() => setShopping(true)} />
+      {site && !recipe?.ingredients.length ? (
+        <Pill label={`Open ${site.host}`} icon="link" onPress={() => openSite(site.url)} />
+      ) : (
+        <Pill label="Zet op de lijst" icon="plus" disabled={!recipe} onPress={() => setShopping(true)} />
+      )}
       <ListButton />
     </>
   )
@@ -73,7 +79,6 @@ export default function RecipeScreen() {
     )
   }
 
-  const source = sourceOf(recipe)
   const dish = Math.min(380, width * 0.9)
   const ground = groundOf(recipe)
 
@@ -107,17 +112,23 @@ export default function RecipeScreen() {
           <View style={[styles.article, { minHeight: height - HEADER, paddingBottom: aboveBar(insets.bottom) + 26 }]}>
             <View style={styles.facts}>
               {!!recipe.time_minutes && <Fact icon="klok" text={`${recipe.time_minutes} min`} />}
-              <Fact text={`${recipe.servings} ${recipe.servings === 1 ? 'persoon' : 'personen'}`} />
-              {source && (
-                <Pressable accessibilityRole="link" hitSlop={12} onPress={() => Linking.openURL(source.url).catch(() => toast('De link kon niet worden geopend.'))}>
-                  <Fact icon="link" text={source.host} underline />
+              {recipe.ingredients.length > 0 && <Fact text={`${recipe.servings} ${recipe.servings === 1 ? 'persoon' : 'personen'}`} />}
+              {site && (
+                <Pressable accessibilityRole="link" hitSlop={12} onPress={() => openSite(site.url)}>
+                  <Fact icon="link" text={site.host} underline />
                 </Pressable>
               )}
             </View>
 
-            <Title size={26} style={{ marginTop: 30, marginBottom: 6 }}>
-              Nodig
-            </Title>
+            {recipe.ingredients.length > 0 ? (
+              <Title size={26} style={{ marginTop: 30, marginBottom: 6 }}>
+                Nodig
+              </Title>
+            ) : (
+              <Txt color={color.soft} style={{ marginTop: 26, lineHeight: 24 }}>
+                Dit recept staat alleen op de site.
+              </Txt>
+            )}
             {recipe.ingredients.map((i, n) => (
               <View key={n} style={styles.ingredient}>
                 <Txt weight={550} style={{ width: 78 }}>
