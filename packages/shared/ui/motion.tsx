@@ -1,4 +1,4 @@
-import { useFocusEffect, type NativeStackNavigationOptions } from 'expo-router'
+import { useFocusEffect, useNavigation, type NativeStackNavigationOptions } from 'expo-router'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { BackHandler, Pressable, View, type PressableProps, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
 import Animated, { LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
@@ -168,6 +168,9 @@ export function useOpening(leave: () => void) {
   const [origin] = useState(() => (tapped && Date.now() - tapped.at < 1500 ? tapped : null))
   const v = useSharedValue(0)
   const going = useRef(false)
+  /** Dichtgeklapt terwijl er een ander scherm overheen kwam. Teruggaan zou dat andere scherm sluiten, dus dat wacht. */
+  const late = useRef(false)
+  const navigation = useNavigation()
   const last = useRef(leave)
   last.current = leave
   useEffect(() => {
@@ -177,11 +180,12 @@ export function useOpening(leave: () => void) {
   const close = useCallback(() => {
     if (going.current) return
     going.current = true
-    const gone = () => last.current()
+    const gone = () => (navigation.isFocused() ? last.current() : void (late.current = true))
     v.set(withTiming(0, move, () => scheduleOnRN(gone)))
-  }, [v])
+  }, [v, navigation])
   useFocusEffect(
     useCallback(() => {
+      if (late.current) return last.current()
       const back = BackHandler.addEventListener('hardwareBackPress', () => (close(), true))
       return () => back.remove()
     }, [close]),

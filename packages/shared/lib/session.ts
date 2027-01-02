@@ -1,4 +1,4 @@
-import { resetCollections } from './collection'
+import { resetCollections, sendWaiting } from './collection'
 import { forgetLog } from './log'
 import type { LoginInput } from './loginLink'
 import { onActive } from './platform'
@@ -178,6 +178,7 @@ export async function finishLogin(input: LoginInput) {
 
 export async function signOut() {
   if (!supabase) return
+  await sendWaiting()
   await forgetViewing()
   forgetLog()
   await supabase.auth.signOut({ scope: 'local' })

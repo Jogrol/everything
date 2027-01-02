@@ -114,6 +114,21 @@ describe('gedeelde lijst', () => {
     expect(server.rows.map((r) => r.id)).toEqual(['1', '3', added.id])
     expect(list.items.get().map((r) => [r.id, r.checked])).toEqual([['1', true], ['3', false], [added.id, false]])
   })
+  it('noemt de bestaande lijst niet nieuw als er iets bij kwam voordat hij ooit geladen was', async () => {
+    server.fail = offline
+    const before = await open()
+    const added = await before.insert({ checked: false })
+    const { getCollection, resetCollections } = await import('../packages/shared/lib/collection')
+    resetCollections()
+    const list = getCollection<Row>('t', 'h')
+    expect(list.items.get().map((r) => r.id)).toEqual([added.id])
+    const heard = vi.fn()
+    list.onRemote(heard)
+    server.fail = null
+    await list.refresh()
+    expect(list.items.get().map((r) => r.id)).toEqual(['1', '2', added.id])
+    expect(heard).not.toHaveBeenCalled()
+  })
   it('zet niets twee keer neer als alleen het antwoord wegviel', async () => {
     const list = await open()
     server.fail = offline

@@ -39,6 +39,8 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
   const height = useSharedValue(screen)
 
   const measured = useRef(false)
+  const onBack = useRef(onClose)
+  onBack.current = onClose
 
   // Pas beginnen als de hoogte bekend is: anders is een laag paneel het grootste deel van de beweging nog buiten beeld
   function onLayout(now: number) {
@@ -53,7 +55,7 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
     if (open) {
       if (measured.current) offset.set(withSpring(0, settle))
       const back = BackHandler.addEventListener('hardwareBackPress', () => {
-        onClose()
+        onBack.current()
         return true
       })
       return () => back.remove()
@@ -64,6 +66,8 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
   }, [open])
 
   const drag = Gesture.Pan()
+    // Onder het sluiten vastpakken zou het paneel laten staan
+    .enabled(open)
     .onUpdate((e) => offset.set(e.translationY < 0 ? e.translationY / 6 : e.translationY))
     .onEnd((e) => {
       if (e.translationY + e.velocityY * 0.2 > height.get() / 2) scheduleOnRN(onClose)

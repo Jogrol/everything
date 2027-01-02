@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto'
 import { useEffect } from 'react'
 import { getCollection } from '../lib/collection'
 import { difference, restore } from '../lib/remote'
@@ -32,8 +33,9 @@ export function useCosts() {
         col.update(existing.id, values)
         toastUndo(`${values.name} is gewijzigd`, () => col.update(existing.id, before))
       } else {
-        const added = col.insert(values)
-        toastUndo(`${values.name} is toegevoegd`, async () => col.remove((await added).id))
+        const id = randomUUID()
+        void col.insert({ ...values, id })
+        toastUndo(`${values.name} is toegevoegd`, () => col.remove(id))
       }
     },
     remove(cost: Cost) {

@@ -89,8 +89,10 @@ export function getCollection<T extends Row>(table: string, householdId: string)
   if (stuck) waiting.set(queue.length)
   let told = stuck
 
+  // Een lijst die nog nooit geladen is, bewaren we niet: bij de volgende start zou alles wat er al stond nieuw lijken
+  if (!known && queue.length) items.set(queue.reduce<T[]>(apply, []))
   const persist = () => {
-    if (!disposed) localStorage.setItem(cacheKey, JSON.stringify(items.get()))
+    if (!disposed && (known || !supabase)) localStorage.setItem(cacheKey, JSON.stringify(items.get()))
   }
   const keepQueue = (next: Op<T>[]) => {
     queue = next
@@ -219,10 +221,11 @@ export function getCollection<T extends Row>(table: string, householdId: string)
     missing.set(false)
     loading.set(false)
     if (!stuck) pause = RETRY
-    if (after !== before) persist()
-    fetched.set(Date.now())
-    if (known && after !== before) for (const listener of [...listeners]) listener(before, after)
+    const first = !known
     known = true
+    if (first || after !== before) persist()
+    fetched.set(Date.now())
+    if (!first && after !== before) for (const listener of [...listeners]) listener(before, after)
   }
 
   let busy: Promise<void> | null = null
@@ -292,6 +295,15 @@ export function getCollection<T extends Row>(table: string, householdId: string)
     },
   })
   return collection
+}
+
+/** Hoeveel wijzigingen in deze app nog niet in Thuis staan. */
+export const countWaiting = () => [...registry.values()].reduce((sum, { collection }) => sum + collection.waiting.get(), 0)
+
+/** Probeert nog één keer te versturen wat is blijven liggen, maar houdt niemand lang op. */
+export async function sendWaiting() {
+  if (!countWaiting()) return
+  await Promise.race([Promise.allSettled([...registry.values()].map(({ collection }) => collection.refresh())), new Promise((done) => setTimeout(done, 6000))])
 }
 
 /** Bij uitloggen alle gedeelde lijsten vergeten. */
