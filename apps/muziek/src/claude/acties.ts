@@ -6,6 +6,7 @@ import { router } from 'expo-router'
 import { AppState, Linking } from 'react-native'
 import { sluit, toon } from '../components/bladStand'
 import { tabStand, type Tab } from '../components/tabStand'
+import { opTafel } from '../components/tafelStand'
 import { bakTekst } from '../muziek/tien'
 import { uitleg } from '../spotify/api'
 import { albums, bewaarAlbum, bewaarNummer, FAVORIETEN, favorieten, haalAlbum, haalArtiest, haalLijst, haalUitLijst, laadBieb, lijsten, maakLijst, onthoudZoek, tien, voorraad, zetInLijst, zoek } from '../spotify/bieb'
@@ -194,7 +195,7 @@ const open = defineAction({
   name: 'open',
   description: 'Gaat in Muziek naar een scherm zonder iets af te spelen, en geeft terug wat erop staat. Voor "laat ... zien", "ga naar ...", "wat staat er op ...".',
   input: {
-    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'platenbak', 'ontdek', 'draaitafel', ...TABS, 'wachtrij', 'speakers'], description: 'platenbak is de startpagina met tien albums uit de likes, die elke ochtend en avond om zes uur wisselen; met naam erbij komt die plaat vooraan; ontdek toont twintig albums van buiten de eigen likes, uit recensies, om de twee dagen aangevuld; artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
+    scherm: { type: 'string', options: ['artiest', 'album', 'lijst', 'platenbak', 'ontdek', 'draaitafel', 'op_tafel', ...TABS, 'wachtrij', 'speakers'], description: 'platenbak is de startpagina met tien albums uit de likes, die elke ochtend en avond om zes uur wisselen; met naam erbij komt die plaat vooraan; ontdek toont twintig albums van buiten de eigen likes, uit recensies, om de twee dagen aangevuld; op_tafel is de draaitafel liggend over het hele scherm, als platenspeler voor een telefoon die op tafel ligt, en draaitafel zet hem weer rechtop; artiest, album en lijst openen er één; lijsten, albums, artiesten en nummers (favorieten) zijn de tabbladen van de bibliotheek' },
     naam,
     artiest,
   },
@@ -222,10 +223,14 @@ const open = defineAction({
       toon(scherm === 'wachtrij' ? 'rij' : 'waar')
       return { result: scherm === 'wachtrij' ? (await sp.wachtrij()).map(kort) : (await sp.apparaten()).map((a) => a.naam) }
     }
-    if (scherm === 'draaitafel') {
+    if (scherm === 'draaitafel' || scherm === 'op_tafel') {
       if (!sp.speler.get().plaat) throw new Refusal('Er ligt niets op de draaitafel.')
-      ga('/draaitafel')
-      return { result: { open: 'draaitafel' } }
+      const was = opTafel.get()
+      const stond = path.get() === '/draaitafel'
+      if (stond) sluit()
+      else ga('/draaitafel')
+      opTafel.set(scherm === 'op_tafel')
+      return { result: { open: scherm }, said: scherm === 'op_tafel' ? 'legde de platenspeler op tafel' : 'opende de draaitafel', back: stond ? { label: 'Zet terug', run: () => opTafel.set(was) } : goBack }
     }
     if (scherm === 'platenbak') {
       naarBak()
@@ -275,7 +280,7 @@ const stand = defineAction({
     const n = sp.nummerNu(s)
     return {
       result: {
-        scherm: path.get() === '/' ? 'platenbak' : path.get(),
+        scherm: path.get() === '/' ? 'platenbak' : opTafel.get() ? 'op_tafel' : path.get(),
         vooraan_in_de_bak: path.get() === '/' ? inBak().vooraan : undefined,
         speelt: s.speelt,
         nummer: n && { ...kort(n), album: n.album, seconden: Math.round(sp.plekNu(s) / 1000), duur: Math.round(n.duur / 1000) },

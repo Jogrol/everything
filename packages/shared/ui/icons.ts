@@ -5,6 +5,7 @@ const lines = {
   zoek: '<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4.5 4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   min: '<path d="M5 12h14"/>',
+  tafel: '<rect x="2.5" y="6" width="19" height="12" rx="2.6"/><circle cx="9" cy="12" r="3.4"/><path d="M9 12h.01M17.5 9v6"/>',
   neer: '<path d="m5 9 7 6 7-6"/>',
   vink: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   lijst: '<path d="m4 7 1.5 1.5L8 6M4 16.5 5.5 18 8 15.5M12 7.5h8M12 17h8"/>',

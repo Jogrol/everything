@@ -103,8 +103,10 @@ export function armHoek(t: Tafel, r: number) {
 /** Het ontwerp is getekend op 390 bij 844; de tafel groeit of krimpt mee. */
 export function tafelVoor(breed: number, hoog: number, boven: number): Tafel {
   if (breed > hoog) {
-    const s = hoog / 390
-    return { mx: 176 * s, my: 195 * s, r: 236 * s, px: 452 * s, py: 46 * s, l: 290 * s, rust: 7, hoes: 92 * s }
+    // Liggend is het hele scherm de draaitafel, getekend op 880 bij 400, met de plaat van rand tot rand
+    const s = Math.min(hoog / 400, breed / 844)
+    const x = Math.max(0, (breed - 880 * s) / 2)
+    return { mx: 212 * s + x, my: hoog / 2, r: 184 * s, px: 456 * s + x, py: hoog / 2 - 134 * s, l: 272 * s, rust: 8, hoes: 104 * s }
   }
   // Plaat en hoes groeien samen; de knoppen eronder hebben altijd 225 nodig
   const s = Math.min(breed / 390, (hoog - boven - 225) / 618)
