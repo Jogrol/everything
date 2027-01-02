@@ -108,7 +108,8 @@ export function Draaitafel({ s, t, tint, k, hoes, opSleep, opGereed, plateau = f
     if (armNeer) return
     const rust = setTimeout(() => kader.setActive(false), 5000)
     return () => clearTimeout(rust)
-  }, [voor, armNeer, kader, s.ms, s.nr])
+    // Ook na draaien: de arm rust liggend op een andere plek dan rechtop
+  }, [voor, armNeer, kader, s.ms, s.nr, t])
 
   // De volgorde van de handelingen: uit de hoes, op gang, arm erop. Of: arm eraf, omdraaien, arm erop.
   const sleutel = sleutelVan(s)

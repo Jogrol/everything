@@ -52,7 +52,6 @@ function Speelt() {
   const k = plat ? day : appToon
   const [breed, hoog] = kantel ? [height, width] : [width, height]
   const t = useMemo(() => tafelVoor(breed, hoog, insets.top), [breed, hoog, insets.top])
-  const draaitOm = useKantel(kantel, plat && s.speelt, { width, height })
   // Staand ligt de hoes midden tussen de plaat en de knoppen, met de titel ernaast. Liggend ligt hij boven de titel.
   const rand = Math.max(22, t.mx - t.r)
   const onder = t.my + t.r
@@ -63,6 +62,8 @@ function Speelt() {
   const { bron, kanten } = s.plaat!
   const naarBron = () => (bron.soort === 'los' ? nu.albumId && router.push(`/album/${nu.albumId}`) : router.push(bron.soort === 'album' ? `/album/${bron.id}` : `/lijst/${bron.id}`))
   const { close, opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/')), { over: true })
+  // Na useOpening: de terugknop vraagt de laatste het eerst, en die moet het beeld eerst rechtop zetten
+  const draaitOm = useKantel(kantel, plat && s.speelt, { width, height })
 
   // Gekanteld is omlaag vegen iets anders, dus dan sluit dat het scherm niet
   const blijf = useMemo(() => Gesture.Pan().minDistance(8).enabled(kantel), [kantel])
@@ -191,7 +192,7 @@ function Tijd({ sleep, kleur, maat = 17 }: { sleep: Sleep | null; kleur: string;
     return () => clearInterval(wekker)
   }, [voor])
   return (
-    <Txt testID="tijd" size={maat} weight={550} color={kleur} style={{ fontVariant: ['tabular-nums'], }}>
+    <Txt testID="tijd" size={maat} weight={550} color={kleur} style={{ fontVariant: ['tabular-nums'] }}>
       {klok(sleep ? sleep.ms : plekNu(speler.get()))}
     </Txt>
   )
