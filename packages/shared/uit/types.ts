@@ -22,12 +22,8 @@ export interface Voorstelling {
 /** Haalt tekst op en gooit een fout als dat niet lukt. */
 export type Haal = (url: string) => Promise<string>
 
-/** Een paar losse pagina's lukten niet. Wat er wel was telt, en de volgende keer proberen we de rest. */
-export class HalveLijst extends Error {
-  constructor(readonly lijst: Voorstelling[]) {
-    super('Niet elke pagina was te lezen')
-  }
-}
+/** Fout als een paar losse pagina's niet lukten: wat er wel was telt, en de volgende keer proberen we de rest. */
+export type HalveLijst = Error & { lijst: Voorstelling[] }
 
 /** Een nieuwe zaal erbij is één zo'n blokje in bronnen.ts. */
 export interface Bron {

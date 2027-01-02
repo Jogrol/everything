@@ -1,4 +1,4 @@
-import { HalveLijst, type Bron, type Haal, type Voorstelling } from './types'
+import type { Bron, Haal, HalveLijst, Voorstelling } from './types'
 
 const LETTERS: Record<string, string> = { amp: '&', quot: '"', apos: "'", nbsp: ' ', lt: '<', gt: '>', eacute: 'é', euml: 'ë', egrave: 'è', iuml: 'ï', ouml: 'ö', uuml: 'ü', rsquo: '’', lsquo: '‘', ndash: '–', hellip: '…' }
 export const schoon = (html = '') =>
@@ -28,7 +28,10 @@ const eerste = (tekst: string, zoek: RegExp) => zoek.exec(tekst)?.[1]
 function losse(haal: Haal) {
   let missers = 0
   return {
-    mist: () => missers > 0,
+    klaar: (lijst: Voorstelling[]) => {
+      if (missers) throw Object.assign(new Error('Niet elke pagina was te lezen'), { lijst }) satisfies HalveLijst
+      return lijst
+    },
     lees: async (url: string) => (missers >= 3 ? null : haal(url).catch(() => (missers++, null))),
   }
 }
@@ -288,8 +291,7 @@ export const afas: Bron = {
       const foto = eerste(b, /<img[^>]*src="([^"]+)"/)
       uit.push({ id, soort: 'concert', titel, regel: '', zaal: this.zaal, stad: this.stad, start, status: /st-soldout/.test(b) ? 'uit' : stand(schoon(eerste(b, /class="statusLabel[^>]*>(.*?)<\/a>/s))), link, beeld: foto && encodeURI(decodeURI(foto)) })
     }
-    if (los.mist()) throw new HalveLijst(uit)
-    return uit
+    return los.klaar(uit)
   },
 }
 
@@ -329,8 +331,7 @@ export const ekko: Bron = {
       const naast = schoon(eerste(b, /<h3[^>]*>.*?<\/h3>\s*<span[^>]*>(.*?)<\/span>/s))
       uit.push({ id, soort: 'concert', titel, regel: naast || schoon(eerste(pagina, /property="og:description" content="([^"]*)"/)), zaal: schoon(eerste(tekst, /\bLocatie (EKKO|De Helling|dB's|TivoliVredenburg)\b/)) || this.zaal, stad: this.stad, start, status, link: `${EKKO}/event/${naam}/`, beeld: eerste(pagina, /property="og:image" content="([^"]+)"/) })
     }
-    if (los.mist()) throw new HalveLijst(uit)
-    return uit
+    return los.klaar(uit)
   },
 }
 
