@@ -52,7 +52,8 @@ const terugNaar = () => {
       s.stroom.set(was)
       s.plek.set(index)
       s.spring.set({ index, zacht: false })
-      if (pad !== '/') router.navigate(pad as '/buurt')
+      if (pad === '/') begin()
+      else if (pad !== '/film') router.navigate(pad as '/buurt')
     },
   } as const
 }
@@ -112,7 +113,7 @@ const bekijk = defineAction({
 
 const toon = defineAction({
   name: 'toon_kaart',
-  description: 'Laat een voorstelling of trailer in de app zien. Een trailer begint meteen te spelen. Met alle_data gaat ook het paneel met alle avonden open.',
+  description: 'Laat een voorstelling of trailer in de app zien. Afspelen gaat met speel_trailer. Met alle_data gaat ook het paneel met alle avonden open.',
   input: { kaart: { type: 'string', description: 'Id of titel' }, alle_data: { type: 'boolean', optional: true, description: 'Open ook het paneel met alle avonden' } },
   whenClosed: DICHT,
   run: async ({ kaart: welke, alle_data }) => {
@@ -120,7 +121,7 @@ const toon = defineAction({
     const back = terugNaar()
     begin()
     s.toonKaart(k)
-    if (alle_data) open({ soort: 'meer', kaart: k })
+    if (alle_data && k.soort === 'cabaret') open({ soort: 'meer', kaart: k })
     return { result: voorClaude(k), said: `opende ${k.titel}`, back }
   },
 })
@@ -257,15 +258,24 @@ const link = defineAction({
   },
 })
 
-const geluid = defineAction({
-  name: 'geluid',
-  description: 'Zet het geluid van de trailers aan of uit.',
-  input: { aan: { type: 'boolean', description: 'true is aan' } },
+const speel = defineAction({
+  name: 'speel_trailer',
+  description: 'Speelt een trailer liggend en schermvullend af, met geluid. Met aan op false sluit de trailer weer.',
+  input: { kaart: WELKE, aan: { type: 'boolean', optional: true, description: 'false sluit de trailer. Weglaten betekent afspelen.' } },
   whenClosed: DICHT,
-  run: async ({ aan }) => {
-    const was = s.geluid.get()
-    s.geluid.set(aan)
-    return { result: { geluid: aan }, said: `zette het geluid ${aan ? 'aan' : 'uit'}`, back: { label: 'Zet terug', run: () => s.geluid.set(was) } }
+  run: async ({ kaart: welke, aan = true }): Promise<Done> => {
+    if (!aan) {
+      if (path.get() !== '/film') throw new Refusal('Er speelt nu geen trailer.')
+      begin()
+      return { result: { gedaan: true }, said: 'sloot de trailer' }
+    }
+    const k = welke ? findOne(s.alleTrailers(), welke, (x) => x.titel, 'De trailer') : kaart()
+    if (k.soort !== 'trailer') throw new Refusal('Bij deze voorstelling hoort geen trailer.')
+    const back = terugNaar()
+    begin()
+    s.toonKaart(k)
+    router.push({ pathname: '/film', params: { id: k.video } })
+    return { result: voorClaude(k), said: `speelt ${k.titel}`, back }
   },
 })
 
@@ -280,4 +290,4 @@ const ververs = defineAction({
   },
 })
 
-export const acties: readonly AnyAction[] = [zoek, zoekTrailer, bekijk, toon, tabblad, blader, inDeBuurt, toonBewaard, bewaar, nietVoorMij, allesTerug, agenda, link, geluid, ververs]
+export const acties: readonly AnyAction[] = [zoek, zoekTrailer, bekijk, toon, tabblad, blader, inDeBuurt, toonBewaard, bewaar, nietVoorMij, allesTerug, agenda, link, speel, ververs]

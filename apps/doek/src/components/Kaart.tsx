@@ -2,65 +2,64 @@ import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { haptic } from '@mini/shared/lib/platform'
 import { useStore } from '@mini/shared/lib/store'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
-import { Icon } from '@mini/shared/ui/Icon'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color } from '@mini/shared/ui/theme'
-import { Image, type ImageProps } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { memo, useState } from 'react'
 import { Linking, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { sleutel, wisselAgenda } from '../agenda'
-import { dagNaam, kaartjes, tijd, type Kaart as K } from '../kaarten'
-import { afspraken, geluid, hartjes, vandaag, verberg, zetHart } from '../stand'
+import { dagNaam, kaartjes, tijd, type CabaretKaart, type Kaart as K, type TrailerKaart } from '../kaarten'
+import { afspraken, hartjes, vandaag, verberg, zetHart } from '../stand'
+import { Beeld } from './Beeld'
+import { Scenes } from './Scenes'
 
 /** Breder dan dit laat de app een foto in zijn geheel zien, zodat er niemand buiten beeld valt. */
 const BREED = 1.25
 const WIT = 'rgba(255,255,255,0.17)'
 
-/** Sommige trailers hebben geen groot beeld bij YouTube; het kleinere is er altijd. */
-export function Beeld({ kaart, ...rest }: Omit<ImageProps, 'source'> & { kaart: K }) {
-  const [klein, setKlein] = useState(false)
-  const uri = kaart.beeld && (klein ? kaart.beeld.replace('maxresdefault', 'hqdefault') : kaart.beeld)
-  return <Image source={uri ? { uri } : undefined} contentFit="cover" cachePolicy="disk" recyclingKey={kaart.id} {...rest} onError={() => setKlein(true)} />
-}
-
 interface Props {
   kaart: K
   hoog: number
   breed: number
-  /** Hier begint het filmbeeld, op elke kaart gelijk. */
+  /** Hier begint een brede foto. */
   boven: number
-  onMeer: (k: K) => void
-  onDag: (k: K) => void
+  onMeer: (k: CabaretKaart) => void
+  onDag: (k: CabaretKaart) => void
+  onFilm: (k: TrailerKaart) => void
 }
 
-export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, onDag }: Props) {
+export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, onDag, onFilm }: Props) {
   const { bottom } = useSafeAreaInsets()
   const [maat, setMaat] = useState(1)
   const film = kaart.soort === 'trailer'
-  const heel = film || maat > BREED
+  const heel = !film && maat > BREED
+  const tik = () => (kaart.soort === 'trailer' ? onFilm(kaart) : onMeer(kaart))
   const nu = vandaag()
   const midden = kaart.soort === 'cabaret' ? kaart.midden?.split(' ') : undefined
   const avonden = kaart.soort === 'cabaret' ? kaart.avonden : []
   return (
     <View style={{ height: hoog, width: breed, overflow: 'hidden', backgroundColor: color.ink }}>
-      <Beeld
-        kaart={kaart}
-        blurRadius={heel ? 24 : 0}
-        transition={200}
-        contentPosition={midden && !heel ? { left: midden[0] as `${number}%`, top: midden[1] as `${number}%` } : 'center'}
-        onLoad={(e) => setMaat(e.source.width / e.source.height)}
-        style={[StyleSheet.absoluteFill, heel && { opacity: 0.55, transform: [{ scale: 1.15 }] }]}
-        accessible={false}
-      />
+      {kaart.soort === 'trailer' ? (
+        <Scenes kaart={kaart} hoog={hoog} breed={breed} />
+      ) : (
+        <Beeld
+          kaart={kaart}
+          blurRadius={heel ? 24 : 0}
+          transition={200}
+          contentPosition={midden && !heel ? { left: midden[0] as `${number}%`, top: midden[1] as `${number}%` } : 'center'}
+          onLoad={(e) => setMaat(e.source.width / e.source.height)}
+          style={[StyleSheet.absoluteFill, heel && { opacity: 0.55, transform: [{ scale: 1.15 }] }]}
+          accessible={false}
+        />
+      )}
       <LinearGradient pointerEvents="none" colors={['#000000B0', '#00000000', '#00000000', '#000000A8', '#000000E0']} locations={[0, 0.2, 0.38, 0.68, 1]} style={StyleSheet.absoluteFill} />
       {heel && (
         <View style={{ position: 'absolute', top: boven, left: 0, right: 0 }}>
-          <Beeld kaart={kaart} style={{ width: breed, height: breed / (film ? 16 / 9 : maat), backgroundColor: '#000' }} accessible={false} />
-          {film && <OnderTrailer link={kaart.link} titel={kaart.titel} />}
+          <Beeld kaart={kaart} style={{ width: breed, height: breed / maat, backgroundColor: '#000' }} accessible={false} />
         </View>
       )}
+      {film && <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={tik} />}
       <View style={[styles.tekst, { bottom: aboveBar(bottom) }]}>
         <View style={styles.soort}>
           <View style={styles.stip} />
@@ -68,7 +67,7 @@ export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, on
             {kaart.soort === 'trailer' ? 'Trailer' : `Cabaret, ${kaart.zaal} in ${kaart.stad}`}
           </Txt>
         </View>
-        <Pressable accessibilityRole="button" accessibilityHint="Toont meer" onPress={() => onMeer(kaart)}>
+        <Pressable accessibilityRole="button" accessibilityHint={film ? 'Speelt de trailer' : 'Toont meer'} onPress={tik}>
           <Title size={kaart.titel.length > 24 ? 33 : 40} numberOfLines={4}>
             {kaart.titel}
           </Title>
@@ -77,14 +76,14 @@ export const Kaart = memo(function Kaart({ kaart, hoog, breed, boven, onMeer, on
           </Txt>
         </Pressable>
         {avonden.length > 0 && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Alle data" onPress={() => onMeer(kaart)} style={styles.uren}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Alle data" onPress={tik} style={styles.uren}>
             {avonden.slice(0, 2).map((a) => (
               <Vakje key={a.start} tekst={`${dagNaam(a.start, nu)} ${tijd(a.start)}`} />
             ))}
             {avonden.length > 2 && <Vakje tekst={`+${avonden.length - 2}`} />}
           </Pressable>
         )}
-        <Knoppen kaart={kaart} onDag={onDag} />
+        <Knoppen kaart={kaart} onDag={onDag} onFilm={onFilm} />
       </View>
     </View>
   )
@@ -98,27 +97,7 @@ const Vakje = ({ tekst }: { tekst: string }) => (
   </View>
 )
 
-function OnderTrailer({ link, titel }: { link: string; titel: string }) {
-  const aan = useStore(geluid)
-  return (
-    <View style={styles.onder}>
-      <Pressable accessibilityRole="switch" accessibilityState={{ checked: aan }} accessibilityLabel="Geluid" onPress={() => geluid.set(!aan)} style={styles.klein}>
-        <Icon name={aan ? 'luid' : 'demp'} size={21} />
-        <Txt size={15} weight={550}>
-          {aan ? 'Geluid aan' : 'Geluid uit'}
-        </Txt>
-      </Pressable>
-      <Pressable accessibilityRole="link" accessibilityLabel={`${titel} op YouTube`} onPress={() => void Linking.openURL(link)} style={styles.klein}>
-        <Txt size={15} weight={550}>
-          Op YouTube
-        </Txt>
-        <Icon name="door" size={18} />
-      </Pressable>
-    </View>
-  )
-}
-
-function Knoppen({ kaart, onDag }: { kaart: K; onDag: (k: K) => void }) {
+function Knoppen({ kaart, onDag, onFilm }: { kaart: K } & Pick<Props, 'onDag' | 'onFilm'>) {
   const hart = useStore(hartjes).some((k) => k.id === kaart.id)
   const inAgenda = useStore(afspraken)
   const bewaar = () => {
@@ -127,10 +106,12 @@ function Knoppen({ kaart, onDag }: { kaart: K; onDag: (k: K) => void }) {
     toast(hart ? 'Niet meer bewaard' : 'Bewaard')
   }
   const niet = <Round label="Niet voor mij" icon="kruis" box={56} fill={WIT} onPress={() => toastUndo('Zie je niet meer terug', verberg(kaart))} />
+  const hartje = <Round label={hart ? 'Niet meer bewaren' : 'Bewaar'} icon="hart" box={56} fill={hart ? color.doek : WIT} ink={hart ? color.ink : undefined} onPress={bewaar} />
   if (kaart.soort === 'trailer')
     return (
       <View style={styles.knoppen}>
-        <Pill label={hart ? 'Bewaard' : 'Bewaar'} icon={hart ? 'vink' : 'hart'} onPress={bewaar} fill={hart ? color.doek : undefined} ink={color.ink} />
+        <Pill label="Speel trailer" icon="speel" onPress={() => onFilm(kaart)} />
+        {hartje}
         {niet}
       </View>
     )
@@ -146,7 +127,7 @@ function Knoppen({ kaart, onDag }: { kaart: K; onDag: (k: K) => void }) {
         ink={erin ? color.ink : undefined}
         onPress={() => (kaart.avonden.length === 1 ? void wisselAgenda(kaart, kaart.avonden[0]!) : onDag(kaart))}
       />
-      <Round label={hart ? 'Niet meer bewaren' : 'Bewaar'} icon="hart" box={56} fill={hart ? color.doek : WIT} ink={hart ? color.ink : undefined} onPress={bewaar} />
+      {hartje}
       {niet}
     </View>
   )
@@ -159,6 +140,4 @@ const styles = StyleSheet.create({
   uren: { flexDirection: 'row', gap: 8, marginTop: 14 },
   vakje: { minHeight: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: 'center', backgroundColor: WIT },
   knoppen: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-  onder: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16 },
-  klein: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 7 },
 })

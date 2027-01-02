@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cabaretKaarten, dagNaam, inDeStad, kaartjes, moment, rijVan, schuifIn, titelVan, trailerKaart, type TrailerKaart } from '../apps/doek/src/kaarten'
+import { cabaretKaarten, dagNaam, inDeStad, kaartjes, moment, rijVan, scenes, schuifIn, titelVan, trailerKaart, type TrailerKaart } from '../apps/doek/src/kaarten'
 import type { Voorstelling } from '../packages/shared/uit/types'
 
 const avond = (titel: string, start: string, extra: Partial<Voorstelling> = {}): Voorstelling => ({ id: titel + start, soort: 'cabaret', titel, regel: '', zaal: 'Zaal', stad: 'Den Bosch', start, status: 'vrij', link: `https://x/${titel}`, ...extra })
@@ -33,4 +33,8 @@ it('noemt dagen zoals je ze zegt', () => {
 it('rekent met Nederlandse tijd, ook in de zomer', () => {
   expect(moment('2027-01-20T20:15').toISOString()).toBe('2027-01-20T19:15:00.000Z')
   expect(moment('2027-07-20T20:15').toISOString()).toBe('2027-07-20T18:15:00.000Z')
+})
+
+it('geeft drie beelden uit de film, zonder het grote plaatje met de titel', () => {
+  expect(scenes('abc')).toEqual([2, 1, 3].map((n) => `https://i.ytimg.com/vi/abc/maxres${n}.jpg`))
 })
