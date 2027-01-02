@@ -120,9 +120,9 @@ it('leest van AFAS Live en EKKO elke losse pagina maar één keer', async () => 
 })
 
 it('leest De Helling, zonder clubnachten', async () => {
-  const k = (naam: string, tijd: string, tekst: string, label = '') => `<div class="c-event-card" id="x"><li>${label}</li><script type="application/ld+json" aria-hidden="true">${JSON.stringify({ name: naam, url: `https://dehelling.nl/agenda/${naam}/`, image: 'https://x/a-680x400.jpg', description: tekst, startDate: `2027-01-16 ${tijd}:00` })}</script></div>`
+  const k = (naam: string, tijd: string, tekst: string, label = '') => `<div class="c-event-card" id="x"><img data-srcset="https://x/a-680x400.jpg 680w, https://x/a-1360x800.jpg 1360w, https://x/a-1536x904.jpg 1536w, https://x/a.jpg 4000w" /><li>${label}</li><script type="application/ld+json" aria-hidden="true">${JSON.stringify({ name: naam, url: `https://dehelling.nl/agenda/${naam}/`, image: 'https://x/a-680x400.jpg', description: tekst, startDate: `2027-01-16 ${tijd}:00` })}</script></div>`
   const lijst = await helling.lees(site({ 'https://dehelling.nl/agenda/': k('Kift', '20:15', 'Band', 'Uitverkocht') + k('Laat', '23:00', 'Dans') + k('Helder', '21:00', 'Dé sober-clubnacht') }), '2027-01-02')
-  expect(lijst.map((v) => [v.titel, v.start, v.status, v.beeld])).toEqual([['Kift', '2027-01-16T20:15', 'uit', 'https://x/a.jpg']])
+  expect(lijst.map((v) => [v.titel, v.start, v.status, v.beeld])).toEqual([['Kift', '2027-01-16T20:15', 'uit', 'https://x/a-1360x800.jpg']])
 })
 
 it('een zaal die niet lukte is te zien, zodat een lege lijst niet "er speelt niets" heet', async () => {

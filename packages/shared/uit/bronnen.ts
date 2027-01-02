@@ -324,7 +324,9 @@ export const helling: Bron = {
       const titel = schoon(d.name)
       if (start.slice(0, 10) < vandaag || start.slice(11) >= '23' || start.slice(11) < '06' || GEEN_CONCERT.test(titel) || FEEST.test(`${titel} ${d.description ?? ''}`)) return []
       const kaart = b.slice(0, b.indexOf('<script'))
-      return [{ id: `helling:${d.url.replace(/\/$/, '').split('/').pop()}`, soort: 'concert' as const, titel, regel: schoon(d.description), zaal: this.zaal, stad: this.stad, start, status: stand(schoon(kaart)), link: d.url, beeld: d.image?.replace(/-\d+x\d+(\.\w+)$/, '$1') }]
+      // Het origineel is soms 8 MB; de grootste verkleinde foto is scherp genoeg
+      const klein = [...b.matchAll(/(https:\/\/[^\s",]+-\d+x\d+\.\w+) (\d+)w/g)].filter((m) => +m[2]! <= 1400).sort((x, y) => +y[2]! - +x[2]!)[0]?.[1]
+      return [{ id: `helling:${d.url.replace(/\/$/, '').split('/').pop()}`, soort: 'concert' as const, titel, regel: schoon(d.description), zaal: this.zaal, stad: this.stad, start, status: stand(schoon(kaart)), link: d.url, beeld: klein ?? d.image }]
     })
   },
 }
