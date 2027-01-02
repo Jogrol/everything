@@ -65,18 +65,19 @@ const isDag = (d: string) => {
 
 const zoek = defineAction({
   name: 'zoek_voorstelling',
-  description: 'Zoekt cabaret en concerten, op naam, soort, stad en periode. Cabaret: Verkadefabriek, Theater aan de Parade (Den Bosch) en Carré (Amsterdam). Concerten: Paradiso (Amsterdam; de komende twee weken en wat net bekend is) en Willem Twee, De Toonzaal en Theater aan de Parade (Den Bosch). Gebruik dit voor "wat is er te doen" en "wanneer speelt ...". Andere zalen, toneel en bioscooptijden zitten er nog niet in.',
+  description: 'Zoekt cabaret en concerten, op naam, soort, stad en periode. Cabaret: Verkadefabriek, Theater aan de Parade (Den Bosch) en Carré (Amsterdam). Concerten: Paradiso (de komende twee weken en wat net bekend is), Melkweg, Ziggo Dome en AFAS Live (Amsterdam), EKKO en De Helling (Utrecht), en Willem Twee, De Toonzaal en Theater aan de Parade (Den Bosch). Staat er bij een avond alleen een dag, dan is de tijd nog niet bekend. Gebruik dit voor "wat is er te doen" en "wanneer speelt ...". Andere zalen zoals TivoliVredenburg, toneel en bioscooptijden zitten er nog niet in.',
   input: {
     woorden: { type: 'string', optional: true, description: 'Naam van de artiest of de voorstelling' },
     soort: { type: 'string', options: ['cabaret', 'concert'], optional: true, description: 'Weglaten zoekt in allebei' },
-    stad: { type: 'string', options: STEDEN, optional: true, description: 'Weglaten zoekt in beide steden' },
+    stad: { type: 'string', options: STEDEN, optional: true, description: 'Weglaten zoekt in alle drie de steden' },
     van: { type: 'string', optional: true, description: 'Eerste dag als JJJJ-MM-DD. Weglaten betekent vandaag.' },
     tot: { type: 'string', optional: true, description: 'Laatste dag als JJJJ-MM-DD' },
   },
   readOnly: true,
   whenClosed: DICHT,
   run: async ({ woorden, soort, stad, van, tot }) => {
-    await s.ververs()
+    // De eerste keer per dag duurt het lezen te lang voor een antwoord; dan geldt wat er al is
+    await Promise.race([s.ververs(), new Promise((r) => setTimeout(r, 8000))])
     const q = woorden ? plain(woorden) : ''
     const eerste = van ? isDag(van) : s.vandaag()
     const laatste = tot ? isDag(tot) : '9999'
@@ -86,7 +87,7 @@ const zoek = defineAction({
       .map((k) => ({ ...k, avonden: k.avonden.filter((a) => a.start.slice(0, 10) >= eerste && a.start.slice(0, 10) <= laatste) }))
       .filter((k) => k.avonden.length)
     const niet = Object.values(s.agendas.get()).filter((b) => b.fout).length
-    return { result: { gevonden: lijst.slice(0, 30).map(voorClaude), totaal: lijst.length, ...(niet && { let_op: 'Niet elke zaal was bereikbaar; van die zalen is dit de vorige lijst.' }) } }
+    return { result: { gevonden: lijst.slice(0, 30).map(voorClaude), totaal: lijst.length, ...(s.bezig.get() ? { let_op: 'Doek is de agenda’s nog aan het ophalen. Vraag het over een minuut nog eens voor de hele lijst.' } : niet && { let_op: 'Niet elke zaal was bereikbaar; van die zalen is dit de vorige lijst.' }) } }
   },
 })
 
