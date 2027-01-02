@@ -190,5 +190,12 @@ export function readRecipe(html: string, url: string): Draft | null {
   }
 }
 
-/** Zelfde pagina, ook met een ander staartje of www ervoor. */
-export const samePage = (url: string | null) => (url ?? '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '')
+/** Wat sites en apps achter een link plakken om je te volgen. */
+const TRACKING = /^(utm_.*|mc_.*|fbclid|gclid|igsh|igshid|si|srsltid|ref)(=|$)/i
+
+/** Zelfde pagina, ook met een volgstaartje of www ervoor. De rest van de vraag telt mee: daar zit soms het recept in (?p=12). */
+export function samePage(url: string | null) {
+  const [page = '', query = ''] = (url ?? '').replace(/#.*$/, '').split(/\?(.*)/s)
+  const rest = query.split('&').filter((q) => q && !TRACKING.test(q)).sort().join('&')
+  return page.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '') + (rest && `?${rest}`)
+}

@@ -54,6 +54,6 @@ describe('een recept uit een pagina lezen', () => {
   })
   it('kent tijden en dezelfde pagina', () => {
     expect([minutes('PT0H10M'), minutes('P1DT2H'), minutes('PT0M'), minutes(null)]).toEqual([10, 1560, null, null])
-    expect(samePage('https://www.site.test/a/?utm=1#x')).toBe(samePage('http://site.test/a'))
+    expect(samePage('https://www.site.test/a/?utm_source=x#y')).toBe(samePage('http://site.test/a'))
   })
 })

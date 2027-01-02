@@ -101,6 +101,16 @@ describe('Ontdek vult aan', () => {
     expect(await s.refill({ now: NOW + 60_000, fetcher: net() })).toBe(0)
     expect(await s.refill({ now: NOW + DAY, fetcher: net(), chance: () => 0 })).toBe(5)
   })
+  it('slaat één kapotte pagina over, en haalt een site op die je tijdens het ophalen aanzet', async () => {
+    const s = await start()
+    s.off.set(['leuke'])
+    const round = s.refill({ now: NOW, fetcher: net(['recipes/r0']), chance: () => 0 })
+    s.off.set([])
+    await s.refill({ now: NOW, only: 'leuke', fetcher: net(), chance: () => 0 })
+    await round
+    const count = (site: string) => s.shownNow().filter((f) => f.site === site).length
+    expect([count('ottolenghi'), count('leuke')]).toEqual([2, 2])
+  })
   it('zegt het als niets lukt', async () => {
     const s = await start()
     await s.refill({ now: NOW, fetcher: net(['http']) })
@@ -143,13 +153,16 @@ describe('bewaren', () => {
     expect(await s.keepShared('Kijk: https://www.ah.nl/allerhande/recept/R-1/linzensoep', 'Linzensoep - Allerhande | Albert Heijn', fetcher)).toMatchObject({ title: 'Linzensoep', whole: false })
     expect(fetcher).not.toHaveBeenCalled()
     expect(await s.keepShared('https://site.test/taart', '', fetcher)).toMatchObject({ title: 'Recept taart', whole: true })
-    expect(await s.keepShared('https://www.site.test/taart/?x=1', '', fetcher)).toMatchObject({ had: true })
+    expect(await s.keepShared('https://www.site.test/taart/?utm_source=x', '', fetcher)).toMatchObject({ had: true })
     // Eén keer geen antwoord mag; daarna bewaart hij de link, met een leesbare naam
     let n = 0
     expect(await s.keepShared('https://site.test/koek', '', (url) => (n++ ? net()(url) : Promise.reject(new Error('weg'))))).toMatchObject({ title: 'Recept koek', whole: true })
-    expect(await s.keepShared('https://site.test/recept/soep-van-prei/?a=1', '', net(['http']))).toMatchObject({ title: 'Soep van prei', whole: false })
+    expect(await s.keepShared('https://site.test/recept/soep-van-prei/?fbclid=1', '', net(['http']))).toMatchObject({ title: 'Soep van prei', whole: false })
+    // Andere pagina, ook al verschilt alleen de vraag; en twee keer tikken is één keer bewaren
+    const both = await Promise.all([s.keepShared('https://site.test/?p=1', '', fetcher), s.keepShared('https://site.test/?p=1', '', fetcher), s.keepShared('https://site.test/?p=2', '', fetcher)])
+    expect(new Set(both.map((b) => b!.id)).size).toBe(2)
     expect(await s.keepShared('geen link', '', fetcher)).toBeNull()
-    expect(own.rows).toHaveLength(4)
+    expect(own.rows).toHaveLength(6)
     await s.refill({ now: NOW, fetcher: net(), chance: () => 0 })
     fetcher.mockClear()
     expect(await s.keepShared(s.shownNow()[0]!.source_url, '', fetcher)).toMatchObject({ whole: true })

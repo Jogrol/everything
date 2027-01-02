@@ -178,7 +178,7 @@ export default function DiscoverScreen() {
             <View style={{ paddingHorizontal: EDGE + 4, marginTop: 22 }}>
               <Title size={38}>Ontdek</Title>
               <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
-                {working ? 'Nieuwe recepten zoeken…' : count ? `Vandaag ${count} ${count === 1 ? 'nieuw recept' : 'nieuwe recepten'}` : 'Morgen komen er weer nieuwe bij'}
+                {working ? 'Nieuwe recepten zoeken…' : count ? `Vandaag ${count} ${count === 1 ? 'nieuw recept' : 'nieuwe recepten'}` : unreachable ? 'Ophalen lukte niet' : 'Morgen komen er weer nieuwe bij'}
               </Txt>
             </View>
             {sites.length > 1 && (

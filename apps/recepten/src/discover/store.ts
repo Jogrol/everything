@@ -94,7 +94,7 @@ function turn(today: string, only?: SiteId) {
 
 /** Vult één keer per dag aan. Met `again` ook als het net mislukte. Geeft hoeveel erbij kwamen. */
 export function refill({ again = false, only = undefined as SiteId | undefined, now = Date.now(), fetcher = get, chance = Math.random as () => number } = {}): Promise<number> {
-  if (running) return running
+  if (running) return only ? running.then(() => refill({ again: true, only, now, fetcher, chance })) : running
   const today = isoDate(new Date(now))
   const todo = turn(today, only)
   if (isDemo && fetcher === get) {
@@ -192,10 +192,20 @@ export function readShare(text: string, subject = '') {
   return { url, title: title || titleOf(url) }
 }
 
+/** Wat nu bewaard wordt. Twee keer delen is één keer bewaren. */
+const keeping = new Map<string, ReturnType<typeof keepPage>>()
+
 /** Bewaart wat je vanuit een site deelt. Het hele recept als de site dat toelaat, anders de titel met de link. */
 export async function keepShared(text: string, subject = '', fetcher: Fetch = get) {
   const share = readShare(text, subject)
   if (!share) return null
+  const page = samePage(share.url)
+  const one = keeping.get(page) ?? keepPage(share, fetcher).finally(() => keeping.delete(page))
+  keeping.set(page, one)
+  return one
+}
+
+async function keepPage(share: { url: string; title: string }, fetcher: Fetch) {
   const had = savedAs(mine(), share.url)
   if (had) return { id: had.id, title: had.title, had: true, whole: had.ingredients.length > 0, undo: () => {} }
   const closed = ELSEWHERE.some((s) => s.host.test(hostOf(share.url)))

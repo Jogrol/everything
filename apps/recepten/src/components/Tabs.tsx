@@ -31,8 +31,7 @@ export function Tabs({ at }: { at: 'mijn' | 'ontdek' }) {
 
   const go = (to: 'mijn' | 'ontdek') => {
     if (to === 'ontdek') router.push('/ontdek')
-    else if (router.canGoBack()) router.back()
-    else router.replace('/')
+    else router.dismissTo('/')
   }
   return (
     <View style={{ marginTop: top + 10, marginHorizontal: EDGE }}>

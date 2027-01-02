@@ -103,13 +103,18 @@ export async function pick(site: Site, count: number, known: ReadonlySet<string>
   const older = entries.filter((e) => now - e.at >= FRESH)
   const out: Draft[] = []
   const looked: string[] = []
+  let answered = false
   // Niet elke pagina is een recept; na een paar keer mis is het morgen weer een dag
   for (let tries = 0; out.length < count && tries < count + 4; tries++) {
     const entry = fresh.shift() ?? older.splice(Math.floor(chance() * older.length), 1)[0]
     if (!entry) break
-    const draft = readRecipe(await get(entry.url), entry.url)
     looked.push(samePage(entry.url))
+    // Eén kapotte pagina houdt de rest van de site niet tegen
+    const draft = await get(entry.url).then((html) => readRecipe(html, entry.url), () => null)
+    if (draft) answered = true
     if (draft?.image_url) out.push(draft)
   }
+  // Alles mis: dan ligt het aan de verbinding, en is er niets echt bekeken
+  if (looked.length && !answered) throw new Error(`${site.name} gaf geen recepten`)
   return { drafts: out, looked }
 }
