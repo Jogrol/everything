@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "podcasts": "npm start -w podcasts",
+    "agenda": "npm start -w agenda",
     "babyfoon": "npm start -w babyfoon",
     "boodschappen": "npm start -w boodschappen",
     "financien": "npm start -w financien",

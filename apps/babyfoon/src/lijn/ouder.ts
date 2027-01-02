@@ -190,6 +190,8 @@ function maakOuder(geheim: string) {
     const om = geluid !== vorige.geluid
     if (terug && vorige.fase === 'weg') {
       toestel.alarm(false, '', '')
+      // Doet de microfoon het nog steeds niet, dan moet dat alarm opnieuw klinken
+      micGemeld = false
       toast('Er is weer contact.')
     }
 
@@ -215,7 +217,8 @@ function maakOuder(geheim: string) {
       camera: h.camera,
       beeldLoopt: h.beeld,
       lampAan: h.lamp,
-      alarmStil: false,
+      // Blijft staan zolang de microfoon stuk is, anders komt de knop om het stil te zetten meteen terug
+      alarmStil: !h.mic && !terug && vorige.alarmStil,
       uitgezet: false,
     })
     if (om || terug) regelVolume()
@@ -235,19 +238,19 @@ function maakOuder(geheim: string) {
   }
 
   function kwijt(uitgezet: boolean) {
-    zet({ fase: 'weg', sinds: uitgezet ? Date.now() : hartOp, geluid: false, niveau: 0, uitgezet, beeld: null })
+    zet({ fase: 'weg', sinds: uitgezet ? Date.now() : hartOp, geluid: false, niveau: 0, uitgezet, beeld: null, alarmStil: false })
     toestel.melding(null, '')
     toestel.alarm(true, uitgezet ? 'De babyfoon is uitgezet' : 'Geen contact', uitgezet ? 'Op de telefoon bij de baby' : 'Je hoort de baby nu niet')
   }
 
   const stopKlok = elke(RITME, () => {
     const nu = Date.now()
-    const { fase, sinds, geluid } = ouderStand.get()
+    const { fase, sinds, geluid, mic } = ouderStand.get()
     wens()
     if (nu - hartOp > HERSTEL && nu - rondeOp > RONDE) hallo()
     if (fase === 'aan' && nu - hartOp > KWIJT) kwijt(false)
     // De vaste melding loopt per minuut mee
-    const tekst = fase === 'zoekt' ? 'Verbinding maken' : fase === 'weg' ? 'Geen contact' : geluid ? 'Geluid' : nu - sinds < 60_000 ? 'Rustig' : `Rustig, ${duur(nu - sinds)}`
+    const tekst = fase === 'zoekt' ? 'Verbinding maken' : fase === 'weg' ? 'Geen contact' : !mic ? 'Geen geluid, de microfoon werkt niet' : geluid ? 'Geluid' : nu - sinds < 60_000 ? 'Rustig' : `Rustig, ${duur(nu - sinds)}`
     if (tekst !== regel) toestel.werkBij(keuzes.get().kamer, (regel = tekst))
   })
   const stopKeuzes = keuzes.subscribe(() => {

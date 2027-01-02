@@ -15,6 +15,10 @@ export const nextSaturday = (today: string) => shift(today, (6 - parseIso(today)
 const months = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
 const weekdays = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za']
 export const monthName = (month: number) => months[month]!
+const weekdaysLong = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
+export const weekdayName = (iso: string) => weekdaysLong[parseIso(iso).getDay()]!
+/** zondag 3 januari */
+export const longDate = (iso: string) => `${weekdayName(iso)} ${parseIso(iso).getDate()} ${months[parseIso(iso).getMonth()]}`
 export function shortDate(iso: string) {
   const d = parseIso(iso)
   return `${weekdays[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]!.slice(0, 3)}`

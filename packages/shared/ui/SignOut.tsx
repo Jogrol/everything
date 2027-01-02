@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { loginApps } from '../lib/apps'
+import { countWaiting } from '../lib/collection'
 import { signOut } from '../lib/session'
 import { createStore, useStore } from '../lib/store'
 import { Pill } from './Buttons'
@@ -31,6 +32,7 @@ export function SignOutSheet() {
   const ask = useStore(asking)
   const [busy, setBusy] = useState(false)
   const close = () => asking.set(null)
+  const waiting = ask ? countWaiting() : 0
   async function leave() {
     if (busy) return
     setBusy(true)
@@ -57,6 +59,11 @@ export function SignOutSheet() {
       <Txt color={color.soft} style={{ lineHeight: 24 }}>
         Je logt uit in al deze apps. Je gegevens blijven bewaard. Muziek en Polsslag blijven gekoppeld.
       </Txt>
+      {waiting > 0 && (
+        <Txt color={color.danger} style={{ lineHeight: 24 }}>
+          {waiting === 1 ? 'Eén wijziging is' : `${waiting} wijzigingen zijn`} nog niet verstuurd, omdat er geen bereik was. Log je nu uit, dan kun je die kwijtraken.
+        </Txt>
+      )}
       <LoginApps size={48} />
     </Sheet>
   )

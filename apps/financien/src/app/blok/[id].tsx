@@ -1,7 +1,9 @@
 import { period as periodStore, useCosts } from '@mini/shared/costs/store'
 import { categoryOf } from '@mini/shared/costs/model'
 import { blocks } from '@mini/shared/costs/wall'
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
+import { useOpening } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
@@ -31,47 +33,48 @@ export default function BlockScreen() {
   const all = blocks(costs, period)
   // Een soort die te klein werd zit in Rest
   const block = all.find((b) => b.id === id) ?? all.find((b) => b.costs.some((c) => categoryOf(c) === id))
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'))
+  const { close, opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/')))
   const gone = !block && !loading
   useEffect(() => {
     if (gone) close()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gone])
 
+  const open = useStable(edit)
   const ink = block && inkOf(block.id)
   return (
-    <Screen
-      ground={color.financienGrond}
-      bar={<Bar label="Terug naar de muur" icon="neer" onPress={close} onAdd={() => add(block && block.id !== 'rest' ? block.id : undefined)} />}
-      sheets={<CostSheet {...sheet} />}
-    >
-      {block && (
-        <View style={[styles.shade, { marginTop: insets.top + 14, marginBottom: aboveBar(insets.bottom) + 8 }]}>
-          <View style={styles.card}>
-            <View style={[styles.head, { backgroundColor: groundOf(block.id) }]}>
-              <LinearGradient pointerEvents="none" colors={['#FFFFFF14', '#FFFFFF00']} locations={[0, 0.6]} style={StyleSheet.absoluteFill} />
-              <Txt size={18} weight={550} color={ink}>
-                {block.title}
-              </Txt>
-              <View style={{ marginTop: 32 }}>
-                <Amount cents={block.total} size={70} ink={ink} room={width - 2 * EDGE - 44} />
+      <Screen opening={opening}
+        ground={color.financienGrond}
+        bar={<Bar label="Terug naar de muur" icon="neer" onPress={close} onAdd={() => add(block && block.id !== 'rest' ? block.id : undefined)} />}
+        sheets={<CostSheet {...sheet} />}
+      >
+        {block && (
+          <View style={[styles.shade, { marginTop: insets.top + 14, marginBottom: aboveBar(insets.bottom) + 8 }]}>
+            <View style={styles.card}>
+              <View style={[styles.head, { backgroundColor: groundOf(block.id) }]}>
+                <LinearGradient pointerEvents="none" colors={['#FFFFFF14', '#FFFFFF00']} locations={[0, 0.6]} style={StyleSheet.absoluteFill} />
+                <Txt size={18} weight={550} color={ink}>
+                  {block.title}
+                </Txt>
+                <View style={{ marginTop: 32 }}>
+                  <Amount cents={block.total} size={70} ink={ink} room={width - 2 * EDGE - 44} />
+                </View>
+                <Txt size={16} color={ink} style={{ marginTop: 10 }}>
+                  {period === 'year' ? 'per jaar' : 'per maand'}, {Math.round(block.share * 100)}% van alle kosten
+                </Txt>
               </View>
-              <Txt size={16} color={ink} style={{ marginTop: 10 }}>
-                {period === 'year' ? 'per jaar' : 'per maand'}, {Math.round(block.share * 100)}% van alle kosten
-              </Txt>
+              <FlatList
+                data={block.costs}
+                keyExtractor={(c) => c.id}
+                renderItem={({ item }) => <CostRow cost={item} period={period} kind={block.id === 'rest'} onPress={open} />}
+                ItemSeparatorComponent={Hair}
+                contentContainerStyle={{ paddingVertical: 4 }}
+                showsVerticalScrollIndicator={false}
+              />
             </View>
-            <FlatList
-              data={block.costs}
-              keyExtractor={(c) => c.id}
-              renderItem={({ item }) => <CostRow cost={item} period={period} kind={block.id === 'rest'} onPress={() => edit(item)} />}
-              ItemSeparatorComponent={Hair}
-              contentContainerStyle={{ paddingVertical: 4 }}
-              showsVerticalScrollIndicator={false}
-            />
           </View>
-        </View>
-      )}
-    </Screen>
+        )}
+      </Screen>
   )
 }
 

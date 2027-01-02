@@ -1,10 +1,12 @@
 import { deadline } from '@mini/shared/todos/dates'
-import type { Todo } from '@mini/shared/todos/model'
+import { listTitle, type Todo } from '@mini/shared/todos/model'
 import { Check } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Appear, Turn } from '@mini/shared/ui/motion'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
-import { Pressable, StyleSheet, View, type PressableProps } from 'react-native'
+import { memo } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 const urgencyInk = { late: color.danger, today: color.taken, calm: color.soft }
 
@@ -16,21 +18,33 @@ interface Props {
   who?: string
   expanded?: boolean
   onToggle: (t: Todo) => void
-  onOpen: () => void
+  onOpen: (t: Todo) => void
   /** Ontbreekt bij afgeronde taken: die klappen niet uit. */
-  onExpand?: () => void
-  /** Verplaatsen zonder slepen, voor wie een schermlezer gebruikt. */
-  actions?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>
+  onExpand?: (t: Todo) => void
+  /** Verplaatsen zonder slepen, voor wie een schermlezer gebruikt. Ontbreekt bij afgeronde taken. */
+  onNudge?: (t: Todo, action: string) => void
 }
 
-export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, onExpand, actions }: Props) {
+const sameSteps = (a: Todo[], b: Todo[]) => a.length === b.length && a.every((s, i) => s === b[i])
+/** De stappen komen elke keer in een nieuwe lijst; het gaat erom of er iets in veranderde. */
+const same = (a: Props, b: Props) => (Object.keys({ ...a, ...b }) as (keyof Props)[]).every((k) => (k === 'steps' ? sameSteps(a.steps, b.steps) : a[k] === b[k]))
+
+export const TaskRow = memo(function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, onExpand, onNudge }: Props) {
   const ready = steps.filter((s) => s.done).length
   const due = todo.due_date && !todo.done ? deadline(todo.due_date, today) : null
+  const actions = onNudge && {
+    accessibilityActions: [
+      { name: 'up', label: 'Omhoog' },
+      { name: 'down', label: 'Omlaag' },
+      { name: 'other', label: `Naar ${listTitle(todo.list === 'soon' ? 'later' : 'soon')}` },
+    ],
+    onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => onNudge(todo, e.nativeEvent.actionName),
+  }
   return (
     <>
       <View style={styles.row}>
         <Tick todo={todo} share={steps.length ? ready / steps.length : undefined} onToggle={onToggle} style={styles.tick} />
-        <Pressable accessibilityRole="button" accessibilityHint={actions && 'Houd vast om te verslepen'} onPress={onOpen} {...actions} style={styles.main}>
+        <Pressable accessibilityRole="button" accessibilityHint={actions && 'Houd vast om te verslepen'} onPress={() => onOpen(todo)} {...actions} style={styles.main}>
           <Txt weight={550} color={todo.done ? color.faint : color.ink} style={[{ lineHeight: 21 }, todo.done && styles.struck]}>
             {todo.title}
           </Txt>
@@ -63,15 +77,15 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
           )}
         </Pressable>
         {onExpand && steps.length > 0 && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Stappen van ${todo.title}`} accessibilityState={{ expanded: !!expanded }} onPress={onExpand} style={styles.expand}>
-            <View style={expanded && { transform: [{ rotate: '180deg' }] }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Stappen van ${todo.title}`} accessibilityState={{ expanded: !!expanded }} onPress={() => onExpand(todo)} style={styles.expand}>
+            <Turn open={!!expanded}>
               <Icon name="neer" size={20} color={color.soft} />
-            </View>
+            </Turn>
           </Pressable>
         )}
       </View>
       {expanded && steps.length > 0 && (
-        <View style={styles.steps}>
+        <Appear rise={-8} style={styles.steps}>
           {steps.map((s) => (
             <View key={s.id} style={styles.step}>
               <Tick todo={s} onToggle={onToggle} style={{ width: 50 }} />
@@ -80,11 +94,11 @@ export function TaskRow({ todo, steps, today, who, expanded, onToggle, onOpen, o
               </Txt>
             </View>
           ))}
-        </View>
+        </Appear>
       )}
     </>
   )
-}
+}, same)
 
 function Tick({ todo, share, onToggle, style }: { todo: Todo; share?: number; onToggle: (t: Todo) => void; style: object }) {
   return (

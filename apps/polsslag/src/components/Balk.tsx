@@ -1,4 +1,4 @@
-import { Pill, Round } from '@mini/shared/ui/Buttons'
+import { BarTabs } from '@mini/shared/ui/Bar'
 import type { IconName } from '@mini/shared/ui/icons'
 import { useRouter } from 'expo-router'
 
@@ -13,7 +13,5 @@ type Plek = (typeof TABS)[number][0]
 export function Balk({ nu }: { nu: Plek }) {
   const router = useRouter()
   const ga = (doel: Plek) => (doel === '/' ? router.dismissTo('/') : nu === '/' ? router.push(doel) : router.replace(doel))
-  return TABS.map(([doel, naam, icoon]) =>
-    doel === nu ? <Pill key={doel} label={naam} icon={icoon} accessibilityState={{ selected: true }} /> : <Round key={doel} label={naam} icon={icoon} onPress={() => ga(doel)} style={{ width: 74 }} />,
-  )
+  return <BarTabs tabs={TABS} value={nu} onChange={ga} />
 }

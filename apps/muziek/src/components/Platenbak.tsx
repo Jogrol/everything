@@ -1,8 +1,10 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
+import { Tap } from '@mini/shared/ui/motion'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, radius } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
@@ -58,19 +60,26 @@ export function Platenbak() {
       .then((terug) => toastUndo('Tien andere platen', terug), (f) => toast(uitleg(f)))
       .finally(() => zetWisselt(false))
   }
-  const speel = (a: Kaart) => {
+  const haalt = useRef(false)
+  const open = useStable((a: Kaart) => router.push(`/album/${a.id}`))
+  const speel = useStable((a: Kaart) => {
     if (s.plaat?.bron.id === a.id) {
       if (!s.speelt) router.push('/draaitafel')
       return void wissel()
     }
-    albumPlaat(a.id).then(
-      (plaat) => {
-        router.push('/draaitafel')
-        void leg(plaat)
-      },
-      (f) => toast(uitleg(f)),
-    )
-  }
+    // Nog een tik terwijl de plaat onderweg is, legt hem niet twee keer op
+    if (haalt.current) return
+    haalt.current = true
+    albumPlaat(a.id)
+      .then(
+        (plaat) => {
+          router.push('/draaitafel')
+          void leg(plaat)
+        },
+        (f) => toast(uitleg(f)),
+      )
+      .finally(() => (haalt.current = false))
+  })
 
   return (
     <Vlak kleur={voor ? (k.dark ? tint.donker : tint.licht) : k.ground}>
@@ -86,7 +95,7 @@ export function Platenbak() {
         </View>
         {platen?.length ? (
           <>
-            <Bak platen={platen} hoes={hoes} stap={stap} plek={plek} draait={s.speelt ? s.plaat?.bron.id : undefined} open={(a) => router.push(`/album/${a.id}`)} speel={speel}>
+            <Bak platen={platen} hoes={hoes} stap={stap} plek={plek} draait={s.speelt ? s.plaat?.bron.id : undefined} open={open} speel={speel}>
               <View style={{ width: width - LINKS * 2, height: hoes, justifyContent: 'center', alignItems: 'flex-start' }}>
                 <Title size={32}>{tekst.straks}</Title>
                 <Txt color={k.soft} style={{ marginTop: 10, marginBottom: 22 }}>
@@ -117,20 +126,20 @@ export function Platenbak() {
         )}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 }}>
           {TABS.map(([id, naam]) => (
-            <Pressable
+            <Tap
               key={id}
               accessibilityRole="button"
               onPress={() => {
                 tabStand.set(id)
                 router.push('/bibliotheek')
               }}
-              style={({ pressed }) => [styles.regel, { flexGrow: 1, flexBasis: '45%', height: 58, gap: smal ? 8 : 11, paddingHorizontal: smal ? 12 : 16, borderRadius: radius.group, backgroundColor: k.card, boxShadow: k.cardShadow }, pressed && styles.druk]}
+              style={[styles.regel, { flexGrow: 1, flexBasis: '45%', height: 58, gap: smal ? 8 : 11, paddingHorizontal: smal ? 12 : 16, borderRadius: radius.group, backgroundColor: k.card, boxShadow: k.cardShadow }]}
             >
               <Icon name={ICOON[id]} size={22} />
               <Txt size={16} weight={550} numberOfLines={1} style={{ flexShrink: 1, letterSpacing: -0.35 }}>
                 {naam}
               </Txt>
-            </Pressable>
+            </Tap>
           ))}
         </View>
         {voet}

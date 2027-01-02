@@ -13,11 +13,14 @@ export interface Entry {
   at: string
   event: string
   detail: string | null
+  /** Welke versie dit opschreef; die kan anders zijn dan de versie die het verstuurt. */
+  version?: string
 }
 
 const KEY = 'mini:logboek'
 const KEEP = 300
 const WAIT = 2000
+const SPARE = 500
 const VERSION = Constants.expoConfig?.version ?? '?'
 
 interface Saved {
@@ -38,11 +41,21 @@ let owner: { app: keyof typeof apps; userId: string } | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let sending = false
 
-export function record(event: string, detail?: unknown) {
-  const text = detail === undefined ? null : typeof detail === 'string' ? detail : JSON.stringify(detail)
-  const entries = [...log.entries, { at: new Date().toISOString(), event: event.slice(0, 60), detail: text?.slice(0, 1000) ?? null }].slice(-KEEP)
-  log = { entries, unsent: Math.min(log.unsent + 1, KEEP) }
+/** Opslaan kan even wachten: bij elke regel het hele logboek wegschrijven houdt de app op, juist als er veel gebeurt. */
+let writer: ReturnType<typeof setTimeout> | undefined
+function write() {
+  clearTimeout(writer)
+  writer = undefined
   localStorage.setItem(KEY, JSON.stringify(log))
+}
+
+/** `now`: meteen opslaan, voor als de app zo stopt. */
+export function record(event: string, detail?: unknown, now = false) {
+  const text = detail === undefined ? null : typeof detail === 'string' ? detail : JSON.stringify(detail)
+  const entries = [...log.entries, { at: new Date().toISOString(), event: event.slice(0, 60), detail: text?.slice(0, 1000) ?? null, version: VERSION }].slice(-KEEP)
+  log = { entries, unsent: Math.min(log.unsent + 1, KEEP) }
+  if (now) write()
+  else writer ??= setTimeout(write, SPARE)
   clearTimeout(timer)
   timer = setTimeout(sendLog, WAIT)
 }
@@ -53,12 +66,12 @@ export async function sendLog() {
   if (!supabase || !owner || sending || !log.unsent) return
   sending = true
   const count = log.unsent
-  const rows = log.entries.slice(-count).map((e) => ({ ...e, app: owner!.app, version: VERSION, user_id: owner!.userId }))
+  const rows = log.entries.slice(-count).map((e) => ({ version: VERSION, ...e, app: owner!.app, user_id: owner!.userId }))
   try {
     const { error } = await supabase.from('app_log').insert(rows)
     if (error) return
     log = { ...log, unsent: Math.max(0, log.unsent - count) }
-    localStorage.setItem(KEY, JSON.stringify(log))
+    write()
   } catch {
   } finally {
     sending = false
@@ -70,6 +83,8 @@ export const logText = () => [`versie ${VERSION}`, ...log.entries.map((e) => [e.
 
 export function forgetLog() {
   clearTimeout(timer)
+  clearTimeout(writer)
+  writer = undefined
   log = { entries: [], unsent: 0 }
   localStorage.removeItem(KEY)
 }
@@ -81,10 +96,11 @@ if (errors) {
   const before = errors.getGlobalHandler()
   errors.setGlobalHandler((error, fatal) => {
     const e = error as Error | undefined
-    record(fatal ? 'app gestopt door fout' : 'fout', `${e?.message ?? error}\n${e?.stack ?? ''}`)
+    record(fatal ? 'app gestopt door fout' : 'fout', `${e?.message ?? error}\n${e?.stack ?? ''}`, true)
     before?.(error, fatal)
   })
 }
+AppState.addEventListener('change', (state) => state !== 'active' && writer && write())
 record('app geopend')
 
 /** Eén keer per app, in de schil. */

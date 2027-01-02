@@ -1,0 +1,9 @@
+{
+ "datum": "2027-01-01T23:55",
+ "code": "900b2858c36319e86e910a87330571ec39b95e34",
+ "schermen": "Luisteren bij een kapotte microfoon: browser op 360 breed (cirkel en camerabeeld) en emulator als ouder (scherm, melding, alarm, ook met het scherm uit, en herstel)",
+ "koppeling": "Lokale kopie van de tussenserver; de echte server bij Cloudflare is op 1 januari los gecontroleerd, niet met deze versie",
+ "nagekeken": "klein: alleen tekst en kleur op het luisterscherm en in de melding, door de bouwer zelf nagelopen",
+ "niet": "echte telefoons, een hele nacht, 4G of 5G, camerabeeld van een echte telefoon, gevoeligheid van een echte microfoon",
+ "bestand": "zelfde sleutel als 1.1.1, versie 4, juiste serveradres, geen proefadres. De code is op de emulator geprobeerd in een proefbouw; het bestand zelf is niet geinstalleerd (arm64). Over de vorige heen installeren is bij 1.1.1 geprobeerd"
+}

@@ -1,22 +1,27 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { dismissToast } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { useMembers } from '@mini/shared/todos/members'
-import { byPosition, listTitle, lists, type ListId, type Todo } from '@mini/shared/todos/model'
+import { byPosition, lists, type ListId, type Todo } from '@mini/shared/todos/model'
 import { useTodoNotices, useTodos } from '@mini/shared/todos/store'
+import { BarPart } from '@mini/shared/ui/Bar'
 import { Check, Pill, Quiet } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
+import { Appear, shift, spring } from '@mini/shared/ui/motion'
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { Title, Txt } from '@mini/shared/ui/Text'
-import { aboveBar, color, EDGE, ease, radius, shadow } from '@mini/shared/ui/theme'
+import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
+import { Waiting } from '@mini/shared/ui/Waiting'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
-import Animated, { LinearTransition, useAnimatedStyle } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Choice } from '../components/Choice'
 import { SurpriseSheet } from '../components/SurpriseSheet'
@@ -124,6 +129,10 @@ export default function TasksScreen() {
   const due = open.filter((t) => t.due_date === today).length
   const summary = [late && `${words[late] ?? late} te laat`, due && `${words[due] ?? due} voor vandaag`].filter(Boolean).join(', ').replace(/^één/, 'eén')
 
+  const tick = useStable(toggle)
+  const openTask = useStable((t: Todo) => void (drag.tapped() && show({ todo: t })))
+  const expand = useStable((t: Todo) => void (drag.tapped() && setExpanded((now) => (now.includes(t.id) ? now.filter((id) => id !== t.id) : [...now, t.id]))))
+  const move = useStable(nudge)
   const row = (t: Todo, live: boolean) => (
     <TaskRow
       todo={t}
@@ -131,21 +140,10 @@ export default function TasksScreen() {
       today={today}
       who={shared && t.assignee ? nameOf(t.assignee) : undefined}
       expanded={live && expanded.includes(t.id)}
-      onToggle={toggle}
-      onOpen={() => drag.tapped() && show({ todo: t })}
-      onExpand={live ? () => drag.tapped() && setExpanded((now) => (now.includes(t.id) ? now.filter((id) => id !== t.id) : [...now, t.id])) : undefined}
-      actions={
-        live
-          ? {
-              accessibilityActions: [
-                { name: 'up', label: 'Omhoog' },
-                { name: 'down', label: 'Omlaag' },
-                { name: 'other', label: `Naar ${listTitle(t.list === 'soon' ? 'later' : 'soon')}` },
-              ],
-              onAccessibilityAction: (e) => nudge(t, e.nativeEvent.actionName),
-            }
-          : undefined
-      }
+      onToggle={tick}
+      onOpen={openTask}
+      onExpand={live ? expand : undefined}
+      onNudge={live ? move : undefined}
     />
   )
 
@@ -155,9 +153,9 @@ export default function TasksScreen() {
       fade={color.takenGrond}
       bar={
         <>
-          {later.length > 0 && (
+          <BarPart show={later.length > 0}>
             <Pill label="Verras me" icon="dobbel" fill="transparent" ink={color.taken} onPress={surprise} />
-          )}
+          </BarPart>
           <Pill label="Toevoegen" icon="plus" onPress={add} />
         </>
       }
@@ -199,9 +197,12 @@ export default function TasksScreen() {
           )}
         </View>
 
+        <Waiting count={todos.waiting} />
+
         {shared && <Choice options={[['all', 'Alles'], ...people, ['together', 'Samen']]} value={filter} onChange={setFilter} />}
 
-        {empty && !todos.loading && (
+        {empty && todos.missing && <NotLoaded title="Je taken laden niet" retry={todos.refresh} />}
+        {empty && !todos.loading && !todos.missing && (
           <EmptyCard
             title={done.length ? 'Alles is gedaan' : 'Nog geen taken'}
             text={done.length ? 'Er staat niets meer open.' : 'Zet hier neer wat er in huis moet gebeuren. Wat kan wachten, gaat naar Later.'}
@@ -210,17 +211,17 @@ export default function TasksScreen() {
 
         {!empty &&
           lists.map(([id, title]) => (
-            <View key={id} onLayout={drag.onSection(id)}>
+            <Animated.View key={id} layout={shift} onLayout={drag.onSection(id)}>
               <SectionHead title={title} count={shown[id].filter((t) => !t.done).length} ink={color.takenKop} />
-              <View style={styles.shade} onLayout={drag.onInner(id)}>
-                <View style={styles.group}>
+              <Animated.View layout={shift} style={styles.shade} onLayout={drag.onInner(id)}>
+                <Animated.View layout={shift} style={styles.group}>
                   {shown[id].map((t, i) => (
-                    <GestureDetector key={t.id} gesture={drag.gesture(t).enabled(!t.done)}>
+                    <GestureDetector key={t.id} gesture={drag.gesture(t)}>
                       <Animated.View
                         collapsable={false}
-                        layout={LinearTransition.duration(220).easing(ease)}
+                        layout={shift}
                         onLayout={drag.onRow(t.id)}
-                        style={[i > 0 && styles.hair, dragging?.todo.id === t.id && { opacity: 0.28 }]}
+                        style={[styles.row, i > 0 && styles.hair, dragging?.todo.id === t.id && { opacity: 0.28 }]}
                       >
                         {row(t, true)}
                         {dragging?.list === id && dragging.beforeId === t.id && <View style={[styles.drop, { top: 0 }]} />}
@@ -233,18 +234,18 @@ export default function TasksScreen() {
                     </Txt>
                   )}
                   {dragging?.list === id && !dragging.beforeId && <View style={[styles.drop, { bottom: 0 }]} />}
-                </View>
-              </View>
-            </View>
+                </Animated.View>
+              </Animated.View>
+            </Animated.View>
           ))}
 
         {done.length > 0 && (
-          <View>
+          <Animated.View key="afgerond" layout={shift}>
             <SectionHead title="Afgerond" count={done.length} ink={color.takenKop} open={showDone} onToggle={() => setShowDone(!showDone)}>
               {showDone && <Quiet label="Wis" onPress={todos.clearDone} />}
             </SectionHead>
             {showDone && (
-              <View style={styles.shade}>
+              <Appear style={styles.shade}>
                 <View style={styles.group}>
                   {done.slice(0, 30).map((t, i) => (
                     <View key={t.id} style={i > 0 && styles.hair}>
@@ -252,15 +253,15 @@ export default function TasksScreen() {
                     </View>
                   ))}
                 </View>
-              </View>
+              </Appear>
             )}
-          </View>
+          </Animated.View>
         )}
 
-        <View>
+        <Animated.View key="onder" layout={shift}>
           {claudeButton}
           {!isDemo && <Quiet label="Uitloggen" ink={color.faint} onPress={() => askSignOut()} style={{ alignSelf: 'center' }} />}
-        </View>
+        </Animated.View>
       </ScrollView>
       {dragging && <Lifted todo={dragging.todo} steps={todos.stepsOf(dragging.todo.id)} y={drag.y} />}
     </Screen>
@@ -269,7 +270,10 @@ export default function TasksScreen() {
 
 /** De taak onder je vinger. */
 function Lifted({ todo, steps, y }: { todo: Todo; steps: Todo[]; y: ReturnType<typeof useDrag>['y'] }) {
-  const place = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() - 33 }] }))
+  // Komt los van de lijst
+  const up = useSharedValue(0)
+  useEffect(() => up.set(withSpring(1, spring)), [up])
+  const place = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() - 33 }, { scale: 0.96 + up.get() * 0.06 }] }))
   return (
     <Animated.View pointerEvents="none" style={[styles.lifted, place]}>
       <Check on={false} fill={color.taken} edge={color.takenRand} share={steps.length ? steps.filter((s) => s.done).length / steps.length : undefined} />
@@ -283,6 +287,7 @@ function Lifted({ todo, steps, y }: { todo: Todo; steps: Todo[]; y: ReturnType<t
 const styles = StyleSheet.create({
   shade: { borderRadius: radius.group, backgroundColor: color.white, boxShadow: shadow.card },
   group: { borderRadius: radius.group, overflow: 'hidden' },
+  row: { overflow: 'hidden' },
   hair: { borderTopWidth: 1, borderTopColor: color.line },
   drop: { position: 'absolute', left: 26, right: 26, height: 3, borderRadius: 2, backgroundColor: color.taken },
   lifted: {

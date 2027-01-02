@@ -12,13 +12,14 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
 | Podcasts | `apps/podcasts` | `nl.jogrol.podcasts` | pistache, de speler kleurt mee met de podcast |
+| Agenda | `apps/agenda` | `nl.jogrol.agenda` | lichtblauw |
 
 ## Zo zit het in elkaar
 
 - `apps/<naam>/` is een zelfstandige Expo-app met Expo Router: schermen in `src/app`, onderdelen in `src/components`.
 - `packages/shared/` is de gezamenlijke basis:
   - `ui/` huisstijl (letter Geist, lichte grond, witte kaarten, één kleur per app), knoppen, panelen, inlogscherm
-  - `lib/` inloggen, gegevens (offline kopie, live meelopen, terugdraaien bij fouten), naar een andere app springen
+  - `lib/` inloggen, gegevens (offline kopie, live meelopen; zonder bereik blijven wijzigingen staan en gaan later in volgorde mee (`outbox.ts`), alleen bij een weigering gaan ze terug), naar een andere app springen
   - `shopping/`, `recipes/`, `costs/` en `todos/` de regels achter boodschappen, recepten, kosten en taken, dezelfde als in Thuis
   - `app.js` de instellingen die elke app deelt; een app vult in `app.config.js` alleen zijn eigen naam, kleur en versie in
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
@@ -33,13 +34,19 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
   - De link kopiëren en in de app plakken werkt altijd, en een code ook als de mail er een bevat (`packages/shared/lib/loginLink.ts`).
 - Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
 
+## Beweging
+
+Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `opening` op `<Screen>` (of `<Opening>` eromheen als er geen balk is). Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
+
+De zwevende balk onderin lijkt op elk scherm dezelfde te blijven. Geef hem aan `Screen` met `bar`; opkomen en wegzakken gaat vanzelf. In `packages/shared/ui/Bar.tsx` staan de onderdelen: `BarTabs` voor hoofdschermen naast elkaar, `BarRound` voor een knop waarvan de tekening per scherm wisselt, `BarPart` voor een knop die er niet altijd is, en `FloatingBar` voor een balk die in de schil boven alle schermen ligt, zoals in Muziek.
+
 ## Werken
 
 ```sh
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
@@ -175,6 +182,18 @@ Een eigen speler op de open adressen (RSS) van podcasts. Wat alleen in Spotify s
 - **Sonos** (`src/sonos/`) gaat rechtstreeks over je wifi, niet via een officiële koppeling. In de Sonos-app moet UPnP aan staan, onder Account, Privacy en beveiliging. De telefoon geeft de volgende aflevering vooraf door, zodat hij ook dicht doorspeelt.
 - **Overnemen uit Spotify** is eenmalig en leest alleen welke podcasts je volgt. Zet `podcasts://login` als Redirect URI bij de Spotify-app van Muziek.
 - **In de browser** mag je feeds niet rechtstreeks lezen: draai `node scripts/doorgeef-podcasts.mjs` ernaast. Die heeft ook een verzonnen podcast met geluid, hoofdstukken en tekst op `http://localhost:8098/proef/feed.xml`.
+
+## Agenda
+
+Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en geen server: de app leest en schrijft in de agenda-opslag van Android, en Google en Outlook houden die zelf bij.
+
+- **Google** heen en terug: wat je hier toevoegt of wijzigt, brengt Google naar je account. Google Agenda moet op de telefoon staan, met *Instellingen, Algemeen, Google Agenda-gegevens delen met andere apps* aan.
+- **Outlook** alleen lezen. Het verschijnt zodra in de Outlook-app bij het werkaccount *Agenda's synchroniseren* aan staat. De app schrijft alleen in agenda's van Google (`schrijfbaar` in `dag.ts`), ook als Android meer toestaat.
+- **`modules/telefoonagenda`** is het stukje Android, `src/agenda/telefoon.ts` de ingang ervan. In de browser en in de tests vervangt `nep.ts` die, met verzonnen afspraken. `?toegang`, `?dicht` en `?leeg` achter het adres tonen de andere beginschermen.
+- **Een reeks** wijzig je voor deze keer, deze en alles erna, of alle keren (`bewerk.ts`). Een reeks die op meer dagen valt kan niet in zijn geheel naar een andere dag. De regels staan in `regel.ts`.
+- **Verwijderen** gebeurt pas als de melding met *Zet terug* weg is of je de app verlaat. Zo komt een afspraak met gasten heel terug.
+- **Claude** bedient de app met `src/acties.ts`, als je in een van de Thuis-apps bent ingelogd. Claude ziet alleen agenda's die in de app aan staan. Een wijziging die klaarlag terwijl de app dicht was, voert de app niet alsnog uit: Claude doet dat dan zelf via Google.
+- **Nog niet**: sporten uit Polsslag. Die staan alleen in Polsslag en zijn daar nog niet te lezen voor andere apps.
 
 ## Een app erbij
 

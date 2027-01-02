@@ -12,6 +12,7 @@ export const apps = {
   recepten: { name: 'Recepten', package: 'nl.jogrol.recepten' },
   muziek: { name: 'Muziek', package: 'nl.jogrol.muziek' },
   podcasts: { name: 'Podcasts', package: 'nl.jogrol.podcasts' },
+  agenda: { name: 'Agenda', package: 'nl.jogrol.agenda' },
 }
 
 /** Apps met gegevens uit Thuis: die delen één login. */

@@ -1,12 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
+import { createStore } from '../lib/store'
+import { move, settle } from './motion'
 import { Title } from './Text'
-import { color, ease, radius } from './theme'
+import { color, radius } from './theme'
 import { useTone } from './tone'
 import { useFrame } from './useFrame'
 
@@ -20,6 +22,9 @@ interface Props {
   footer?: ReactNode
   children: ReactNode
 }
+
+/** Hoeveel panelen er open staan, voor wat erboven zou liggen. */
+export const openSheets = createStore(0)
 
 /** Paneel van onderen: sluit met de terugknop, een tik ernaast of door het omlaag te vegen. */
 export function Sheet(props: Props) {
@@ -37,27 +42,49 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
   const offset = useSharedValue(screen)
   const height = useSharedValue(screen)
 
+  const measured = useRef(false)
+  const onBack = useRef(onClose)
+  onBack.current = onClose
+
+  // Pas beginnen als de hoogte bekend is: anders is een laag paneel het grootste deel van de beweging nog buiten beeld
+  function onLayout(now: number) {
+    height.set(now)
+    if (measured.current) return
+    measured.current = true
+    offset.set(now)
+    offset.set(withSpring(0, settle))
+  }
+
   useEffect(() => {
     if (open) {
-      offset.set(withTiming(0, { duration: 320, easing: ease }))
+      if (measured.current) offset.set(withSpring(0, settle))
       const back = BackHandler.addEventListener('hardwareBackPress', () => {
-        onClose()
+        onBack.current()
         return true
       })
       return () => back.remove()
     }
     Keyboard.dismiss()
-    offset.set(withTiming(height.get(), { duration: 220 }, (done) => done && scheduleOnRN(onGone)))
+    offset.set(withTiming(height.get(), { ...move, duration: 220 }, (done) => done && scheduleOnRN(onGone)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    openSheets.set(openSheets.get() + 1)
+    return () => openSheets.set(openSheets.get() - 1)
+  }, [open])
+
   const drag = Gesture.Pan()
+    // Onder het sluiten vastpakken zou het paneel laten staan
+    .enabled(open)
     .onUpdate((e) => offset.set(e.translationY < 0 ? e.translationY / 6 : e.translationY))
     .onEnd((e) => {
       if (e.translationY + e.velocityY * 0.2 > height.get() / 2) scheduleOnRN(onClose)
-      else offset.set(withTiming(0, { duration: 300, easing: ease }))
+      else offset.set(withSpring(0, settle))
     })
 
+  const below = useAnimatedStyle(() => ({ height: Math.max(0, -offset.get()) }))
   const backdrop = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - offset.get() / height.get()) }))
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }))
   const room = useAnimatedStyle(() => ({
@@ -70,7 +97,7 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color.veil }, backdrop]}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Sluit" accessibilityRole="button" />
       </Animated.View>
-      <Animated.View onLayout={(e) => height.set(e.nativeEvent.layout.height)} style={[styles.panel, { backgroundColor: tone.sheet }, room, panel]}>
+      <Animated.View onLayout={(e) => onLayout(e.nativeEvent.layout.height)} style={[styles.panel, { backgroundColor: tone.sheet }, room, panel]}>
         <GestureDetector gesture={drag}>
           <View style={styles.header} collapsable={false}>
             {typeof title === 'string' ? <Title>{title}</Title> : title}
@@ -81,6 +108,7 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
           {children}
         </ScrollView>
         {footer && <View style={styles.footer}>{footer}</View>}
+        <Animated.View pointerEvents="none" style={[styles.below, { backgroundColor: tone.sheet }, below]} />
       </Animated.View>
     </View>
   )
@@ -95,6 +123,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
   },
+  /** Wat je ziet als je het paneel omhoog trekt. */
+  below: { position: 'absolute', left: 0, right: 0, top: '100%' },
   header: { paddingTop: 30, paddingHorizontal: 20, paddingBottom: 15 },
   top: { paddingHorizontal: 20, paddingBottom: 15 },
   body: { flexGrow: 0, flexShrink: 1 },

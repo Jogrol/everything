@@ -4,16 +4,18 @@ import { blocks, wall, type Placed } from '@mini/shared/costs/wall'
 import { useStore } from '@mini/shared/lib/store'
 import { currentToast } from '@mini/shared/lib/toast'
 import { Segment } from '@mini/shared/ui/Buttons'
+import { Appear, shift, Tap, useOrigin } from '@mini/shared/ui/motion'
+import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
-import { aboveBar, color, ease, radius } from '@mini/shared/ui/theme'
+import { aboveBar, color, radius } from '@mini/shared/ui/theme'
 import { TOAST_HEIGHT } from '@mini/shared/ui/ToastHost'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { LinearTransition } from 'react-native-reanimated'
+import { StyleSheet, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Amount } from '../components/Amount'
 import { Bar } from '../components/Bar'
@@ -27,7 +29,7 @@ const HEAD = 167
 
 /** De muur: elke soort kosten een blok, zo groot als het bedrag. */
 export default function WallScreen() {
-  const { costs, loading } = useCosts()
+  const { costs, loading, missing, refresh } = useCosts()
   useCostNotices()
   const period = useStore(periodStore)
   const toast = useStore(currentToast)
@@ -66,50 +68,51 @@ export default function WallScreen() {
           </Txt>
           <Segment fit options={[['month', 'Maand'], ['year', 'Jaar']]} value={period} onChange={periodStore.set} />
         </View>
-        <View style={{ height: 78, marginTop: 14, justifyContent: 'center' }}>
-          <Amount cents={total} size={74} room={inner} />
-        </View>
-        <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
-          {money(total - varies)} vast, {money(varies)} wisselt
-        </Txt>
+        {/* Nul euro is ook een antwoord; als we het niet weten staat er niets */}
+        {!missing && (
+          <>
+            <View style={{ height: 78, marginTop: 14, justifyContent: 'center' }}>
+              <Amount cents={total} size={74} room={inner} />
+            </View>
+            <Txt size={16} color={color.soft} style={{ marginTop: 8 }}>
+              {money(total - varies)} vast, {money(varies)} wisselt
+            </Txt>
+          </>
+        )}
       </View>
 
       <View style={[styles.wall, { bottom }]}>
-        {rows.map((row) => (
-          <View key={row[0]!.id} style={styles.row}>
+        {rows.map((row, i) => (
+          <Appear key={i} n={i} style={styles.row}>
             {row.map((b) => (
               <Block key={b.id} block={b} big={row.length === 1} onPress={() => router.push(`/blok/${b.id}`)} />
             ))}
-          </View>
+          </Appear>
         ))}
-        {!costs.length && !loading && <Empty height={room} />}
+        {!costs.length && missing && <NotLoaded title="Je kosten laden niet" retry={refresh} />}
+        {!costs.length && !loading && !missing && <Empty height={room} />}
       </View>
     </Screen>
   )
 }
 
-const Tap = Animated.createAnimatedComponent(Pressable)
-
 function Block({ block, big, onPress }: { block: Placed; big: boolean; onPress: () => void }) {
   const { id, title, total, width, height } = block
   const roomy = width > 100 && height > 96
   const ink = inkOf(id)
+  const { ref, from } = useOrigin(radius.group)
   return (
-    <Tap
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${money(total)}`}
-      onPress={onPress}
-      layout={LinearTransition.duration(300).easing(ease)}
-      style={[styles.block, { width, height, backgroundColor: groundOf(id) }, roomy ? styles.roomy : styles.tight]}
-    >
-      <LinearGradient pointerEvents="none" colors={['#FFFFFF14', '#FFFFFF00']} locations={[0, 0.55]} style={StyleSheet.absoluteFill} />
-      <Txt size={roomy ? 17 : 14} weight={550} color={ink} numberOfLines={1}>
-        {title}
-      </Txt>
-      <Title accessibilityRole="text" size={roomy ? (big ? 38 : 26) : 15} color={ink} numberOfLines={1} style={{ letterSpacing: roomy ? -1.2 : -0.5, lineHeight: roomy ? (big ? 44 : 30) : 19 }}>
-        {money(total)}
-      </Title>
-    </Tap>
+    <Animated.View layout={shift} style={{ width, height }}>
+      <Tap ref={ref} accessibilityRole="button" accessibilityLabel={`${title}, ${money(total)}`} onPress={() => from(onPress)} style={[styles.block, { backgroundColor: groundOf(id) }, roomy ? styles.roomy : styles.tight]}>
+        <LinearGradient pointerEvents="none" colors={['#FFFFFF14', '#FFFFFF00']} locations={[0, 0.55]} style={StyleSheet.absoluteFill} />
+        <Txt size={roomy ? 17 : 14} weight={550} color={ink} numberOfLines={1}>
+          {title}
+        </Txt>
+        <Title accessibilityRole="text" size={roomy ? (big ? 38 : 26) : 15} color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ letterSpacing: roomy ? -1.2 : -0.5, lineHeight: roomy ? (big ? 44 : 30) : 19 }}>
+          {money(total)}
+        </Title>
+      </Tap>
+    </Animated.View>
   )
 }
 
@@ -134,7 +137,7 @@ function Empty({ height }: { height: number }) {
 const styles = StyleSheet.create({
   wall: { position: 'absolute', left: SIDE, right: SIDE, gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
-  block: { borderRadius: radius.group, overflow: 'hidden' },
+  block: { flex: 1, borderRadius: radius.group, overflow: 'hidden' },
   roomy: { paddingTop: 15, paddingBottom: 13, paddingHorizontal: 18, justifyContent: 'space-between' },
   tight: { alignItems: 'center', justifyContent: 'center' },
   blank: { borderRadius: radius.group, backgroundColor: color.financienPale },

@@ -57,6 +57,10 @@ const lines = {
   plaat: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.600"/><path d="M6.600 12A5.400 5.400 0 0 1 12 6.600M17.400 12a5.400 5.400 0 0 1-5.400 5.400"/>',
   sprongterug: '<path d="M6.500 6.200A8.300 8.300 0 1 1 3.700 12M6.800 2.800v3.600h3.600" stroke-width="1.100"/>',
   sprongdoor: '<path d="M17.500 6.200A8.300 8.300 0 1 0 20.300 12M17.200 2.800v3.600h-3.600" stroke-width="1.100"/>',
+  agenda: '<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8.5 3v4M15.5 3v4M4 10.5h16M12 14v2.5"/>',
+  maand: '<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01" stroke-width="2.3"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/>',
+  week: '<rect x="3.5" y="5" width="4.4" height="14" rx="2"/><rect x="9.8" y="5" width="4.4" height="14" rx="2"/><rect x="16.1" y="5" width="4.4" height="14" rx="2"/>',
+  plek: '<path d="M12 21c-4.5-4.6-6.5-7.7-6.500-10.700a6.500 6.500 0 0 1 13 0c0 3-2 6.100-6.500 10.700z"/><circle cx="12" cy="10.300" r="2.300"/>',
 }
 /** Gevuld, voor de bediening van muziek. Het teken van Spotify blijft zoals Spotify het tekent, in één kleur en minstens 21 breed. */
 const solids = {

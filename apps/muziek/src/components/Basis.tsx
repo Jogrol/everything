@@ -79,6 +79,5 @@ export const naarSpotify = (uri: string) => void Linking.openURL(`https://open.s
 
 export const styles = StyleSheet.create({
   midden: { alignItems: 'center', justifyContent: 'center' },
-  druk: { transform: [{ scale: 0.95 }], opacity: 0.8 },
   regel: { flexDirection: 'row', alignItems: 'center', gap: 14 },
 })
