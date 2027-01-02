@@ -5,7 +5,7 @@ import Constants from 'expo-constants'
 import { Linking } from 'react-native'
 import { albumKanten, lijstKanten, zelfdeNummer, zoekNummer, zoekPlek } from '../muziek/kanten'
 import { SpotifyFout, uitleg, vraag } from './api'
-import { FAVORIETEN, favorieten, haalAlbum, haalLijst } from './bieb'
+import { FAVORIETEN, favorieten, haalAlbum, haalLijst, ik } from './bieb'
 import { lokaal, type Opdracht } from './lokaal'
 import { naarApparaat, naarNummer, naarStand, type Apparaat, type Nummer, type Stand } from './vormen'
 
@@ -201,17 +201,49 @@ const bedien = (methode: 'PUT' | 'POST', pad: string, velden: Record<string, str
     () => lokaal.doe(wat, waarde, uri),
   )
 
-/** De Spotify-app kent geen losse rij nummers: het eerste speelt, de rest gaat in de wachtrij. */
-const MAX_RIJ = 30
+/**
+ * De Spotify-app kent geen losse rij nummers. Favorieten spelen we daarom als de lijst die Spotify er zelf van heeft.
+ * Lukt dat niet, dan speelt het eerste en gaan er een paar in de wachtrij. Niet meer: wat daar staat gaat voor op elk
+ * album dat je daarna opzet, en een app kan de wachtrij niet leegmaken.
+ */
+const MAX_RIJ = 10
 /** Wat wij in die wachtrij zetten en nog niet speelde. Leegmaken kan een app hem niet, dus zetten we er niets dubbel in. */
 let inRij: string[] = []
+
+/** Speelt je favorieten als lijst en kijkt of het goede nummer klinkt; deze lijst staat niet in de uitleg van Spotify. */
+async function speelFavorieten(uri: string) {
+  const alle = favorieten.get() ?? []
+  const plek = alle.findIndex((n) => n.uri === uri)
+  const mij = ik.get()
+  if (plek < 0 || !mij) return false
+  const mijn = opdracht
+  let hoort: string | null = null
+  try {
+    await lokaal.speel(`spotify:user:${mij}:collection`, plek)
+    for (let i = 0; i < 4; i++) {
+      await slaap(700)
+      // Intussen koos je iets anders; dan hoeft er ook geen wachtrij meer bij
+      if (mijn !== opdracht) return true
+      const { nummer } = naarStand(await vraag('GET', '/me/player'))
+      hoort = nummer?.titel ?? null
+      if (nummer && zelfdeNummer(nummer, alle[plek]!)) {
+        record('favorieten als lijst', { plek })
+        return true
+      }
+    }
+  } catch (fout) {
+    hoort = String(fout)
+  }
+  record('favorieten als lijst lukt niet', { plek, hoort })
+  return false
+}
 
 async function speelViaApp(wat: Opzet, wasDoor: boolean) {
   const plek = wat.offset && 'position' in wat.offset ? wat.offset.position : 0
   // Met door elkaar aan begint de Spotify-app bij een willekeurig nummer in plaats van het gekozen
   if (wasDoor) await lokaal.doe('hussel', 0)
   if (wat.context_uri) await lokaal.speel(wat.context_uri, plek)
-  else if (wat.uris?.[plek]) {
+  else if (wat.uris?.[plek] && !(wat.uris.length > 1 && (await speelFavorieten(wat.uris[plek]!)))) {
     await lokaal.speel(wat.uris[plek]!, 0)
     void (async () => {
       const mijn = opdracht
@@ -314,11 +346,68 @@ function opzetVan(p: Plaat, kant: number, nr: number, ms = 0): Opzet {
   return { context_uri: context, offset: n.plek === undefined ? { uri: n.uri } : { position: n.plek }, position_ms: ms }
 }
 
-/** Legt een plaat op en speelt hem vanaf dit nummer. */
-export function leg(plaat: Plaat, kant = 0, nr = 0, hussel = false) {
-  if (!plaat.kanten[kant]?.[nr]) return Promise.resolve(false)
-  const nu = speler.get()
+/** Wat er in de wachtrij van Spotify voor deze plaat staat. Dat speelt eerst, tussen de nummers van de plaat door. */
+async function ervoor(plaat: Plaat) {
+  const rijtje = await wachtrij()
+  const eigen = rijtje.findIndex((n) => zoekNummer(plaat.kanten, n))
+  return eigen < 0 ? rijtje : rijtje.slice(0, eigen)
+}
+
+/** Zegt het meteen als er nog nummers voorgaan, anders lijkt het of je album na een nummer afbreekt. */
+async function meldWachtrij(plaat: Plaat) {
+  const mijn = opdracht
+  await slaap(2500)
+  if (mijn !== opdracht) return
+  const s = speler.get()
+  // Na het laatste nummer verzint Spotify zelf iets, en door elkaar is de volgorde niet te voorspellen
+  if (s.door || !buur(s, 1)) return
+  const voor = await ervoor(plaat)
+  record('wachtrij voor de plaat', { nummers: voor.length })
+  if (!voor.length || mijn !== opdracht) return
+  const aantal = voor.length >= 20 ? 'minstens 20 nummers' : voor.length === 1 ? '1 nummer' : `${voor.length} nummers`
+  toast(`In de wachtrij van Spotify ${voor.length === 1 ? 'staat' : 'staan'} nog ${aantal}. Die ${voor.length === 1 ? 'gaat' : 'gaan'} voor.`, { label: 'Sla over', run: () => void slaWachtrijOver() }, 12_000)
+}
+
+/** De plaat waar een nummer uit de wachtrij tussendoor kwam, en waar hij verder moet. */
+let onderbroken: { plaat: Plaat; kant: number; nr: number } | null = null
+
+/** Leegmaken mag een app de wachtrij niet. Doorspoelen wel: daarna speelt de plaat verder waar hij was. */
+export function slaWachtrijOver() {
+  const s = speler.get()
+  const doel = s.plaat && adres(s.plaat.bron) ? { plaat: s.plaat, kant: s.kant, nr: s.nr } : onderbroken
+  if (!doel || !buur({ ...s, ...doel, door: false }, 1)) return Promise.resolve(false)
+  const { plaat, kant, nr } = doel
+  onderbroken = null
   return opdrachtAan(
+    'wachtrij overslaan',
+    async () => {
+      const mijn = opdracht
+      // Spotify noemt er hoogstens twintig tegelijk
+      for (let ronde = 0; ronde < 6; ronde++) {
+        const voor = await ervoor(plaat)
+        if (!voor.length) break
+        for (const n of voor) {
+          if (mijn !== opdracht) return
+          verwacht?.oude.add(n.uri)
+          await bedien('POST', 'next', {}, 'volgende')
+        }
+        await slaap(1200)
+      }
+      if (mijn !== opdracht) return
+      inRij = []
+      await speelAf(opzetVan(plaat, kant, nr), s.door)
+    },
+    { plaat, kant, nr, ms: 0, op: Date.now(), speelt: true },
+    { keuze: true },
+  )
+}
+
+/** Legt een plaat op en speelt hem vanaf dit nummer. */
+export async function leg(plaat: Plaat, kant = 0, nr = 0, hussel = false) {
+  if (!plaat.kanten[kant]?.[nr]) return false
+  const nu = speler.get()
+  onderbroken = null
+  const gelukt = await opdrachtAan(
     `leg ${plaat.bron.soort} ${plaat.bron.titel}`,
     async () => {
       await speelAf(opzetVan(plaat, kant, nr), nu.door)
@@ -328,6 +417,8 @@ export function leg(plaat: Plaat, kant = 0, nr = 0, hussel = false) {
     { plaat, kant, nr, ms: 0, op: Date.now(), speelt: true, door: hussel, opgezet: nu.opgezet + 1 },
     { keuze: true },
   )
+  if (gelukt && adres(plaat.bron)) void meldWachtrij(plaat).catch((fout) => record('wachtrij niet te zien', String(fout)))
+  return gelukt
 }
 
 export function legDoorElkaar(plaat: Plaat) {
@@ -430,6 +521,9 @@ async function plaatBij(stand: Stand, nu: Plaat | null): Promise<Plaat> {
   const [, soort, id] = stand.uit?.split(':') ?? []
   // Een speaker zegt er vaak niet bij waar het nummer uit komt, en bij een los nummer noemt Spotify soms het album
   if (nu && zoekNummer(nu.kanten, n) && (!stand.uit || !adres(nu.bron) || adres(nu.bron) === stand.uit)) return nu
+  const fav = stand.uit?.endsWith(':collection') ? (favorieten.get() ?? []).filter((x) => x.speelbaar) : []
+  const hier = fav.findIndex((x) => zelfdeNummer(x, n))
+  if (hier >= 0) return favorietenPlaat(hier)
   try {
     const plaat = soort === 'album' && id ? await albumPlaat(id) : soort === 'playlist' && id ? await lijstPlaat(id) : null
     if (plaat && zoekNummer(plaat.kanten, n)) return plaat
@@ -488,7 +582,13 @@ export async function kijk() {
     // Het antwoord was even onderweg; reken met het midden van de reis
     const ms = stand.ms + (stand.speelt ? (nu - toen) / 2 : 0)
     zet({ plaat, ...plek, ms, op: nu, speelt: stand.speelt, door: stand.door, herhaal: stand.herhaal === 'track', apparaat: stand.apparaat ?? voor.apparaat })
-    if (bleef) {
+    // Nog steeds hetzelfde album, maar dit nummer staat er niet op: het komt uit de wachtrij
+    const verder = anders && plaat.bron.soort === 'los' && !!stand.uit && adres(voor.plaat!.bron) === stand.uit ? buur({ ...voor, door: stand.door }, 1) : null
+    if (verder) onderbroken = { plaat: voor.plaat!, ...verder }
+    else if (plaat.bron.soort !== 'los') onderbroken = null
+    if (verder) {
+      toast(`${stand.nummer.titel} komt uit de wachtrij van Spotify.`, { label: 'Verder met album', run: () => void slaWachtrijOver() }, 12_000)
+    } else if (bleef) {
       toast(`Spotify bleef bij ${stand.nummer.titel}.`, { label: 'Probeer opnieuw', run: () => void leg(voor.plaat!, voor.kant, voor.nr, voor.door) }, 7000)
     } else if (anders && plaat.bron.soort !== 'los' && voor.plaat!.bron.soort !== 'los') {
       toast(`${plaat.bron.titel} is opgezet`, { label: 'Zet terug', run: () => void leg(voor.plaat!, voor.kant, voor.nr).then((ok) => ok && naar(voor.kant, voor.nr, plekNu(voor, toen))) }, 7000)

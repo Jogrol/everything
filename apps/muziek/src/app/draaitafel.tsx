@@ -3,6 +3,8 @@ import { Round, Segment } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
 import { Tap } from '@mini/shared/ui/motion'
+import { Arrive, useOpening } from '@mini/shared/ui/Opening'
+import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { useTone } from '@mini/shared/ui/tone'
 import { useFrame } from '@mini/shared/ui/useFrame'
@@ -50,7 +52,7 @@ function Speelt() {
   const bewaard = useBewaard(nu.uri)
   const { bron, kanten } = s.plaat!
   const naarBron = () => (bron.soort === 'los' ? nu.albumId && router.push(`/album/${nu.albumId}`) : router.push(bron.soort === 'album' ? `/album/${bron.id}` : `/lijst/${bron.id}`))
-  const terug = () => (router.canGoBack() ? router.back() : router.replace('/'))
+  const { close, opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/')), { over: true })
 
   const spelen = (maat: number) => (
     <>
@@ -60,11 +62,14 @@ function Speelt() {
     </>
   )
   return (
-    <Animated.View style={[eigen.scherm, { backgroundColor: grond }]}>
+    <Screen opening={opening} ground={grond} toast={false}>
+      <Arrive rise={0} pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Animated.View style={[eigen.scherm, { backgroundColor: grond }]} />
+      </Arrive>
       <StatusBar style={k.dark ? 'light' : 'dark'} hidden={liggend} />
       <Draaitafel s={s} t={t} tint={tint} k={k} hoes={hoes} opSleep={zetSleep} opGereed={zetGereed} />
       {liggend ? (
-        <View style={{ position: 'absolute', left: t.px + 60, right: Math.max(24, insets.right), top: hoes.y + t.hoes + 14 }}>
+        <Arrive n={1} style={{ position: 'absolute', left: t.px + 60, right: Math.max(24, insets.right), top: hoes.y + t.hoes + 14 }}>
           <Title size={Math.min(44, height * 0.11)} numberOfLines={2}>
             {n.titel}
           </Title>
@@ -76,49 +81,51 @@ function Speelt() {
             {spelen(74)}
             <Round icon="spotify" label="Open in Spotify" box={48} size={26} onPress={() => naarSpotify(nu.uri)} />
           </View>
-        </View>
+        </Arrive>
       ) : (
-        <Animated.View pointerEvents={gereed ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, eigen.komt, { opacity: gereed ? 1 : 0 }]}>
-          <View style={{ position: 'absolute', left: 16, top: insets.top + 10 }}>
-            <Round icon="neer" label="Terug" box={48} size={24} stroke={1.8} fill={knopOp(k)} onPress={terug} />
-          </View>
-          <View style={{ position: 'absolute', right: width - t.px + 40, top: insets.top + 10 }}>
-            <Round icon="spotify" label="Open in Spotify" box={48} size={26} fill={knopOp(k)} onPress={() => naarSpotify(nu.uri)} />
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={bron.soort === 'los' ? 'Open het album' : `Open ${bron.titel}`}
-            onPress={naarBron}
-            style={({ pressed }) => [{ position: 'absolute', left: hoes.x, right: 22, top: hoes.y, height: t.hoes, paddingLeft: t.hoes + 20, justifyContent: 'center' }, pressed && { opacity: 0.7 }]}
-          >
-            <Title size={28} numberOfLines={2} style={{ lineHeight: 32 }}>
-              {n.titel}
-            </Title>
-            <Txt numberOfLines={1} color={k.soft} style={{ marginTop: 4 }}>
-              {n.artiest}
-            </Txt>
-            <View style={{ marginTop: 10 }}>
-              <Tijd sleep={sleep} kleur={accent} />
+        <Arrive n={1} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          <Animated.View pointerEvents={gereed ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, eigen.komt, { opacity: gereed ? 1 : 0 }]}>
+            <View style={{ position: 'absolute', left: 16, top: insets.top + 10 }}>
+              <Round icon="neer" label="Terug" box={48} size={24} stroke={1.8} fill={knopOp(k)} onPress={close} />
             </View>
-          </Pressable>
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 10, paddingHorizontal: 14 }}>
-            <View style={eigen.rij}>
-              <Schakel naam="hussel" label="Door elkaar" aan={s.door} accent={accent} doe={() => void zetDoor(!s.door)} />
-              {spelen(80)}
-              <Schakel naam="herhaal" label="Herhaal dit nummer" aan={s.herhaal} accent={accent} doe={() => void zetHerhaal(!s.herhaal)} />
+            <View style={{ position: 'absolute', right: width - t.px + 40, top: insets.top + 10 }}>
+              <Round icon="spotify" label="Open in Spotify" box={48} size={26} fill={knopOp(k)} onPress={() => naarSpotify(nu.uri)} />
             </View>
-            <View style={[eigen.rij, { marginTop: 16 }]}>
-              <Tap to={0.88} accessibilityRole="button" accessibilityLabel={`Zet ${nu.titel} in een afspeellijst`} onPress={() => toon('erbij', { nummer: nu })} style={[styles.midden, { width: 50, height: 50 }]}>
-                {bewaard ? <Vinkje aan maat={25} /> : <Icon name="erbij" size={26} stroke={1.6} />}
-              </Tap>
-              {bron.soort === 'album' && kanten.length > 1 && <Kanten kant={s.kant} aantal={kanten.length} />}
-              <Round icon="speaker" label={`Geluid uit: ${s.apparaat?.naam ?? 'nog niets'}`} box={50} size={25} onPress={() => toon('waar')} />
-              <Round icon="posten" label="Wat speelt hierna" box={50} size={25} onPress={() => toon('rij')} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={bron.soort === 'los' ? 'Open het album' : `Open ${bron.titel}`}
+              onPress={naarBron}
+              style={({ pressed }) => [{ position: 'absolute', left: hoes.x, right: 22, top: hoes.y, height: t.hoes, paddingLeft: t.hoes + 20, justifyContent: 'center' }, pressed && { opacity: 0.7 }]}
+            >
+              <Title size={28} numberOfLines={2} style={{ lineHeight: 32 }}>
+                {n.titel}
+              </Title>
+              <Txt numberOfLines={1} color={k.soft} style={{ marginTop: 4 }}>
+                {n.artiest}
+              </Txt>
+              <View style={{ marginTop: 10 }}>
+                <Tijd sleep={sleep} kleur={accent} />
+              </View>
+            </Pressable>
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 10, paddingHorizontal: 14 }}>
+              <View style={eigen.rij}>
+                <Schakel naam="hussel" label="Door elkaar" aan={s.door} accent={accent} doe={() => void zetDoor(!s.door)} />
+                {spelen(80)}
+                <Schakel naam="herhaal" label="Herhaal dit nummer" aan={s.herhaal} accent={accent} doe={() => void zetHerhaal(!s.herhaal)} />
+              </View>
+              <View style={[eigen.rij, { marginTop: 16 }]}>
+                <Tap to={0.88} accessibilityRole="button" accessibilityLabel={`Zet ${nu.titel} in een afspeellijst`} onPress={() => toon('erbij', { nummer: nu })} style={[styles.midden, { width: 50, height: 50 }]}>
+                  {bewaard ? <Vinkje aan maat={25} /> : <Icon name="erbij" size={26} stroke={1.6} />}
+                </Tap>
+                {bron.soort === 'album' && kanten.length > 1 && <Kanten kant={s.kant} aantal={kanten.length} />}
+                <Round icon="speaker" label={`Geluid uit: ${s.apparaat?.naam ?? 'nog niets'}`} box={50} size={25} onPress={() => toon('waar')} />
+                <Round icon="posten" label="Wat speelt hierna" box={50} size={25} onPress={() => toon('rij')} />
+              </View>
             </View>
-          </View>
-        </Animated.View>
+          </Animated.View>
+        </Arrive>
       )}
-    </Animated.View>
+    </Screen>
   )
 }
 

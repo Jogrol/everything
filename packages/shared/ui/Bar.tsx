@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 import Animated, { makeMutable, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -8,6 +8,7 @@ import { Round } from './Buttons'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
 import { move, settle, spring, Tap } from './motion'
+import { overBar, side } from './Opening'
 import { Txt } from './Text'
 import { BAR_HEIGHT, barBottom } from './theme'
 import { useTone } from './tone'
@@ -19,8 +20,11 @@ import { useFrame } from './useFrame'
  */
 let up = false
 
-/** Komt van onderen op als er nog geen balk was, en zakt weg als `children` leeg wordt. */
-export function FloatingBar({ children }: { children: ReactNode }) {
+/**
+ * Komt van onderen op als er nog geen balk was, en zakt weg als `children` leeg wordt. Groeit er een scherm uit (`useOpening`
+ * met `over`), geef dan `ref` uit `useOrigin`, en `under` zolang dat scherm vooraan staat.
+ */
+export function FloatingBar({ children, ref, under = false }: { children: ReactNode; ref?: Ref<ViewInstance>; under?: boolean }) {
   const tone = useTone()
   const { bottom } = useSafeAreaInsets()
   const show = !!children
@@ -38,11 +42,19 @@ export function FloatingBar({ children }: { children: ReactNode }) {
     else v.set(withTiming(0, move, (done) => done && scheduleOnRN(setHere, false)))
     up = show
   }, [show, v])
+  useEffect(() => {
+    if (under) return
+    // Het scherm eroverheen ging niet dicht maar opende een ander: daar hoort de balk bij, of juist niet
+    if (!show) v.set(0)
+    overBar.set(show ? withTiming(0, move) : 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- alleen als het scherm eroverheen weggaat
+  }, [under])
   const down = BAR_HEIGHT + barBottom(bottom) + 30
-  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - v.get()) * down }] }))
+  // Een scherm dat uit de balk groeit, neemt hem in hetzelfde beeldje over
+  const rise = useAnimatedStyle(() => ({ opacity: 1 - overBar.get(), transform: [{ translateY: (1 - v.get()) * down }] }))
   if (!here) return null
   return (
-    <Animated.View pointerEvents={show ? 'auto' : 'none'} style={[styles.bar, { bottom: barBottom(bottom), backgroundColor: tone.bar, boxShadow: tone.barShadow }, rise]}>
+    <Animated.View ref={ref} collapsable={false} pointerEvents={show && !under ? 'auto' : 'none'} aria-hidden={under} style={[styles.bar, { bottom: barBottom(bottom), backgroundColor: tone.bar, boxShadow: tone.barShadow }, rise]}>
       {last.current}
     </Animated.View>
   )
@@ -78,8 +90,19 @@ export function BarPart({ show, children }: { show: boolean; children: ReactNode
   return here && <Animated.View style={[styles.part, room]}>{children}</Animated.View>
 }
 
-/** Waar het donkere vlak staat, voor alle schermen tegelijk: zo lopen de balk die gaat en de balk die komt gelijk. Een app heeft één rij tabs; -1 is nog niet bekend. */
+/**
+ * Waar het donkere vlak staat, voor alle schermen tegelijk: zo lopen de balk die gaat en de balk die komt gelijk. Een app heeft
+ * één rij tabs; -1 is nog niet bekend. De voorkant loopt vooruit en de achterkant komt na, zo rekt het vlak zich uit.
+ */
 const at = makeMutable(-1)
+const ahead = makeMutable(-1)
+const after = makeMutable(-1)
+const toTab = (i: number) => {
+  at.set(withSpring(i, spring))
+  ahead.set(withSpring(i, { duration: 300, dampingRatio: 0.9 }))
+  after.set(withSpring(i, { duration: 560, dampingRatio: 0.9 }))
+}
+let shown = -1
 const SMALL = 74
 const GAP = 4
 const ICON = 25
@@ -92,18 +115,33 @@ export function BarTabs<T extends string>({ tabs, value, onChange }: { tabs: rea
   const wide = width - 2 * 12 - 2 * 7 - (tabs.length - 1) * (SMALL + GAP)
   const end = tabs.length - 1
   // Ook als je met de terugknop komt, of Claude het scherm opent
-  useFocusEffect(useCallback(() => at.set(at.get() < -0.5 ? index : withSpring(index, spring)), [index]))
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(end, Math.max(0, at.get() < -0.5 ? index : at.get())) * (SMALL + GAP) }] }))
+  useFocusEffect(
+    useCallback(() => {
+      if (shown < 0) [at, ahead, after].forEach((v) => v.set(index))
+      else if (shown !== index) {
+        toTab(index)
+        // Het scherm schuift dezelfde kant op als het vlak
+        side.set(index > shown ? 52 : -52)
+        side.set(withSpring(0, settle))
+      }
+      shown = index
+    }, [index]),
+  )
+  const slide = useAnimatedStyle(() => {
+    const [a, b] = ahead.get() < -0.5 ? [index, index] : [ahead.get(), after.get()]
+    const left = Math.max(0, Math.min(a, b))
+    return { width: wide + (Math.min(end, Math.max(a, b)) - left) * (SMALL + GAP), transform: [{ translateX: left * (SMALL + GAP) }] }
+  })
   return (
     <View accessibilityRole="tablist" style={{ flex: 1, height: 60 }}>
-      <Animated.View style={[styles.thumb, { width: wide, backgroundColor: tone.main }, slide]} />
+      <Animated.View style={[styles.thumb, { backgroundColor: tone.main }, slide]} />
       {tabs.map(([id, label, icon], i) => (
         <Tab
           key={id}
           {...{ label, icon, i, index, wide, end }}
           onPress={() => {
             if (id === value) return
-            at.set(withSpring(i, spring))
+            toTab(i)
             onChange(id)
           }}
         />

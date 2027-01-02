@@ -2,7 +2,7 @@ import { Icon } from '@mini/shared/ui/Icon'
 import { Txt } from '@mini/shared/ui/Text'
 import { color } from '@mini/shared/ui/theme'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { dagBegin, dagVan, duur, uur, wanneer, type Regel, type Stuk } from '../agenda/dag'
+import { dagBegin, dagVan, duur, uur, wanneer, type Stuk } from '../agenda/dag'
 import { isoDate, longDate } from '@mini/shared/todos/dates'
 
 /** Waar het staat, als het niet je eigen agenda is. */
@@ -65,7 +65,7 @@ export function Rij({ stuk, voorbij, eenKeer, onOpen }: { stuk: Stuk; voorbij?: 
 }
 
 /** Vrije tijd tussen twee afspraken; een tik zet er iets in. */
-function Gat({ gat, om, onVul }: { gat: number; om: number; onVul: () => void }) {
+export function Gat({ gat, om, onVul }: { gat: number; om: number; onVul: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${duur(gat)} vrij, toevoegen om ${uur(om)}`} onPress={onVul} style={({ pressed }) => [styles.gat, pressed && { backgroundColor: color.agendaPale }]}>
       <Txt size={15} color={color.agendaInkt}>
@@ -76,13 +76,9 @@ function Gat({ gat, om, onVul }: { gat: number; om: number; onVul: () => void })
   )
 }
 
-/** De inhoud van een kaart; de kaart eromheen trekt de lijnen. */
-export const rijen = (lijst: Regel[], open: (s: Stuk) => void, vul: (om: number) => void) =>
-  lijst.map((r) => ('stuk' in r ? <Rij key={r.stuk.a.sleutel} stuk={r.stuk} onOpen={() => open(r.stuk)} /> : <Gat key={`gat-${r.om}`} {...r} onVul={() => vul(r.om)} />))
-
 const styles = StyleSheet.create({
   rij: { minHeight: 68, paddingVertical: 10, paddingLeft: 16, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 14 },
   tijd: { width: 54 },
   vraag: { height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: color.agenda, justifyContent: 'center' },
-  gat: { height: 48, paddingLeft: 84, paddingRight: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.agendaGrond },
+  gat: { height: 48, borderRadius: 24, paddingLeft: 84, paddingRight: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 })

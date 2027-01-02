@@ -4,7 +4,8 @@ import { blocks, wall, type Placed } from '@mini/shared/costs/wall'
 import { useStore } from '@mini/shared/lib/store'
 import { currentToast } from '@mini/shared/lib/toast'
 import { Segment } from '@mini/shared/ui/Buttons'
-import { Appear, shift, Tap, useOrigin } from '@mini/shared/ui/motion'
+import { Appear, shift, Tap } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { NotLoaded } from '@mini/shared/ui/NotLoaded'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
@@ -100,17 +101,21 @@ function Block({ block, big, onPress }: { block: Placed; big: boolean; onPress: 
   const { id, title, total, width, height } = block
   const roomy = width > 100 && height > 96
   const ink = inkOf(id)
-  const { ref, from } = useOrigin(radius.group)
+  const { ref, part, from } = useOrigin(radius.group, { color: groundOf(id) })
   return (
     <Animated.View layout={shift} style={{ width, height }}>
       <Tap ref={ref} accessibilityRole="button" accessibilityLabel={`${title}, ${money(total)}`} onPress={() => from(onPress)} style={[styles.block, { backgroundColor: groundOf(id) }, roomy ? styles.roomy : styles.tight]}>
         <LinearGradient pointerEvents="none" colors={['#FFFFFF14', '#FFFFFF00']} locations={[0, 0.55]} style={StyleSheet.absoluteFill} />
-        <Txt size={roomy ? 17 : 14} weight={550} color={ink} numberOfLines={1}>
-          {title}
-        </Txt>
-        <Title accessibilityRole="text" size={roomy ? (big ? 38 : 26) : 15} color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ letterSpacing: roomy ? -1.2 : -0.5, lineHeight: roomy ? (big ? 44 : 30) : 19 }}>
-          {money(total)}
-        </Title>
+        <View ref={part('titel')} collapsable={false} style={styles.fit}>
+          <Txt size={roomy ? 17 : 14} weight={550} color={ink} numberOfLines={1}>
+            {title}
+          </Txt>
+        </View>
+        <View ref={part('bedrag')} collapsable={false} style={styles.fit}>
+          <Title accessibilityRole="text" size={roomy ? (big ? 38 : 26) : 15} color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ letterSpacing: roomy ? -1.2 : -0.5, lineHeight: roomy ? (big ? 44 : 30) : 19 }}>
+            {money(total)}
+          </Title>
+        </View>
       </Tap>
     </Animated.View>
   )
@@ -140,6 +145,8 @@ const styles = StyleSheet.create({
   block: { flex: 1, borderRadius: radius.group, overflow: 'hidden' },
   roomy: { paddingTop: 15, paddingBottom: 13, paddingHorizontal: 18, justifyContent: 'space-between' },
   tight: { alignItems: 'center', justifyContent: 'center' },
+  /** Zo breed als de tekst, want die reist mee naar het open blok. */
+  fit: { alignSelf: 'flex-start', maxWidth: '100%' },
   blank: { borderRadius: radius.group, backgroundColor: color.financienPale },
   message: { marginTop: 7, paddingVertical: 24, paddingHorizontal: 22, justifyContent: 'space-between' },
 })

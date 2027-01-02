@@ -8,7 +8,8 @@ import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
-import { Appear, Tap, useOrigin } from '@mini/shared/ui/motion'
+import { Appear, Tap } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
@@ -150,7 +151,7 @@ export default function AllScreen() {
 
 const Tile = memo(function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPress: (recipe: Recipe) => void }) {
   const { photo, onBroken } = usePhoto(recipe)
-  const { ref, from } = useOrigin(radius.group)
+  const { ref, part, from } = useOrigin(radius.group)
   return (
     <Tap
       ref={ref}
@@ -160,13 +161,19 @@ const Tile = memo(function Tile({ recipe, width, onPress }: { recipe: Recipe; wi
       style={[styles.tile, { width, backgroundColor: groundOf(recipe) }]}
     >
       {photo ? (
-        <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ position: 'absolute', left: 0, right: 0, top: 112, bottom: 0 }} />
+        <View ref={part('foto')} collapsable={false} style={{ position: 'absolute', left: 0, right: 0, top: 112, bottom: 0 }}>
+          <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={StyleSheet.absoluteFill} />
+        </View>
       ) : (
-        <Dish recipe={recipe} size={176} style={{ position: 'absolute', left: (width - 176) / 2, top: 104 }} />
+        <View ref={part('foto')} collapsable={false} style={{ position: 'absolute', left: (width - 176) / 2, top: 104 }}>
+          <Dish recipe={recipe} size={176} />
+        </View>
       )}
-      <Txt weight={550} numberOfLines={3} style={{ lineHeight: 20, letterSpacing: -0.42 }}>
-        {recipe.title}
-      </Txt>
+      <View ref={part('titel', { size: 17 })} collapsable={false}>
+        <Txt weight={550} numberOfLines={3} style={{ lineHeight: 20, letterSpacing: -0.42 }}>
+          {recipe.title}
+        </Txt>
+      </View>
       {!!recipe.time_minutes && (
         <Txt size={14} color={color.soft} style={{ position: 'absolute', left: 14, top: 80 }}>
           {recipe.time_minutes} min

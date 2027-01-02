@@ -16,6 +16,8 @@ describe('recensies lezen', () => {
     expect(lees('Stereogum', stuk('Album Of The Week: King G &#038; The Wizard Entropy', ['Reviews', 'King G', 'King G & The Wizard']), stuk('Album Of The Week: L&#8217;Regen fata', ["L'Regen"]), stuk('Mooi Turns 20', ['Reviews', 'The Anniversary', 'Ann', 'Producer']), stuk('Ann At The O2', ['Concert Review', 'Ann']))).toEqual([['King G & The Wizard', 'Entropy', false], ["L'Regen", 'fata', false], [`Ann${SAMEN}Producer`, 'Mooi', true]])
   })
   it('Pitchfork, The Guardian, The Quietus en Bandcamp', () => {
+    expect(lees('Pitchfork', stuk('Getting Killed', [], '', 'https://pitchfork.com/reviews/albums/geese-getting-killed/')))
+      .toEqual([['geese', 'Getting Killed', false]])
     expect(lees('Pitchfork', stuk('Naam: Titel: deel 2'))).toEqual([['Naam', 'Titel: deel 2', false]])
     expect(lees('The Guardian', stuk('Naam: Titel review – een zin over de plaat'), stuk('Naam: Titel album review | Genre'), stuk('De beste platen van het jaar'))).toEqual([['Naam', 'Titel', false], ['Naam', 'Titel', false]])
     expect(lees('The Quietus', stuk('Naam – Titel', ['Reviews']), stuk('Titel by Naam at 50', ['Anniversary']), stuk('Naam – nieuws', ['News']))).toEqual([['Naam', 'Titel', false], ['Naam', 'Titel', true]])

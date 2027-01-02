@@ -1,8 +1,8 @@
 {
- "datum": "2027-01-02T06:44",
- "code": "e076c53eafd6d606157c8ca4efb021fbb3d99c2c",
- "schermen": "Ontdek: vol, met een, twee en geen gevonden stukken, licht, donker, klein en liggend; albumpagina met leeslinks; rest van de kliktest",
- "koppeling": "echte feeds van Written in Music en Aquarium Drunkard door de lezer; zeven echte antwoorden van Wikipedia, zes goed herkend. Spotify niet",
- "nagekeken": "klein",
- "niet": "ophalen van feeds en Wikipedia vanaf Android, openen van de links in de browser, zoeken bij Spotify, Ontdek zonder internet"
+ "datum": "2027-01-02T09:10",
+ "code": "640e314877ad97a2c49e8301b30d8c0360cf6193",
+ "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
+ "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
+ "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
+ "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
 }

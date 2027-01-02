@@ -1,5 +1,6 @@
 import { Icon } from '@mini/shared/ui/Icon'
-import { Tap, useCount, useOrigin } from '@mini/shared/ui/motion'
+import { Tap, useCount } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, radius, shadow } from '@mini/shared/ui/theme'
 import { useEffect, type ReactNode } from 'react'
@@ -24,8 +25,8 @@ export function Groot({ w, e, size = 76 }: { w: string; e?: string; size?: numbe
   )
 }
 /** Groot getal dat meeloopt naar een nieuwe waarde. Apart, zodat niet het hele scherm bij elk beeldje opnieuw hoeft. */
-export function Teller({ v, toon, direct, ...rest }: { v: number | null; toon: (v: number) => string; /** Meteen goed, zolang je vinger op de grafiek ligt. */ direct?: boolean; e?: string; size?: number }) {
-  const nu = useCount(v, { direct, from: 0.8 })
+export function Teller({ v, toon, direct, from = 0.8, ...rest }: { /** Waar hij begint te tellen; 1 als het getal al in beeld stond. */ from?: number; v: number | null; toon: (v: number) => string; /** Meteen goed, zolang je vinger op de grafiek ligt. */ direct?: boolean; e?: string; size?: number }) {
+  const nu = useCount(v, { direct, from })
   return <Groot w={v === null ? '–' : toon(nu ?? v)} {...rest} />
 }
 /** Hetzelfde op een tegel. */
@@ -42,15 +43,15 @@ export function Getal({ w, e, size = 32, ink }: { w: string; e?: string; size?: 
   )
 }
 
-/** Met `klapt` opent het scherm erachter uit deze tegel. */
-export function Tegel({ naam, label, hoog = 112, klapt, onPress, children }: { naam: string; label: string; hoog?: number; klapt?: boolean; onPress?: () => void; children: ReactNode }) {
-  const { ref, from } = useOrigin(radius.group)
+/** Met `klapt` opent het scherm erachter uit deze tegel. Wat erin staat mag een functie zijn, om te zeggen wat meereist. */
+export function Tegel({ naam, label, hoog = 112, klapt, onPress, children }: { naam: string; label: string; hoog?: number; klapt?: boolean; onPress?: () => void; children: ReactNode | ((part: ReturnType<typeof useOrigin>['part']) => ReactNode) }) {
+  const { ref, part, from } = useOrigin(radius.group, { color: color.white })
   return (
     <Tap ref={ref} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={label} disabled={!onPress} onPress={onPress && (() => (klapt ? from(onPress) : onPress()))} style={[styles.tegel, { minHeight: hoog }]}>
       <Txt size={15} weight={550} color={color.soft} numberOfLines={1}>
         {naam}
       </Txt>
-      {children}
+      {typeof children === 'function' ? children(part) : children}
     </Tap>
   )
 }

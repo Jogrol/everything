@@ -26,9 +26,9 @@ import { currentToast } from '../packages/shared/lib/toast'
 import { albumKanten, armHoek, banden, lijstKanten, plekOp, speelduur, straalVan, tafelVoor, zoekPlek } from '../apps/muziek/src/muziek/kanten'
 import { contrast, kiesKleur, tintVan } from '../packages/shared/lib/tint'
 import { uitleg, vraag } from '../apps/muziek/src/spotify/api'
-import { voegSamen } from '../apps/muziek/src/spotify/bieb'
+import { favorieten, ik, voegSamen } from '../apps/muziek/src/spotify/bieb'
 import { beginInlog, inlog, rondAf } from '../apps/muziek/src/spotify/inlog'
-import { apparaten, buur, dezeTelefoon, kijk, leg, losPlaat, nummerNu, plekNu, speelHier, speelOp, speler, stopSpeler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
+import { apparaten, buur, dezeTelefoon, kijk, leg, losPlaat, nummerNu, plekNu, slaWachtrijOver, speelHier, speelOp, speler, stopSpeler, volgende, wachttijd, wissel, type Plaat } from '../apps/muziek/src/spotify/speler'
 import { beeld, naarLijst, naarNummer, type Nummer } from '../apps/muziek/src/spotify/vormen'
 
 const nummer = (id: string, meer: Partial<Nummer> = {}): Nummer => ({ uri: `spotify:track:${id}`, titel: id, artiest: 'a', artiestId: null, album: '', albumId: null, hoes: null, hoesKlein: null, duur: 200_000, schijf: 1, speelbaar: true, ...meer })
@@ -310,6 +310,41 @@ describe('spelen', () => {
     klaar()
     await Promise.all(drie)
     expect(lokaal.speel.mock.calls.map(([u]: unknown[]) => u)).toEqual(['spotify:track:a', 'spotify:track:c'])
+  })
+  it('speelt favorieten op een Sonos als lijst, zonder de wachtrij te vullen', async () => {
+    speler.set((nu) => ({ ...nu, apparaat: sonos }))
+    ik.set('mij')
+    favorieten.set(reeks(6))
+    antwoord = (wat) => (wat === 'GET /me/player' ? draait('n2') : { status: 204 })
+    await leg({ bron: { soort: 'favorieten', id: 'f', titel: 'F', onder: '' }, kanten: [reeks(6).slice(2)] })
+    expect(lokaal.speel).toHaveBeenCalledWith('spotify:user:mij:collection', 2)
+    expect(lokaal.speel).toHaveBeenCalledOnce()
+    expect(lokaal.doe).not.toHaveBeenCalled()
+    favorieten.set(null)
+  })
+  it('zegt het als de wachtrij van Spotify voorgaat op het album, en slaat hem over', async () => {
+    // Zo stond het op 2 januari in het logboek: na elk nummer van het album een favoriet
+    speler.set((nu) => ({ ...nu, apparaat: sonos }))
+    let over = ['fav1', 'fav2']
+    const item = (id: string) => ({ uri: `spotify:track:${id}`, name: id, artists: [{ name: id }], duration_ms: 200_000 })
+    antwoord = (wat) => (wat === 'GET /me/player/queue' ? { json: { queue: [...over, 'n1', 'n2'].map(item) } } : wat === 'GET /me/player' ? draait('n0', { context: { uri: 'spotify:album:x' }, device: { id: 'sonos', name: 'Keuken + 1', type: 'Speaker', is_restricted: true, is_active: true } }) : { status: 204 })
+    lokaal.doe.mockImplementation((async (wat: string) => void (wat === 'volgende' && (over = over.slice(1)))) as never)
+    await leg(plaat())
+    await vi.waitFor(() => expect(currentToast.get()?.text).toBe('In de wachtrij van Spotify staan nog 2 nummers. Die gaan voor.'), 4000)
+    currentToast.get()!.action!.run()
+    await vi.waitFor(() => expect(lokaal.speel).toHaveBeenCalledTimes(2), 4000)
+    expect(lokaal.doe.mock.calls.filter((c: unknown[]) => c[0] === 'volgende')).toHaveLength(2)
+    expect(lokaal.speel).toHaveBeenLastCalledWith('spotify:album:x', 0)
+    expect(speler.get().plaat!.bron.id).toBe('x')
+  })
+  it('herkent een nummer uit de wachtrij dat tussendoor komt', async () => {
+    await leg(plaat())
+    antwoord = (wat) => (wat.startsWith('GET /albums') ? { status: 404, json: {} } : draait('fav', { context: { uri: 'spotify:album:x' } }))
+    await kijk()
+    expect(currentToast.get()).toMatchObject({ text: 'fav komt uit de wachtrij van Spotify.', action: { label: 'Verder met album' } })
+    antwoord = (wat) => (wat === 'GET /me/player/queue' ? { json: { queue: [] } } : { status: 204 })
+    await slaWachtrijOver()
+    expect(speler.get()).toMatchObject({ kant: 0, nr: 1 })
   })
   it('zet niets dubbel in de wachtrij van de Spotify-app', async () => {
     speler.set((nu) => ({ ...nu, apparaat: sonos }))

@@ -5,6 +5,7 @@ import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
 import { Tap } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, radius } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
@@ -211,24 +212,30 @@ function Bak({ platen, hoes, stap, plek, draait, open, speel, children }: BakPro
 const PlaatKaart = memo(function PlaatKaart({ a, hoes, stap, voor, draait, open, speel }: { a: Kaart; hoes: number; stap: number; voor: boolean; draait: boolean; open: (a: Kaart) => void; speel: (a: Kaart) => void }) {
   const k = useTone()
   const tint = useTint(a.hoesKlein)
+  const kaart = useOrigin(4, { color: k.dark ? tint.donker : tint.licht })
+  const naarAlbum = () => kaart.from(() => open(a))
   const uit = useAnimatedStyle(() => {
     const t = { duration: 700, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }
     return { transform: [{ translateX: withTiming(voor ? hoes * 0.18 : 0, t) }, { rotate: withTiming(voor ? '38deg' : '0deg', t) }] }
   })
   const naam = `${a.titel} van ${a.artiest}`
   return (
-    <View style={{ width: stap - TUSSEN, marginRight: TUSSEN }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${naam}, ${a.jaar}. ${a.waarom}`} onPress={() => open(a)} style={({ pressed }) => ({ height: hoes, opacity: pressed ? 0.85 : 1 })}>
-        <Animated.View style={[{ position: 'absolute', left: 6, top: 6 }, uit]}>
+    <View ref={kaart.ref} collapsable={false} style={{ width: stap - TUSSEN, marginRight: TUSSEN }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${naam}, ${a.jaar}. ${a.waarom}`} onPress={naarAlbum} style={({ pressed }) => ({ height: hoes, opacity: pressed ? 0.85 : 1 })}>
+        <Animated.View ref={kaart.part('plaat')} style={[{ position: 'absolute', left: 6, top: 6 }, uit]}>
           <MiniPlaat maat={hoes - 12} kl={tint.kl} zacht={tint.zacht} draait={voor && draait} />
         </Animated.View>
-        <Hoes url={a.hoes} maat={hoes} schaduw />
+        <View ref={kaart.part('hoes')} collapsable={false} style={{ width: hoes }}>
+          <Hoes url={a.hoes} maat={hoes} schaduw />
+        </View>
       </Pressable>
       <View style={[styles.regel, { gap: 12, marginTop: 20 }]}>
-        <Pressable aria-hidden tabIndex={-1} onPress={() => open(a)} style={{ flex: 1, minWidth: 0 }}>
-          <Title size={28} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-            {a.titel}
-          </Title>
+        <Pressable aria-hidden tabIndex={-1} onPress={naarAlbum} style={{ flex: 1, minWidth: 0 }}>
+          <View ref={kaart.part('titel', { size: 28 })} collapsable={false}>
+            <Title size={28} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+              {a.titel}
+            </Title>
+          </View>
           <Txt numberOfLines={1} style={{ marginTop: 3 }}>
             {[a.artiest, a.jaar].filter(Boolean).join(', ')}
           </Txt>

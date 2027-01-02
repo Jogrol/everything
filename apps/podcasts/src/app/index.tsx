@@ -2,6 +2,7 @@ import { useStore } from '@mini/shared/lib/store'
 import { Chip, Pill } from '@mini/shared/ui/Buttons'
 import { EmptyCard, SectionHead } from '@mini/shared/ui/Cards'
 import { Tap } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
@@ -140,16 +141,21 @@ function Held({ a, p }: NonNullable<ReturnType<typeof vind>>) {
   const gehoord = regels?.[zinOp(regels, s.plek - verschilVan(a, s.duur, tekst.stand === 'klaar' && tekst.gemaakt) + 0.4)]?.z
   const zin = gehoord || a.titel
   const maat = zin.length < 62 ? 33 : zin.length < 100 ? 28 : 24
+  const { ref, part, from } = useOrigin(radius.card, { color: diep })
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={`Open ${a.titel}`} onPress={() => router.navigate('/speler')} to={0.98} style={{ backgroundColor: diep, borderRadius: radius.card, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 20 }}>
+    <Tap ref={ref} accessibilityRole="button" accessibilityLabel={`Open ${a.titel}`} onPress={() => from(() => router.navigate('/speler'))} to={0.98} style={{ backgroundColor: diep, borderRadius: radius.card, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 20 }}>
       {/* Vaste hoogte: anders verspringt de lijst eronder bij elke zin */}
       <View style={gehoord ? { height: 112 } : undefined}>
-        <Title size={maat} color={color.white} accessibilityRole="text" numberOfLines={gehoord ? Math.floor(112 / Math.round(maat * 1.12)) : 6} style={{ lineHeight: Math.round(maat * 1.12) }}>
-          {zin}
-        </Title>
+        <View ref={part('zin', { size: maat })} collapsable={false}>
+          <Title size={maat} color={color.white} accessibilityRole="text" numberOfLines={gehoord ? Math.floor(112 / Math.round(maat * 1.12)) : 6} style={{ lineHeight: Math.round(maat * 1.12) }}>
+            {zin}
+          </Title>
+        </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, marginTop: 26, marginBottom: 18 }}>
-        <Hoes url={a.hoes ?? p.hoes} naam={p.naam} maat={56} rond={12} />
+        <View ref={part('hoes', { radius: 12 })} collapsable={false}>
+          <Hoes url={a.hoes ?? p.hoes} naam={p.naam} maat={56} rond={12} />
+        </View>
         <View style={{ flex: 1 }}>
           <Txt weight={550} color={color.white} numberOfLines={1}>
             {gehoord ? a.titel : p.naam}

@@ -4,7 +4,7 @@ import { useViewing } from '@mini/shared/lib/viewing'
 import { useRecipeNotices, useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { BarRound } from '@mini/shared/ui/Bar'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
-import { useOrigin } from '@mini/shared/ui/motion'
+import { useOrigin } from '@mini/shared/ui/Opening'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius } from '@mini/shared/ui/theme'
@@ -117,7 +117,7 @@ interface CardProps {
 }
 
 const Card = memo(function Card({ recipe, width, height, place, scroll, at, step, onPress, onGo }: CardProps) {
-  const { ref, from } = useOrigin(radius.card)
+  const { ref, part, from } = useOrigin(radius.card)
   const { photo, onBroken } = usePhoto(recipe)
   const room = height - FOOT
   const dish = Math.min(width + 2, room - 54)
@@ -131,12 +131,16 @@ const Card = memo(function Card({ recipe, width, height, place, scroll, at, step
     <Animated.View ref={ref} collapsable={false} style={[styles.card, { width, height, backgroundColor: groundOf(recipe) }, back]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}`} onPress={() => from(() => onPress(recipe))} style={StyleSheet.absoluteFill}>
         {photo ? (
-          <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ width, height: room - 22 }} />
+          <View ref={part('foto')} collapsable={false}>
+            <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ width, height: room - 22 }} />
+          </View>
         ) : (
           <>
             <View style={[styles.under, { left: (width - dish * 0.94) / 2, top: 34 + dish * 0.03, width: dish * 0.94, height: dish * 0.94 }]} />
             <Animated.View style={[{ position: 'absolute', left: (width - dish) / 2, top: 34 }, roll]}>
-              <Dish recipe={recipe} size={dish} />
+              <View ref={part('foto')} collapsable={false}>
+                <Dish recipe={recipe} size={dish} />
+              </View>
             </Animated.View>
           </>
         )}
@@ -144,9 +148,11 @@ const Card = memo(function Card({ recipe, width, height, place, scroll, at, step
           <Txt size={16} weight={550} color={color.receptenInkt} style={{ marginBottom: 9 }}>
             {kind(recipe)}
           </Txt>
-          <Title size={titleSize(recipe.title, 42, width - 44)} numberOfLines={4}>
-            {recipe.title}
-          </Title>
+          <View ref={part('titel', { size: titleSize(recipe.title, 42, width - 44) })} collapsable={false}>
+            <Title size={titleSize(recipe.title, 42, width - 44)} numberOfLines={4}>
+              {recipe.title}
+            </Title>
+          </View>
         </View>
         {!!recipe.time_minutes && (
           <Txt size={16} color={color.soft} style={styles.time}>

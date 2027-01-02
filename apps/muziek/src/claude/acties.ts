@@ -291,7 +291,7 @@ const stand = defineAction({
 const bedien = defineAction({
   name: 'bedien',
   description: 'De knoppen van de draaitafel: pauze, verder spelen, volgend of vorig nummer.',
-  input: { knop: { type: 'string', options: ['pauze', 'speel_verder', 'volgende', 'vorige'], description: 'Welke knop' } },
+  input: { knop: { type: 'string', options: ['pauze', 'speel_verder', 'volgende', 'vorige', 'wachtrij_overslaan'], description: 'wachtrij_overslaan spoelt door wat in Spotify nog in de wachtrij staat en speelt dan de plaat verder; voor als er steeds andere nummers tussendoor komen' } },
   whenClosed: DICHT,
   run: met(async ({ knop }, { late }) => {
     if (late) return { result: { gedaan: false, reden: 'Dit was te lang geleden gevraagd.' } }
@@ -302,6 +302,10 @@ const bedien = defineAction({
       if (s.speelt !== (knop === 'pauze')) return { result: { stond_al_goed: true } }
       await lukt(sp.wissel())
       return { result: { speelt: knop !== 'pauze' }, said: knop === 'pauze' ? 'zette de muziek op pauze' : 'speelt verder', back: { label: 'Zet terug', run: sp.wissel } }
+    }
+    if (knop === 'wachtrij_overslaan') {
+      await lukt(sp.slaWachtrijOver())
+      return { result: { speelt: s.plaat.bron.titel }, said: 'sloeg de wachtrij over' }
     }
     await lukt(knop === 'volgende' ? sp.volgende() : sp.vorige())
     if (s.door) await laatZien(900).then(sp.kijk)

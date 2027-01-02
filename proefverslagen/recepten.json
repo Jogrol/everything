@@ -1,9 +1,8 @@
 {
- "datum": "2027-01-02T07:49",
- "code": "cc80b35d7836a023b0a0028c7ceed2ead53a05b8",
- "schermen": "Ontdek op de emulator: vol met echte recepten van zeven sites, openen en terugkomen, bewaren, langer indrukken; in de browser leeg en vol zonder internet; recept met alleen een link",
- "koppeling": "de zeven sites zelf, vanaf de emulator; delen koud, warm en twee keer achter elkaar; inloggen en bewaren bij een nagemaakte Supabase; foto's van Rutger Bakt waren in de cloud niet te laden",
- "nagekeken": "andere Claude: zeven punten, allemaal opgelost en de belangrijkste opnieuw op de emulator geprobeerd",
- "niet": "alles op een echte telefoon; foto's van Rutger Bakt; openen in Chrome zelf; Claude die Ontdek bedient (alleen in tests)",
- "bestand": "zelfde handtekening en hoger nummer dan versie 5; het arm64-bestand zelf is niet geïnstalleerd, dezelfde code wel als x86-versie op de emulator, over een eerdere proefversie heen met behoud van login"
+ "datum": "2027-01-02T09:10",
+ "code": "180c32e7402254c746df4d4d6840b9f29cd56010",
+ "schermen": "In de browser gefilmd met verzonnen gegevens: recept, album, draaitafel, blok in Financiën, tegels, slaap en activiteit in Polsslag, podcast en speler, dag uit week en maand in Agenda, plusknop in Taken, Boodschappen, Financiën en Agenda, tabs in Polsslag en Doek. Op de nagebootste telefoon (Android): Agenda, Recepten, Muziek, Financiën (leeg) en Polsslag geopend en met de vinger half dicht vastgehouden en losgelaten; nergens gestopt.",
+ "koppeling": "Niet veranderd: gegevens, Spotify, Garmin en agenda-opslag lopen via dezelfde code. In Polsslag rekent het verloop nu goed vanaf een eerdere dag, met test.",
+ "nagekeken": "Tweede Claude las de hele wijziging en vond 8 punten; die zijn opgelost.",
+ "niet": "Niet op een echte telefoon: hoe vloeiend het loopt. Podcasts, Taken, Boodschappen en Doek alleen in de browser. Podcasts en Doek zonder internet getoond, de andere apps niet opnieuw zonder internet bekeken. De widget van Agenda boven een open dag niet geprobeerd."
 }
