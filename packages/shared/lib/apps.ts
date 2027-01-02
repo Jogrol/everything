@@ -10,6 +10,7 @@ export const apps = {
   polsslag: { name: 'Polsslag', package: 'nl.jogrol.polsslag' },
   taken: { name: 'Taken', package: 'nl.jogrol.taken' },
   recepten: { name: 'Recepten', package: 'nl.jogrol.recepten' },
+  doek: { name: 'Doek', package: 'nl.jogrol.doek' },
   agenda: { name: 'Agenda', package: 'nl.jogrol.agenda' },
 }
 

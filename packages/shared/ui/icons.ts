@@ -46,11 +46,13 @@ const lines = {
   horloge: '<circle cx="12" cy="12" r="6"/><path d="m9 6.700.6-4.200h4.800l.6 4.200M9 17.300l.6 4.200h4.800l.6-4.200"/>',
   puls: '<path d="M3 12.500h4l2.300-6 4 11.500 2.700-5.500h5"/>',
   sport: '<path d="M6 19c-2.500 0-3-3.500-.5-4.200l10-2.600C18 11.500 17.500 8 15 8H9"/><circle cx="18.500" cy="5.500" r="2"/><path d="M9 19h9"/>',
-  staven: '<path d="M5 19v-5M10 19V9M15 19v-7M20 19V5"/>',
+  doek: '<path d="M3.5 4.5h17M5 4.5V19c3.5-1.5 5.5-6.5 5.5-14.500M19 4.500V19c-3.500-1.500-5.500-6.500-5.500-14.500"/>',
+  plek: '<path d="M12 21c-4.5-4.6-6.5-7.7-6.500-10.700a6.500 6.500 0 0 1 13 0c0 3-2 6.100-6.500 10.700z"/><circle cx="12" cy="10.300" r="2.300"/>',
   agenda: '<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8.5 3v4M15.5 3v4M4 10.5h16M12 14v2.5"/>',
+  kaartje: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/>',
+  staven: '<path d="M5 19v-5M10 19V9M15 19v-7M20 19V5"/>',
   maand: '<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01" stroke-width="2.3"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/>',
   week: '<rect x="3.5" y="5" width="4.4" height="14" rx="2"/><rect x="9.8" y="5" width="4.4" height="14" rx="2"/><rect x="16.1" y="5" width="4.4" height="14" rx="2"/>',
-  plek: '<path d="M12 21c-4.5-4.6-6.5-7.7-6.500-10.700a6.500 6.500 0 0 1 13 0c0 3-2 6.100-6.500 10.700z"/><circle cx="12" cy="10.300" r="2.300"/>',
 }
 /** Gevuld, voor de bediening van muziek. Het teken van Spotify blijft zoals Spotify het tekent, in één kleur en minstens 21 breed. */
 const solids = {

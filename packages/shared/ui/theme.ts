@@ -50,6 +50,10 @@ export const color = {
   polsslagZacht: '#8DB9BE',
   polsslagLicht: '#BDD6D9',
   polsslagWakker: '#DFA66B',
+  doek: '#EEA3B4',
+  doekGrond: '#FBF6F7',
+  /** Leesbaar roze: tekst op een lichte grond. */
+  doekInkt: '#9A3352',
   agenda: '#9CC3DC',
   agendaGrond: '#F5F8FA',
   /** Leesbaar blauw: tekst op een lichte grond, en blokken op de gekozen dag. */
