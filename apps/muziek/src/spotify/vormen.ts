@@ -26,6 +26,10 @@ export interface Album {
   hoes: string | null
   hoesKlein: string | null
   aantal: number
+  /** album, single of compilation. */
+  soort?: string
+  /** Het jaar waarin je hem bewaarde. */
+  sinds?: string
 }
 export interface Lijst {
   id: string
@@ -104,6 +108,7 @@ export const naarAlbum = (a: Rauw): Album => ({
   hoes: beeld(a.images, 600),
   hoesKlein: beeld(a.images, 200),
   aantal: a.total_tracks ?? 0,
+  soort: a.album_type,
 })
 
 export const naarLijst = (p: Rauw, ik: string | null): Lijst => ({

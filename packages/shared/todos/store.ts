@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto'
 import { useEffect } from 'react'
 import { getCollection, type Collection } from '../lib/collection'
 import { haptic } from '../lib/platform'
@@ -5,7 +6,7 @@ import { difference, type Difference } from '../lib/remote'
 import { useSession } from '../lib/session'
 import { useStore } from '../lib/store'
 import { toast, toastUndo } from '../lib/toast'
-import { finished, inList, positionBefore, positionLast, readyParent, stepsOf, type ListId, type StepDraft, type Todo, type TodoValues } from './model'
+import { byPosition, finished, inList, positionBefore, positionLast, readyParent, stepsOf, type ListId, type StepDraft, type Todo, type TodoValues } from './model'
 import { describeTodos, joinSteps } from './notice'
 
 /** Wat een melding waard is; alleen een andere volgorde is dat niet. */
@@ -14,11 +15,11 @@ const kept = [...watched, 'done_at', 'position'] as const
 
 const valuesOf = (t: Todo) => Object.fromEntries(kept.map((f) => [f, t[f]])) as Partial<Todo>
 
-/** Zet taken neer met hun stappen; een stap kan pas bestaan als zijn taak bewaard is. */
+/** Zet taken neer met hun stappen. De lijst zelf zorgt dat een stap pas na zijn taak naar Thuis gaat. */
 async function putBack(col: Collection<Todo>, rows: Todo[]) {
-  await Promise.all(rows.filter((r) => !r.parent_id).map((r) => col.insert(r)))
+  const parents = Promise.all(rows.filter((r) => !r.parent_id).map((r) => col.insert(r)))
   const known = new Set(col.items.get().map((t) => t.id))
-  await Promise.all(rows.filter((r) => r.parent_id && known.has(r.parent_id)).map((r) => col.insert(r)))
+  await Promise.all([parents, ...rows.filter((r) => r.parent_id && known.has(r.parent_id)).map((r) => col.insert(r))])
 }
 
 /** Zet precies deze verschillen terug. */
@@ -33,6 +34,7 @@ export function useTodos() {
   const col = getCollection<Todo>('todos', household?.id ?? '')
   const todos = useStore(col.items)
   const loading = useStore(col.loading)
+  const missing = useStore(col.missing)
   /** De laatste stand, ook in een knop van een melding van even geleden. */
   const now = () => col.items.get()
 
@@ -60,10 +62,13 @@ export function useTodos() {
   return {
     todos,
     loading,
+    missing,
+    refresh: col.refresh,
+    waiting: col.waiting,
     toggle,
     done: finished(todos),
     inList: (list: ListId) => inList(todos, list),
-    stepsOf: (id: string) => stepsOf(todos, id),
+    stepsOf: (id: string) => stepsPerTask(todos).get(id) ?? none,
 
     move(id: string, list: ListId, beforeId: string | null) {
       col.update(id, { list, position: positionBefore(inList(now(), list), id, beforeId) })
@@ -79,8 +84,9 @@ export function useTodos() {
 
     async create(values: TodoValues, steps: StepDraft[]) {
       haptic()
-      const row = await col.insert({ ...blank, ...values, position: positionLast(inList(now(), values.list)) })
-      if (steps.length && now().some((t) => t.id === row.id)) await addSteps(row.id, steps)
+      // De stappen gaan vanzelf na hun taak de deur uit
+      const id = randomUUID()
+      await Promise.all([col.insert({ ...blank, ...values, id, position: positionLast(inList(now(), values.list)) }), addSteps(id, steps)])
     },
 
     /** Bewaart alleen wat veranderd is, met een weg terug. */
@@ -119,6 +125,20 @@ export function useTodos() {
 export type Todos = ReturnType<typeof useTodos>
 
 const blank = { notes: null, due_date: null, assignee: null, done: false, done_at: null, list: 'soon' as ListId, parent_id: null }
+
+/** Elke regel vraagt zijn stappen; zo lopen we alle taken maar één keer langs. */
+const perTask = new WeakMap<Todo[], Map<string, Todo[]>>()
+const none: Todo[] = []
+function stepsPerTask(todos: Todo[]) {
+  let found = perTask.get(todos)
+  if (!found) {
+    found = new Map()
+    for (const t of todos) if (t.parent_id) found.get(t.parent_id)?.push(t) ?? found.set(t.parent_id, [t])
+    for (const steps of found.values()) steps.sort(byPosition)
+    perTask.set(todos, found)
+  }
+  return found
+}
 
 const SHOWN = 9000
 

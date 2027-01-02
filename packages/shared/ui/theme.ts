@@ -54,6 +54,12 @@ export const color = {
   doekGrond: '#FBF6F7',
   /** Leesbaar roze: tekst op een lichte grond. */
   doekInkt: '#9A3352',
+  agenda: '#9CC3DC',
+  agendaGrond: '#F5F8FA',
+  /** Leesbaar blauw: tekst op een lichte grond, en blokken op de gekozen dag. */
+  agendaInkt: '#2B5F7D',
+  agendaBlok: '#4F87A8',
+  agendaPale: '#E3ECF2',
 }
 export const radius = { card: 32, group: 24, sheet: 34, button: 30, field: 16 }
 export const shadow = {

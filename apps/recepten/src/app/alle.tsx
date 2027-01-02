@@ -1,18 +1,20 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { useViewing } from '@mini/shared/lib/viewing'
-import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
+import { searchRecipes, useRecipes, type Recipe } from '@mini/shared/recipes/store'
 import { Chip, Quiet, Round } from '@mini/shared/ui/Buttons'
 import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
 import { Icon } from '@mini/shared/ui/Icon'
+import { Appear, Tap, useOrigin } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { askSignOut } from '@mini/shared/ui/SignOut'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, BAR_HEIGHT, barBottom, color, EDGE, radius } from '@mini/shared/ui/theme'
 import { useFrame } from '@mini/shared/ui/useFrame'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
@@ -31,7 +33,7 @@ export default function AllScreen() {
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const field = useRef<FieldRef>(null)
-  const shown = recipes.search(query, tag)
+  const shown = useMemo(() => searchRecipes(recipes.all, query, tag), [recipes.all, query, tag])
   const { claudeButton, claudeSheet } = useClaudeSheet()
   useViewing('alle recepten')
 
@@ -52,12 +54,14 @@ export default function AllScreen() {
 
   // De zoekbalk schuift mee omhoog, zodat je ziet wat je typt
   const { height: keyboard } = useReanimatedKeyboardAnimation()
-  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, keyboard.get() + barBottom(insets.bottom) - 10) }] }))
+  // Vooraf uitrekenen: een gewone functie aanroepen in een animatie laat de app op Android vastlopen
+  const under = barBottom(insets.bottom) - 10
+  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, keyboard.get() + under) }] }))
 
-  const open = (r: Recipe) => {
+  const open = useStable((r: Recipe) => {
     frontId.set(r.id)
     router.push(`/r/${r.id}`)
-  }
+  })
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'))
 
   return (
@@ -123,7 +127,11 @@ export default function AllScreen() {
             )}
           </>
         }
-        renderItem={({ item }) => <Tile recipe={item} width={(width - 42) / 2} onPress={() => open(item)} />}
+        renderItem={({ item, index }) => (
+          <Appear key={tag ?? ''} n={index}>
+            <Tile recipe={item} width={(width - 42) / 2} onPress={open} />
+          </Appear>
+        )}
         ListFooterComponent={
           <>
             {recipes.all.length > 0 && !shown.length && (
@@ -134,19 +142,21 @@ export default function AllScreen() {
           </>
         }
       />
-      {!recipes.all.length && !recipes.loading && <EmptyState />}
+      {!recipes.all.length && !recipes.loading && <EmptyState retry={recipes.missing ? recipes.refresh : undefined} />}
     </Screen>
   )
 }
 
-function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPress: () => void }) {
+const Tile = memo(function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPress: (recipe: Recipe) => void }) {
   const { photo, onBroken } = usePhoto(recipe)
+  const { ref, from } = useOrigin(radius.group)
   return (
-    <Pressable
+    <Tap
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={recipe.title}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, { width, backgroundColor: groundOf(recipe) }, pressed && { opacity: 0.85 }]}
+      onPress={() => from(() => onPress(recipe))}
+      style={[styles.tile, { width, backgroundColor: groundOf(recipe) }]}
     >
       {photo ? (
         <Photo recipe={recipe} photo={photo} onBroken={onBroken} style={{ position: 'absolute', left: 0, right: 0, top: 112, bottom: 0 }} />
@@ -161,9 +171,9 @@ function Tile({ recipe, width, onPress }: { recipe: Recipe; width: number; onPre
           {recipe.time_minutes} min
         </Txt>
       )}
-    </Pressable>
+    </Tap>
   )
-}
+})
 
 const styles = StyleSheet.create({
   bar: {

@@ -1,6 +1,8 @@
+import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
 import { toast } from '@mini/shared/lib/toast'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
+import { useFollow } from '@mini/shared/ui/motion'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar } from '@mini/shared/ui/theme'
 import { useTone } from '@mini/shared/ui/tone'
@@ -8,6 +10,7 @@ import { useFrame } from '@mini/shared/ui/useFrame'
 import { useRouter } from 'expo-router'
 import { useMemo } from 'react'
 import { FlatList, Pressable, View } from 'react-native'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { aantalNummers, speelduur, zoekPlek } from '../muziek/kanten'
 import { useTint } from '../muziek/tinten'
@@ -48,11 +51,15 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
   const accent = k.dark ? tint.tekstDonker : tint.tekst
   const groot = Math.min(244, width - 130)
 
+  // De plaat schuift uit de hoes zodra hij er is
+  const uit = useFollow(plaat ? 1 : 0, 'spring')
+  const schuif = useAnimatedStyle(() => ({ transform: [{ translateX: groot * (0.1 + uit.get() * 0.335) }] }))
+
   const opzetten = (gelukt: Promise<boolean>) => {
     router.push('/draaitafel')
     void gelukt
   }
-  const speel = (i: number) => {
+  const speel = useStable((_: Nummer, i: number) => {
     if (!plaat || !nummers) return
     if (plaatVanaf) return opzetten(leg(plaatVanaf(i)))
     const n = nummers[i]!
@@ -60,7 +67,7 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
     const kant = plaat.kanten.findIndex((k) => k.includes(n))
     const plek = kant >= 0 ? { kant, nr: plaat.kanten[kant]!.indexOf(n) } : zoekPlek(plaat.kanten, n.uri)
     if (plek) opzetten(leg(plaat, plek.kant, plek.nr))
-  }
+  })
 
   const kop = (
     <View style={{ paddingBottom: 6 }}>
@@ -69,13 +76,13 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
         {uri && <Round icon="spotify" label="Open in Spotify" box={48} size={26} onPress={() => naarSpotify(uri)} />}
       </View>
       <View style={{ height: groot, marginTop: 20 }}>
-        <View style={{ position: 'absolute', left: groot * 0.435, top: 10 }}>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 10 }, schuif]}>
           <MiniPlaat maat={groot - 20} kl={tint.kl} zacht={tint.zacht} draait={hier && s.speelt} />
-        </View>
+        </Animated.View>
         {plaat?.bron.soort === 'favorieten' ? <HartVlak maat={groot} /> : <Hoes url={hoes} maat={groot} schaduw />}
       </View>
       <Title size={34} style={{ marginTop: 24 }}>
-        {plaat?.bron.titel ?? ' '}
+        {plaat?.bron.titel ?? album?.titel ?? ' '}
       </Title>
       {album && (
         <Pressable accessibilityRole="button" disabled={!album.artiestId} onPress={() => router.push(`/artiest/${album.artiestId!}`)} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginBottom: -8 }}>
@@ -128,7 +135,7 @@ export function Pagina({ plaat, nummers, hoes, uri, album, fout, opnieuw, plaatV
           )
         }
         renderItem={({ item, index }) => (
-          <NummerRij n={item} cijfer={isLijst ? undefined : index + 1} aan={hier && nu?.uri === item.uri} accent={accent} speel={() => speel(index)} lijstId={isLijst ? (plaat?.bron.soort === 'favorieten' ? FAVORIETEN : plaat?.bron.id) : undefined} />
+          <NummerRij n={item} cijfer={isLijst ? undefined : index + 1} aan={hier && nu?.uri === item.uri} accent={accent} speel={speel} plek={index} lijstId={isLijst ? (plaat?.bron.soort === 'favorieten' ? FAVORIETEN : plaat?.bron.id) : undefined} />
         )}
       />
     </Vlak>

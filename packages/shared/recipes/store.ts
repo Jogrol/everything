@@ -10,16 +10,28 @@ import { describeRecipes, recipeFields } from './notice'
 
 export type { Ingredient, Recipe }
 
+/** Een recept dat niet veranderde, blijft hetzelfde object; dan hoeft zijn kaart niet opnieuw getekend te worden. */
+const tidied = new WeakMap<Recipe, Recipe>()
+function tidy(row: Recipe) {
+  let recipe = tidied.get(row)
+  if (!recipe) tidied.set(row, (recipe = normalizeRecipe(row)))
+  return recipe
+}
+
 /** Nieuwste eerst, zoals de app ze toont. */
-export const sorted = (items: Recipe[]) => items.map(normalizeRecipe).sort((a, b) => b.created_at.localeCompare(a.created_at))
+export const sorted = (items: Recipe[]) => items.map(tidy).sort((a, b) => b.created_at.localeCompare(a.created_at))
+
+const words = new WeakMap<Recipe, string>()
+/** Alles waar je op kunt zoeken, één keer klaargezet. */
+function wordsOf(r: Recipe) {
+  let text = words.get(r)
+  if (text === undefined) words.set(r, (text = [r.title, ...r.tags, ...r.ingredients.map((i) => i.name)].map(normalize).join('\n')))
+  return text
+}
 
 export function searchRecipes(all: Recipe[], query: string, tag: string | null) {
   const q = normalize(query)
-  return all.filter(
-    (r) =>
-      (!tag || r.tags.includes(tag)) &&
-      (!q || [r.title, ...r.tags, ...r.ingredients.map((i) => i.name)].some((s) => normalize(s).includes(q))),
-  )
+  return all.filter((r) => (!tag || r.tags.includes(tag)) && (!q || wordsOf(r).includes(q)))
 }
 
 export function useRecipes() {
@@ -27,6 +39,7 @@ export function useRecipes() {
   const col = getCollection<Recipe>('recipes', household?.id ?? '')
   const items = useStore(col.items)
   const loading = useStore(col.loading)
+  const missing = useStore(col.missing)
 
   const all = useMemo(() => sorted(items), [items])
   const tags = useMemo(() => {
@@ -39,12 +52,13 @@ export function useRecipes() {
     all,
     tags,
     loading,
+    missing,
+    refresh: col.refresh,
     update: col.update,
     byId: (id: string | null) => all.find((r) => r.id === id) ?? null,
-    search: (query: string, tag: string | null) => searchRecipes(all, query, tag),
-    /** Verwijdert het recept en geeft een herstelfunctie terug. */
-    async removeWithUndo(recipe: Recipe) {
-      await col.remove(recipe.id)
+    /** Verwijdert het recept en geeft een herstelfunctie terug. Meteen, want de melding wacht niet op het net. */
+    removeWithUndo(recipe: Recipe) {
+      void col.remove(recipe.id)
       return () => void col.insert({ ...recipe })
     },
   }

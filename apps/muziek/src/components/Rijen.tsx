@@ -10,8 +10,11 @@ import type { Album, Lijst, Nummer } from '../spotify/vormen'
 import { Hoes, Namen, styles } from './Basis'
 import { toonMenu } from './bladStand'
 
-/** Een nummer. Met `cijfer` staat er geen hoes maar de plaats op het album. */
-export const NummerRij = memo(function NummerRij({ n, cijfer, aan, accent, speel, lijstId }: { n: Nummer; cijfer?: number; aan?: boolean; accent?: string; speel: () => void; lijstId?: string }) {
+/**
+ * Een nummer. Met `cijfer` staat er geen hoes maar de plaats op het album.
+ * Geef `speel` uit `useStable`, dan tekent alleen het nummer dat verandert zich opnieuw.
+ */
+export const NummerRij = memo(function NummerRij({ n, cijfer, aan, accent, speel, plek = 0, lijstId }: { n: Nummer; cijfer?: number; aan?: boolean; accent?: string; speel: (n: Nummer, plek: number) => void; plek?: number; lijstId?: string }) {
   const k = useTone()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', opacity: n.speelbaar ? 1 : 0.4 }}>
@@ -20,7 +23,7 @@ export const NummerRij = memo(function NummerRij({ n, cijfer, aan, accent, speel
         accessibilityLabel={`Speel ${n.titel} van ${n.artiest}`}
         accessibilityState={{ selected: !!aan }}
         disabled={!n.speelbaar}
-        onPress={speel}
+        onPress={() => speel(n, plek)}
         style={({ pressed }) => [styles.regel, { flex: 1, minWidth: 0, minHeight: cijfer ? 54 : 64 }, pressed && { opacity: 0.6 }]}
       >
         {cijfer ? (

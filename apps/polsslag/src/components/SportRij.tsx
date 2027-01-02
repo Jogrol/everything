@@ -1,4 +1,5 @@
 import { Txt } from '@mini/shared/ui/Text'
+import { useOrigin } from '@mini/shared/ui/motion'
 import { color } from '@mini/shared/ui/theme'
 import { useStore } from '@mini/shared/lib/store'
 import { useRouter } from 'expo-router'
@@ -28,13 +29,15 @@ export function Glief({ id, maat }: { id: number; maat: number }) {
 
 export function SportRij({ sport, sub }: { sport: Sport; sub: string }) {
   const router = useRouter()
+  const { ref, from } = useOrigin(0)
   const { g, e } = maatVan(sport)
   const naam = sportNaam(sport)
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={`${naam}, ${sub}, ${g} ${e}`}
-      onPress={() => router.push(`/loop/${sport.id}`)}
+      onPress={() => from(() => router.push(`/loop/${sport.id}`))}
       style={({ pressed }) => [{ minHeight: 78, paddingVertical: 9, paddingLeft: 12, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { backgroundColor: color.paper }]}
     >
       <Glief id={sport.id} maat={54} />

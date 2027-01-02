@@ -1,5 +1,6 @@
 import { useStore } from '@mini/shared/lib/store'
 import { Pill, Round, Segment } from '@mini/shared/ui/Buttons'
+import { Opening, useOpening } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Title, Txt } from '@mini/shared/ui/Text'
 import { color, EDGE, shadow } from '@mini/shared/ui/theme'
@@ -54,17 +55,19 @@ export default function Loop() {
   const kaart = heeftRoute || (spoor === undefined && !!sport?.afstand)
   const nu = spoor ? dichtst(spoor.tijd, plek) : 0
   const stip = route[nu] ?? null
-  const weg = () => (router.canGoBack() ? router.back() : router.replace('/sporten'))
-  const knop = <Round label="Terug" icon="terug" size={23} box={50} fill={color.white} onPress={weg} style={{ position: 'absolute', left: EDGE, top: insets.top + 12, boxShadow: shadow.bar }} />
+  const { close, opening } = useOpening(() => (router.canGoBack() ? router.back() : router.replace('/sporten')))
+  const knop = <Round label="Terug" icon="terug" size={23} box={50} fill={color.white} onPress={close} style={{ position: 'absolute', left: EDGE, top: insets.top + 12, boxShadow: shadow.bar }} />
 
   if (!sport) {
     return (
-      <Screen ground={color.polsslagGrond}>
-        {knop}
-        <Title size={32} style={{ marginTop: insets.top + 100, marginHorizontal: KANT }}>
-          Deze activiteit staat er niet meer
-        </Title>
-      </Screen>
+      <Opening {...opening} ground={color.polsslagGrond}>
+        <Screen ground={color.polsslagGrond}>
+          {knop}
+          <Title size={32} style={{ marginTop: insets.top + 100, marginHorizontal: KANT }}>
+            Deze activiteit staat er niet meer
+          </Title>
+        </Screen>
+      </Opening>
     )
   }
   const afstand = sport.afstand ? { w: nl(sport.afstand / 1000, 2), e: 'km' } : { w: tijd(sport.duur), e: '' }
@@ -72,80 +75,82 @@ export default function Loop() {
   const feiten = [sport.afstand && sport.snelheid ? [t.naam, t.toon(sport.snelheid), t.eenheid] : null, sport.hart ? ['Hartslag', nl(sport.hart), ''] : null, sport.calorieen ? ['Calorieën', nl(sport.calorieen), ''] : null, sport.klim && sport.klim >= 1 ? ['Geklommen', nl(sport.klim), 'm'] : null].filter((x) => x !== null)
 
   return (
-    <Screen ground={color.polsslagGrond}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-        {kaart ? (
-          <View style={{ height: KAART + insets.top, backgroundColor: color.polsslagPale }}>
-            {heeftRoute && (
-              <>
-                <Svg width={width} height={KAART + insets.top} fill="none">
-                  <Path d={pad(punten)} stroke={color.white} strokeWidth={12} strokeLinejoin="round" strokeLinecap="round" />
-                  <Afleggen d={pad(punten)} lang={lang} p={p} kleur={color.polsslag} dik={5} />
-                </Svg>
-                <Slot p={p}>
-                  <Svg width={width} height={KAART + insets.top}>
-                    {stip && <Circle cx={stip[0]} cy={stip[1]} r={10} fill={color.ink} stroke={color.white} strokeWidth={4} />}
+    <Opening {...opening} ground={color.polsslagGrond}>
+      <Screen ground={color.polsslagGrond}>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+          {kaart ? (
+            <View style={{ height: KAART + insets.top, backgroundColor: color.polsslagPale }}>
+              {heeftRoute && (
+                <>
+                  <Svg width={width} height={KAART + insets.top} fill="none">
+                    <Path d={pad(punten)} stroke={color.white} strokeWidth={12} strokeLinejoin="round" strokeLinecap="round" />
+                    <Afleggen d={pad(punten)} lang={lang} p={p} kleur={color.polsslag} dik={5} />
                   </Svg>
-                </Slot>
-              </>
+                  <Slot p={p}>
+                    <Svg width={width} height={KAART + insets.top}>
+                      {stip && <Circle cx={stip[0]} cy={stip[1]} r={10} fill={color.ink} stroke={color.white} strokeWidth={4} />}
+                    </Svg>
+                  </Slot>
+                </>
+              )}
+            </View>
+          ) : (
+            <View style={{ height: insets.top + 74 }} />
+          )}
+
+          <View style={{ paddingTop: 22, paddingHorizontal: KANT }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+              <Title size={24} numberOfLines={2} style={{ flexShrink: 1, letterSpacing: -0.7, lineHeight: 29 }}>
+                {sportNaam(sport)}
+              </Title>
+              <Txt size={15} color={color.faint}>
+                {dagNaam(isoVan(sport.start)).slice(0, 2)} {datumTekst(isoVan(sport.start))}, {klok(sport.start)}
+              </Txt>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 }}>
+              <Groot size={66} {...afstand} />
+              {!!sport.afstand && <Getal size={23} w={tijd(sport.duur)} />}
+            </View>
+          </View>
+
+          {spoor && <Grafiek spoor={spoor} sport={sport} nu={nu} plek={plek} zet={zetPlek} breed={width} />}
+          {mislukt && (
+            <View style={{ marginHorizontal: KANT, marginTop: 20, gap: 14 }}>
+              <Txt color={color.soft}>De route en grafieken konden niet worden opgehaald.</Txt>
+              <Pill wide pale label="Probeer opnieuw" onPress={haal} />
+            </View>
+          )}
+
+          <View style={{ marginTop: 14 }}>
+            {feiten.length > 0 && (
+              <Kaart titel="Samengevat">
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingBottom: 10 }}>
+                  {feiten.map(([n, w, e]) => (
+                    <View key={n} style={{ width: '50%' }}>
+                      <Txt size={15} color={color.faint}>
+                        {n}
+                      </Txt>
+                      <Getal size={26} w={w!} e={e} />
+                    </View>
+                  ))}
+                </View>
+              </Kaart>
+            )}
+            {!!spoor?.kms.length && <Kilometers spoor={spoor} />}
+            {sport.zones && (
+              <Kaart titel="Hartslagzones">
+                {ZONES.map(([naam, kleur], i) => ({ naam, kleur, sec: sport.zones![i] ?? 0 }))
+                  .reverse()
+                  .map((z, i) => (
+                    <BalkRegel key={z.naam} rij={i} naam={z.naam} breed={74} deel={z.sec / Math.max(...sport.zones!)} kleur={z.kleur} waarde={z.sec && z.sec < 60 ? '< 1 min' : duurTekst(z.sec)} />
+                  ))}
+              </Kaart>
             )}
           </View>
-        ) : (
-          <View style={{ height: insets.top + 74 }} />
-        )}
-
-        <View style={{ paddingTop: 22, paddingHorizontal: KANT }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-            <Title size={24} numberOfLines={2} style={{ flexShrink: 1, letterSpacing: -0.7, lineHeight: 29 }}>
-              {sportNaam(sport)}
-            </Title>
-            <Txt size={15} color={color.faint}>
-              {dagNaam(isoVan(sport.start)).slice(0, 2)} {datumTekst(isoVan(sport.start))}, {klok(sport.start)}
-            </Txt>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 }}>
-            <Groot size={66} {...afstand} />
-            {!!sport.afstand && <Getal size={23} w={tijd(sport.duur)} />}
-          </View>
-        </View>
-
-        {spoor && <Grafiek spoor={spoor} sport={sport} nu={nu} plek={plek} zet={zetPlek} breed={width} />}
-        {mislukt && (
-          <View style={{ marginHorizontal: KANT, marginTop: 20, gap: 14 }}>
-            <Txt color={color.soft}>De route en grafieken konden niet worden opgehaald.</Txt>
-            <Pill wide pale label="Probeer opnieuw" onPress={haal} />
-          </View>
-        )}
-
-        <View style={{ marginTop: 14 }}>
-          {feiten.length > 0 && (
-            <Kaart titel="Samengevat">
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingBottom: 10 }}>
-                {feiten.map(([n, w, e]) => (
-                  <View key={n} style={{ width: '50%' }}>
-                    <Txt size={15} color={color.faint}>
-                      {n}
-                    </Txt>
-                    <Getal size={26} w={w!} e={e} />
-                  </View>
-                ))}
-              </View>
-            </Kaart>
-          )}
-          {!!spoor?.kms.length && <Kilometers spoor={spoor} />}
-          {sport.zones && (
-            <Kaart titel="Hartslagzones">
-              {ZONES.map(([naam, kleur], i) => ({ naam, kleur, sec: sport.zones![i] ?? 0 }))
-                .reverse()
-                .map((z, i) => (
-                  <BalkRegel key={z.naam} rij={i} naam={z.naam} breed={74} deel={z.sec / Math.max(...sport.zones!)} kleur={z.kleur} waarde={z.sec && z.sec < 60 ? '< 1 min' : duurTekst(z.sec)} />
-                ))}
-            </Kaart>
-          )}
-        </View>
-      </ScrollView>
-      {knop}
-    </Screen>
+        </ScrollView>
+        {knop}
+      </Screen>
+    </Opening>
   )
 }
 

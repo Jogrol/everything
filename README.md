@@ -12,13 +12,14 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
 | Muziek | `apps/muziek` | `nl.jogrol.muziek` | zwart, de draaitafel kleurt mee met de hoes |
 | Doek | `apps/doek` | `nl.jogrol.doek` | bijna zwart met gordijnroze |
 | Polsslag | `apps/polsslag` | `nl.jogrol.polsslag` | petrol |
+| Agenda | `apps/agenda` | `nl.jogrol.agenda` | lichtblauw |
 
 ## Zo zit het in elkaar
 
 - `apps/<naam>/` is een zelfstandige Expo-app met Expo Router: schermen in `src/app`, onderdelen in `src/components`.
 - `packages/shared/` is de gezamenlijke basis:
   - `ui/` huisstijl (letter Geist, lichte grond, witte kaarten, één kleur per app), knoppen, panelen, inlogscherm
-  - `lib/` inloggen, gegevens (offline kopie, live meelopen, terugdraaien bij fouten), naar een andere app springen
+  - `lib/` inloggen, gegevens (offline kopie, live meelopen; zonder bereik blijven wijzigingen staan en gaan later in volgorde mee (`outbox.ts`), alleen bij een weigering gaan ze terug), naar een andere app springen
   - `shopping/`, `recipes/`, `costs/` en `todos/` de regels achter boodschappen, recepten, kosten en taken, dezelfde als in Thuis
   - `app.js` de instellingen die elke app deelt; een app vult in `app.config.js` alleen zijn eigen naam, kleur en versie in
   - `plugin/withHomeScreen.js` het snelmenu op het beginscherm en de toestemming om andere mini apps te openen
@@ -33,19 +34,49 @@ Thuis, opgeknipt in losse Android-apps, gebouwd met Expo (React Native). Ze dele
   - De link kopiëren en in de app plakken werkt altijd, en een code ook als de mail er een bevat (`packages/shared/lib/loginLink.ts`).
 - Een recept met `image_url` toont die foto. Zonder foto, of als hij niet laadt, komt er een tekening uit `packages/shared/dishes/`, gekozen in `recipes/art.ts`.
 
+## Beweging
+
+Alles wat beweegt staat in `packages/shared/ui/motion.tsx`: vaste tijden en veren, de overgangen tussen schermen (`screens`), indrukken (`Tap`), verschijnen (`Appear`), opschuiven (`shift`) en een kaart die openklapt tot een scherm. Dat laatste gaat zo: `useOrigin` op de kaart, `options={screens.opens}` bij het scherm, en in het scherm `useOpening` met `<Opening>` eromheen. Gebruik `close` van `useOpening` voor elke terugknop, anders klapt het scherm niet dicht. Geen eigen tijden per app, en geen `entering` van Reanimated.
+
 ## Werken
 
 ```sh
 npm install
 npm test                 # regels en opslag
 npm run check            # typecontrole van alle apps
-npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, doek; opent de ontwikkelserver
+npm run boodschappen     # of recepten, financien, taken, babyfoon, muziek, polsslag, agenda, doek; opent de ontwikkelserver
 npm run android -w boodschappen   # bouwt en start op een aangesloten telefoon of emulator
 ```
 
 Zonder `.env.local` draaien de apps met verzonnen voorbeelden (Babyfoon niet, die heeft altijd de tussenserver nodig). Voor echte gegevens: kopieer in elke app `.env.example` naar `.env.local` en vul de waarden van Thuis in.
 
 De map `android/` wordt door Expo gemaakt en staat niet in git. Pas instellingen aan in `app.config.js`, in `packages/shared/app.js` (wat voor elke app geldt) of in de plugin, nooit in die map.
+
+## Live proberen op een echte telefoon
+
+De proefversie staat met een eigen icoon ("Muziek proef") naast de gewone app. De code komt rechtstreeks van je computer, dus een wijziging zie je meteen, zonder installatiebestand.
+
+1. Eén keer: koppel de telefoon met `adb pair` (Opties voor ontwikkelaars, Draadloze foutopsporing) en zet `muziek-proef.apk` in de map `installatie`. Dat bestand maakt `npm run bouw -- --proef muziek`.
+2. `npm run live -- muziek`. Installeert de proefversie als die ontbreekt, opent hem en start de ontwikkelserver. Met `--opnieuw` zet hij het bestand er nog eens op.
+
+De proefversie moet alleen opnieuw gebouwd worden als er iets diep in Android verandert. Hij heeft dezelfde handtekening als de gewone apps en neemt dus de login van Thuis over. Een echt installatiebestand zet je erop met `adb install -r bestand.apk`; je gegevens blijven staan.
+
+## Controle voor elke levering
+
+Niets gaat naar de telefoon zonder proefverslag. Zet de wijziging in git, loop de stappen na en schrijf op wat je zag:
+
+```sh
+npm run verslag -- muziek --schermen "platenbak: leeg, vol en zonder internet, naast het ontwerp gelegd" \
+  --koppeling "Spotify op de telefoon: afspelen en Sonos" --nagekeken "klein" --niet "lang achter elkaar luisteren"
+```
+
+- `schermen`: welke gewijzigde schermen je hebt doorgeklikt, en in welke staat.
+- `koppeling`: wat je met de echte dienst probeerde, of `geen` als de wijziging die niet raakt.
+- `nagekeken`: wie met frisse blik meekeek, of `klein`. Bij een nieuwe app of grote wijziging kijkt een andere Claude dan de bouwer.
+- `niet`: wat niet op een echte telefoon is getest. Dit hoort ook in het bericht bij de levering.
+- `bestand`: alleen bij een installatiebestand. Hoe het over de vorige versie heen installeerde, opende en de login hield.
+
+De opdracht draait eerst types en tests en bewaart het verslag in `proefverslagen/`. Het geldt voor precies die code: verandert de app of `packages/`, dan is een nieuw verslag nodig. `npm run stuur` weigert zonder geldig verslag. Voor een installatiebestand kijk je met `npm run controle -- --bestand muziek` of het de deur uit mag.
 
 ## Op je telefoon zetten
 
@@ -58,7 +89,7 @@ npx eas-cli@latest login             # één keer per computer; met --device keu
 npm run stuur -- taken "Kalender begint op maandag"    # of meer namen, of: alle
 ```
 
-De opdracht controleert eerst types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
+De opdracht controleert eerst het proefverslag, types en tests, en weigert als de wijziging niet bij de geïnstalleerde app past. Met `--proef` kijkt hij alleen. De app haalt de update op bij het openen en gebruikt hem vanaf de volgende start, of als je na een half uur terugkomt (`packages/shared/lib/updates.ts`). Welke versie draait, staat onder *Claude in deze app*. Een verkeerde update draai je terug met `npx eas-cli@latest update:rollback` in de map van de app.
 
 **Een installatiebestand maken**, bij een nieuwe app, een ander icoon, een nieuw pakket met Android-code of een nieuwe versie van Expo:
 
@@ -109,6 +140,7 @@ Claude kan alleen de instellingen op de telefoon van de ouder lezen en wijzigen.
 Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is het scherm. Staat los van Thuis.
 
 - **Spotify loopt achter**: na een opdracht meldt Spotify nog seconden de oude stand. `speler.ts` houdt daarom tot tien seconden vast aan wat je koos (`verwacht`). Wat er gebeurt staat in het logboek: Uit je Spotify, Deel logboek.
+- **De platenbak** is de startpagina: tien albums uit je likes (bewaarde albums, en albums waar je een nummer van bewaarde), elke dag om 6:00 en 18:00 andere. De regels staan in `src/muziek/tien.ts`, het ophalen in `src/spotify/tien.ts`. Lijsten, albums, artiesten en nummers zitten een tik verder in `/bibliotheek`.
 - **De plaat is de nummerlijst**: elke band is een nummer, zo breed als het lang is. De arm verzetten is spoelen. Een album heeft kanten, een afspeellijst wordt in kanten van vijf geknipt, een los nummer is een single. De rekenregels staan in `src/muziek/`.
 - **Bibliotheek en bediening** gaan via de Web API (`src/spotify/`). `speler.ts` laat elke tik meteen zien en kijkt daarna bij Spotify of het klopt: elke vijf seconden, en alleen als de app voor staat.
 - **Geluid op deze telefoon**: staat Spotify nergens aan, dan maakt `modules/spotifylokaal` de Spotify-app wakker met de App Remote SDK van Spotify. Die moet dus geïnstalleerd zijn, en je hebt Premium nodig.
@@ -119,8 +151,8 @@ Een eigen draaitafel boven op Spotify. Spotify speelt het geluid, deze app is he
 
 Eénmalig een eigen app aanmaken op [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), met Web API en Android aan:
 
-- Redirect URI `muziek://login`
-- Android-pakket `nl.jogrol.muziek` met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
+- Redirect URI `muziek://login`, en `muziekproef://login` voor de proefversie
+- Android-pakket `nl.jogrol.muziek`, en `nl.jogrol.muziek.proef` voor de proefversie, met de SHA1 van de sleutel waarmee je ondertekent (`keytool -list -v -keystore …`)
 
 Zet de Client ID in `apps/muziek/.env.local`, zie `.env.example`. Het Client Secret is niet nodig en hoort nergens in deze repo. Zonder Client ID draait de app met verzonnen platen en zonder geluid.
 
@@ -157,6 +189,18 @@ Ontdekken wat er te doen is: veeg door trailers en cabaret. Zonder inlog te gebr
 - De code werkt ook op de telefoon, dus de app kan zelf elke dag kijken en er is geen server nodig.
 - De Kleine Komedie en het Parktheater weren automatische bezoekers. Omzeil dat niet.
 - Dit zijn geen officiële koppelingen. Meldt een bron dat de site veranderd is, pas dan `bronnen.ts` aan en zet het geval in `tests/uit.test.ts`.
+
+## Agenda
+
+Je Google Agenda en je werkagenda uit Outlook in één app. Geen eigen login en geen server: de app leest en schrijft in de agenda-opslag van Android, en Google en Outlook houden die zelf bij.
+
+- **Google** heen en terug: wat je hier toevoegt of wijzigt, brengt Google naar je account. Google Agenda moet op de telefoon staan, met *Instellingen, Algemeen, Google Agenda-gegevens delen met andere apps* aan.
+- **Outlook** alleen lezen. Het verschijnt zodra in de Outlook-app bij het werkaccount *Agenda's synchroniseren* aan staat. De app schrijft alleen in agenda's van Google (`schrijfbaar` in `dag.ts`), ook als Android meer toestaat.
+- **`modules/telefoonagenda`** is het stukje Android, `src/agenda/telefoon.ts` de ingang ervan. In de browser en in de tests vervangt `nep.ts` die, met verzonnen afspraken. `?toegang`, `?dicht` en `?leeg` achter het adres tonen de andere beginschermen.
+- **Een reeks** wijzig je voor deze keer, deze en alles erna, of alle keren (`bewerk.ts`). Een reeks die op meer dagen valt kan niet in zijn geheel naar een andere dag. De regels staan in `regel.ts`.
+- **Verwijderen** gebeurt pas als de melding met *Zet terug* weg is of je de app verlaat. Zo komt een afspraak met gasten heel terug.
+- **Claude** bedient de app met `src/acties.ts`, als je in een van de Thuis-apps bent ingelogd. Claude ziet alleen agenda's die in de app aan staan. Een wijziging die klaarlag terwijl de app dicht was, voert de app niet alsnog uit: Claude doet dat dan zelf via Google.
+- **Nog niet**: sporten uit Polsslag. Die staan alleen in Polsslag en zijn daar nog niet te lezen voor andere apps.
 
 ## Een app erbij
 

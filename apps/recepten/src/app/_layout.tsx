@@ -1,5 +1,6 @@
 import { AppRoot } from '@mini/shared/ui/AppRoot'
 import type { LoginLook } from '@mini/shared/ui/Login'
+import { screens } from '@mini/shared/ui/motion'
 import { color } from '@mini/shared/ui/theme'
 import { Stack } from 'expo-router'
 import { acties } from '../acties'
@@ -20,8 +21,8 @@ export default function Layout() {
     <AppRoot app="recepten" look={look} actions={acties}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.receptenGrond } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="alle" options={{ animation: 'fade' }} />
-        <Stack.Screen name="r/[id]" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="alle" options={screens.beside} />
+        <Stack.Screen name="r/[id]" options={screens.opens} />
       </Stack>
     </AppRoot>
   )
