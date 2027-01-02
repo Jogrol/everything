@@ -1,4 +1,4 @@
-import type { Bron, Haal, Voorstelling } from './types'
+import { HalveLijst, type Bron, type Haal, type Voorstelling } from './types'
 
 const LETTERS: Record<string, string> = { amp: '&', quot: '"', apos: "'", nbsp: ' ', lt: '<', gt: '>', eacute: 'é', euml: 'ë', egrave: 'è', iuml: 'ï', ouml: 'ö', uuml: 'ü', rsquo: '’', lsquo: '‘', ndash: '–', hellip: '…' }
 export const schoon = (html = '') =>
@@ -23,6 +23,15 @@ export function datum(tekst: string, vandaag: string): string | null {
 
 const stand = (tekst: string): Voorstelling['status'] => (/geannuleerd|verplaatst|afgelast/i.test(tekst) ? 'weg' : /uitverkocht/i.test(tekst) ? 'uit' : /laatste kaarten/i.test(tekst) ? 'bijna' : 'vrij')
 const eerste = (tekst: string, zoek: RegExp) => zoek.exec(tekst)?.[1]
+
+/** Leest losse pagina's. Na drie missers houdt het op: dan ligt het aan de verbinding. */
+function losse(haal: Haal) {
+  let missers = 0
+  return {
+    mist: () => missers > 0,
+    lees: async (url: string) => (missers >= 3 ? null : haal(url).catch(() => (missers++, null))),
+  }
+}
 
 /** Leest pagina's tot er geen nieuwe meer komen. Nul op de eerste pagina is een fout: dan is de site veranderd. */
 async function bladzijden(haal: Haal, url: (n: number) => string, blokken: (html: string) => string[], max = 40) {
@@ -232,7 +241,7 @@ export const ziggo: Bron = {
     }
     if (!avonden.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
     return avonden.flatMap((a) => {
-      const start = hierTijd(`${a.showDate.replace(' ', 'T')}Z`)
+      const start = hierTijd(`${a.showDate.replace(' ', 'T')}Z`).slice(0, a.showTimeUnknown ? 10 : undefined)
       const genres = (JSON.parse(a.genres || '[]') as { name: string }[]).map((g) => g.name)
       const muziek = genres.filter((g) => !['Sport', 'Comedy', 'Show', 'Familie'].includes(g))
       if (!a.performerName || a.privateEvent || start.slice(0, 10) < vandaag || (genres.length && !muziek.length)) return []
@@ -253,7 +262,8 @@ export const afas: Bron = {
     const blokken = (await haal(`${AFAS}/agenda`)).split('<article id="_agenda_').slice(1)
     if (!blokken.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
     const eerder = new Map(was.map((v) => [v.id, v]))
-    const paginas = new Map<string, string>()
+    const paginas = new Map<string, string | null>()
+    const los = losse(haal)
     const uit: Voorstelling[] = []
     for (const b of blokken) {
       const link = eerste(b, /href="(https:\/\/www\.afaslive\.nl\/agenda\/[^"]+)"/)
@@ -266,12 +276,19 @@ export const afas: Bron = {
       // Vaak is er maanden vooraf nog geen tijd; pas in de laatste weken is opnieuw kijken de moeite
       if (!start || (start === dag && Date.parse(dag) - Date.parse(vandaag) < 30 * 86_400_000)) {
         // De aanvangstijd staat alleen op de pagina van het concert
-        if (!paginas.has(link)) paginas.set(link, await haal(link).catch(() => ''))
-        start = [...paginas.get(link)!.matchAll(/<datetime>(.*?)<\/datetime>/gs)].map((m) => datum(schoon(m[1]), vandaag)).find((d) => d?.startsWith(dag)) ?? dag
+        if (!paginas.has(link)) paginas.set(link, await los.lees(link))
+        const pagina = paginas.get(link)
+        if (pagina == null) {
+          const oud = eerder.get(id)
+          if (oud) uit.push(oud)
+          continue
+        }
+        start = [...pagina.matchAll(/<datetime>(.*?)<\/datetime>/gs)].map((m) => datum(schoon(m[1]), vandaag)).find((d) => d?.startsWith(dag)) ?? dag
       }
       const foto = eerste(b, /<img[^>]*src="([^"]+)"/)
       uit.push({ id, soort: 'concert', titel, regel: '', zaal: this.zaal, stad: this.stad, start, status: /st-soldout/.test(b) ? 'uit' : stand(schoon(eerste(b, /class="statusLabel[^>]*>(.*?)<\/a>/s))), link, beeld: foto && encodeURI(decodeURI(foto)) })
     }
+    if (los.mist()) throw new HalveLijst(uit)
     return uit
   },
 }
@@ -285,6 +302,7 @@ export const ekko: Bron = {
     const blokken = (await haal(`${EKKO}/agenda/`)).split(`<a href="${EKKO}/event/`).slice(1)
     if (!blokken.length) throw new Error('Geen concerten gevonden, de site is misschien veranderd')
     const eerder = new Map(was.map((v) => [v.id, v]))
+    const los = losse(haal)
     const uit: Voorstelling[] = []
     for (const b of blokken) {
       const naam = eerste(b, /^([^"/]+)/)
@@ -293,18 +311,25 @@ export const ekko: Bron = {
       const id = `ekko:${naam}`
       const status = stand(schoon(eerste(b, /<h4[^>]*>(.*?)<\/h4>/s)))
       const oud = eerder.get(id)
-      if (oud) {
+      // Zonder jaartal: 'do 14 jan'. Staat er een andere dag, dan is het concert verzet en lezen we opnieuw
+      const dag = datum(`${eerste(schoon(b.slice(b.indexOf('>') + 1)), /\b(\d{1,2} (?:jan|feb|mrt|maart|apr|mei|jun|jul|aug|sep|okt|nov|dec)[a-z]*)\b/i) ?? ''} 00:00`, vandaag)?.slice(0, 10)
+      if (oud && (!dag || dag === oud.start.slice(0, 10) || status === 'weg')) {
         if (oud.start.slice(0, 10) >= vandaag) uit.push({ ...oud, status })
         continue
       }
       // Tijd en foto staan alleen op de pagina van het concert
-      const pagina = await haal(`${EKKO}/event/${naam}/`).catch(() => '')
+      const pagina = await los.lees(`${EKKO}/event/${naam}/`)
+      if (pagina == null) {
+        if (oud) uit.push(oud)
+        continue
+      }
       const tekst = schoon(pagina.replace(/<(script|style|svg).*?<\/\1>/gs, ' '))
       const start = datum(eerste(tekst, /\bDatum (.{0,60}?Aanvang \d{1,2}:\d{2})/)?.replace(/Open \d{1,2}:\d{2}/, '') ?? '', vandaag)
       if (!start) continue
       const naast = schoon(eerste(b, /<h3[^>]*>.*?<\/h3>\s*<span[^>]*>(.*?)<\/span>/s))
       uit.push({ id, soort: 'concert', titel, regel: naast || schoon(eerste(pagina, /property="og:description" content="([^"]*)"/)), zaal: schoon(eerste(tekst, /\bLocatie (EKKO|De Helling|dB's|TivoliVredenburg)\b/)) || this.zaal, stad: this.stad, start, status, link: `${EKKO}/event/${naam}/`, beeld: eerste(pagina, /property="og:image" content="([^"]+)"/) })
     }
+    if (los.mist()) throw new HalveLijst(uit)
     return uit
   },
 }

@@ -51,3 +51,10 @@ it('zet concerten ertussen en legt een vast concert op één kaart', () => {
   expect(ids(rijVan('concert', bron))).toBe('LM')
   expect(ids(rijVan('voorjou', bron))).toBe('1A2L3M')
 })
+
+it('houdt dezelfde kaart als de zaal de regel onder de titel wijzigt, en linkt naar een avond met kaartjes', () => {
+  const c = (regel: string, start: string, extra = {}) => avond('Gruppo', start, { soort: 'concert', regel, link: `https://x/${start}`, ...extra })
+  const [voor] = avondKaarten([c('Afscheid', '2027-01-08T20:30')])
+  const na = avondKaarten([c('Pop', '2027-01-08T20:30', { status: 'uit' }), c('extra show', '2027-01-09T20:30')])
+  expect(na.map((k) => [k.id, k.link])).toEqual([[voor!.id, 'https://x/2027-01-09T20:30']])
+})

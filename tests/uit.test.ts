@@ -94,9 +94,9 @@ it('leest de Melkweg en de Ziggo Dome, zonder clubnachten en met Nederlandse tij
   expect(mw.map((v) => [v.titel, v.start, v.status])).toEqual([['Loïs Lane', '2027-07-09T20:00', 'vrij'], ['Weg', '2027-07-09T20:00', 'weg']])
   expect(mw[0]!.beeld).toBe('https://assets.melkweg.nl/scaled/width:1000_height:/eventpages/x/a%20b.png')
   const z = (id: string, extra: object) => ({ id, showDate: '2027-01-16 19:00:00', performerName: id, genres: '[{"name":"Pop"}]', event: { title: 'Tour', youtubeUrl: 'https://www.youtube.com/watch?v=PGj1nF2SMI8&list=R' }, showState: 'SoldOut', salesUrl: 'https://kaart', ...extra })
-  const bladen = { 'https://www.ziggodome.nl/api/agenda/aankomend/?limit=50&offset=0': JSON.stringify({ data: [z('Thieves', {}), z('Darts', { genres: '[{"name":"Sport"}]' })], pagination: { hasMore: true } }), 'https://www.ziggodome.nl/api/agenda/aankomend/?limit=50&offset=50': JSON.stringify({ data: [z('UB40', { showState: 'OnSale' })], pagination: { hasMore: false } }) }
+  const bladen = { 'https://www.ziggodome.nl/api/agenda/aankomend/?limit=50&offset=0': JSON.stringify({ data: [z('Thieves', {}), z('Darts', { genres: '[{"name":"Sport"}]' })], pagination: { hasMore: true } }), 'https://www.ziggodome.nl/api/agenda/aankomend/?limit=50&offset=50': JSON.stringify({ data: [z('UB40', { showState: 'OnSale', showTimeUnknown: 1 })], pagination: { hasMore: false } }) }
   const zd = await ziggo.lees(site(bladen), '2027-01-02')
-  expect(zd.map((v) => [v.titel, v.start, v.status])).toEqual([['Thieves', '2027-01-16T20:00', 'uit'], ['UB40', '2027-01-16T20:00', 'vrij']])
+  expect(zd.map((v) => [v.titel, v.start, v.status])).toEqual([['Thieves', '2027-01-16T20:00', 'uit'], ['UB40', '2027-01-16', 'vrij']])
   expect(zd[0]).toMatchObject({ link: 'https://kaart', beeld: 'https://i.ytimg.com/vi/PGj1nF2SMI8/maxresdefault.jpg' })
 })
 
@@ -130,4 +130,19 @@ it('een zaal die niet lukte is te zien, zodat een lege lijst niet "er speelt nie
   const bronnen = [bron('a', 'Utrecht', true), bron('b', 'Utrecht', false), bron('c', 'Amsterdam', true)]
   const na = await werkBij(bronnen, {}, async () => '')
   expect(gemist(bronnen, na, 'Utrecht')).toEqual(['a'])
+})
+
+it('bewaart een hapering op een losse pagina niet als gelukt', async () => {
+  const a = '<article id="_agenda_1"><a href="https://www.afaslive.nl/agenda/famke"></a><h4>Famke</h4><span class="d">zaterdag 8 mei 2027</span></article>'
+  const e = (dag: string) => `<a href="https://ekko.nl/event/alice/" data-filter-value="concert"><span>vr</span><span>${dag}</span><h3>Alice</h3></a>`
+  const lijsten = { 'https://www.afaslive.nl/agenda': a, 'https://ekko.nl/agenda/': e('15 jan') }
+  const paginas = { 'https://www.afaslive.nl/agenda/famke': '<datetime>zaterdag 8 mei 2027<time>20:30</time></datetime>', 'https://ekko.nl/event/alice/': 'Datum vr 15 jan Open 19:30 Aanvang 20:00' }
+  const stuk = async (url: string) => (url in lijsten ? lijsten[url as keyof typeof lijsten] : Promise.reject(new Error('weg')))
+  const een = await werkBij([afas, ekko], {}, stuk, new Date('2027-01-02T08:00:00Z'))
+  expect([een.afas!.fout, een.ekko!.fout]).toEqual(['Niet elke pagina was te lezen', 'Niet elke pagina was te lezen'])
+  const twee = await werkBij([afas, ekko], een, site({ ...lijsten, ...paginas }), new Date('2027-01-02T08:01:00Z'))
+  expect([twee.afas!.lijst[0]!.start, twee.ekko!.lijst[0]!.start, twee.afas!.fout]).toEqual(['2027-05-08T20:30', '2027-01-15T20:00', undefined])
+  // Verzet naar een andere dag: dezelfde pagina wordt opnieuw gelezen
+  const drie = await ekko.lees(site({ 'https://ekko.nl/agenda/': e('20 mrt'), 'https://ekko.nl/event/alice/': 'Datum za 20 mrt Open 19:30 Aanvang 20:30' }), '2027-01-03', twee.ekko!.lijst)
+  expect(drie.map((v) => v.start)).toEqual(['2027-03-20T20:30'])
 })

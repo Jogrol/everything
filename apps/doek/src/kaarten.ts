@@ -6,6 +6,8 @@ export interface Avond {
   /** Nederlandse tijd zonder zone: 2027-01-20T20:15. Alleen de dag als de tijd nog niet bekend is. */
   start: string
   status: Voorstelling['status']
+  /** De pagina van deze avond, als die een eigen pagina heeft. */
+  link?: string
 }
 export interface AvondKaart {
   soort: 'cabaret' | 'concert'
@@ -72,13 +74,14 @@ export function avondKaarten(lijst: readonly Voorstelling[]): AvondKaart[] {
   const kaarten = new Map<string, AvondKaart>()
   for (const v of lijst) {
     const soort = v.soort === 'concert' ? 'concert' : 'cabaret'
-    // Een vast concert heeft elke keer een eigen pagina, een voorstelling niet
-    const id = soort === 'concert' ? `k:${v.zaal}:${v.titel}:${v.regel}`.toLowerCase() : `c:${v.link}`
+    // Een vast concert heeft elke keer een eigen pagina, een voorstelling niet. De regel telt niet mee: die verandert als het uitverkoopt
+    const id = soort === 'concert' ? `k:${v.zaal}:${v.titel}`.toLowerCase() : `c:${v.link}`
     const k = kaarten.get(id)
-    if (k) k.avonden.push({ start: v.start, status: v.status })
-    else kaarten.set(id, { soort, id, titel: titelVan(v.titel), regel: v.regel || `${soort === 'concert' ? 'Concert' : 'Cabaret'} in ${v.zaal}.`, beeld: v.beeld, midden: v.midden, zaal: v.zaal, stad: v.stad, link: v.link, avonden: [{ start: v.start, status: v.status }] })
+    if (k) k.avonden.push({ start: v.start, status: v.status, link: v.link })
+    else kaarten.set(id, { soort, id, titel: titelVan(v.titel), regel: v.regel || `${soort === 'concert' ? 'Concert' : 'Cabaret'} in ${v.zaal}.`, beeld: v.beeld, midden: v.midden, zaal: v.zaal, stad: v.stad, link: v.link, avonden: [{ start: v.start, status: v.status, link: v.link }] })
   }
-  return [...kaarten.values()]
+  // De knop gaat naar de eerste avond waar nog kaartjes voor zijn
+  return [...kaarten.values()].map((k) => ({ ...k, link: k.avonden.find((a) => a.status !== 'uit')?.link ?? k.link }))
 }
 
 export function trailerKaart(t: Trailer): TrailerKaart {

@@ -5,7 +5,11 @@ import { moment, plusDagen, tijd, wanneer, type Avond, type AvondKaart } from '.
 import { afspraken, vandaag } from './stand'
 
 /** Zet een avond in de agenda van de telefoon. Google Agenda en onze eigen Agenda laten hem dan vanzelf zien. */
-export const sleutel = (k: AvondKaart, a: Avond) => `${k.id} ${a.start}`
+export const sleutel = (k: AvondKaart, a: Avond) => {
+  // Kwam hij erin toen de tijd nog niet bekend was, dan hoort die hele dag bij deze avond
+  const dag = `${k.id} ${a.start.slice(0, 10)}`
+  return afspraken.get()[dag] ? dag : `${k.id} ${a.start}`
+}
 /** Zo lang duurt een voorstelling ongeveer; de theaters geven geen eindtijd. */
 const DUUR = 2 * 3600_000
 
@@ -28,7 +32,7 @@ export async function zetInAgenda(k: AvondKaart, a: Avond) {
   const heleDag = !tijd(a.start)
   const begin = heleDag ? new Date(a.start) : moment(a.start)
   const eind = heleDag ? new Date(plusDagen(a.start, 1)) : new Date(begin.getTime() + DUUR)
-  const nieuw = Platform.OS === 'web' ? { id: 'web' } : await (await mijnAgenda()).createEvent({ title: k.titel, startDate: begin, endDate: eind, allDay: heleDag, location: `${k.zaal}, ${k.stad}`, notes: k.link, timeZone: heleDag ? 'UTC' : 'Europe/Amsterdam' })
+  const nieuw = Platform.OS === 'web' ? { id: 'web' } : await (await mijnAgenda()).createEvent({ title: k.titel, startDate: begin, endDate: eind, allDay: heleDag, location: `${k.zaal}, ${k.stad}`, notes: a.link ?? k.link, timeZone: heleDag ? 'UTC' : 'Europe/Amsterdam' })
   afspraken.set((nu) => ({ ...nu, [s]: nieuw.id }))
 }
 

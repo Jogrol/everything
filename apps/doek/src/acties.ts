@@ -169,7 +169,9 @@ const inDeBuurt = defineAction({
     const pad = path.get()
     sluit()
     zetBuurt({ ...(stad && { stad, zaal: null }), ...(periode && { periode }), ...(zaal && { zaal: zaal === 'alle' ? null : zaal, ...(zaal !== 'alle' && { stad: 'Den Bosch' as const }) }) })
-    if (soort) zetBuurt({ soort })
+    // Een filter dat nog aanstond mag de zaal of de soort waar om gevraagd is niet leegmaken
+    if (soort) zetBuurt({ soort, ...(!zaal && { zaal: null }) })
+    else if (zaal && zaal !== 'alle') zetBuurt({ soort: 'alles' })
     go('/buurt')
     return { result: buurt.get(), said: `toont ${buurt.get().stad}`, back: { label: 'Terug', run: () => (buurt.set(was), pad !== '/buurt' && router.canGoBack() && router.back()) } }
   },
