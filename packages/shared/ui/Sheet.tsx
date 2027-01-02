@@ -5,6 +5,7 @@ import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
+import { createStore } from '../lib/store'
 import { move, settle } from './motion'
 import { Title } from './Text'
 import { color, radius } from './theme'
@@ -21,6 +22,9 @@ interface Props {
   footer?: ReactNode
   children: ReactNode
 }
+
+/** Hoeveel panelen er open staan, voor wat erboven zou liggen. */
+export const openSheets = createStore(0)
 
 /** Paneel van onderen: sluit met de terugknop, een tik ernaast of door het omlaag te vegen. */
 export function Sheet(props: Props) {
@@ -63,6 +67,12 @@ function Panel({ open, onClose, onGone, title, top, footer, children }: Props & 
     Keyboard.dismiss()
     offset.set(withTiming(height.get(), { ...move, duration: 220 }, (done) => done && scheduleOnRN(onGone)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    openSheets.set(openSheets.get() + 1)
+    return () => openSheets.set(openSheets.get() - 1)
   }, [open])
 
   const drag = Gesture.Pan()

@@ -2,9 +2,10 @@ import { Children, Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import Svg, { Circle } from 'react-native-svg'
+import { Glyph } from './Glyph'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
-import { shift, settle, Tap, useFollow } from './motion'
+import { shift, settle, spring, Tap, useFollow } from './motion'
 import { Txt } from './Text'
 import { color, radius } from './theme'
 import { useTone } from './tone'
@@ -17,12 +18,23 @@ interface Base extends Omit<PressableProps, 'style' | 'children'> {
  * De grote knop. `pale` is de tweede keus ernaast. In een rij vult hij de ruimte;
  * staat hij alleen onder andere dingen, geef dan `wide`.
  */
-export function Pill({ label, icon, pale, wide, fill, ink, style, disabled, ...rest }: Base & { label: string; icon?: IconName; pale?: boolean; wide?: boolean; fill?: string; ink?: string }) {
+export function Pill({ label, icon, pale, wide, fill, ink, style, disabled, onPress, ...rest }: Base & { label: string; icon?: IconName; pale?: boolean; wide?: boolean; fill?: string; ink?: string }) {
   const tone = useTone()
   const text = ink ?? (pale ? tone.ink : tone.mainInk)
+  // De plus draait een kwartslag mee als je iets toevoegt
+  const turn = useSharedValue(0)
+  const turned = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 90}deg` }] }))
+  const press: typeof onPress = (e) => {
+    if (icon === 'plus') turn.set(withSpring(Math.round(turn.get()) + 1, spring))
+    onPress?.(e)
+  }
   return (
-    <Tap accessibilityRole="button" {...rest} disabled={disabled} style={[styles.pill, wide && styles.wide, { backgroundColor: fill ?? (pale ? tone.pale : tone.main) }, style, disabled && { opacity: 0.4 }]}>
-      {icon && <Icon name={icon} size={21} color={text} />}
+    <Tap accessibilityRole="button" {...rest} onPress={press} disabled={disabled} style={[styles.pill, wide && styles.wide, { backgroundColor: fill ?? (pale ? tone.pale : tone.main) }, style, disabled && { opacity: 0.4 }]}>
+      {icon && (
+        <Animated.View style={turned}>
+          <Glyph name={icon} size={21} color={text} />
+        </Animated.View>
+      )}
       <Txt weight={550} color={text} numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </Txt>
@@ -31,7 +43,7 @@ export function Pill({ label, icon, pale, wide, fill, ink, style, disabled, ...r
 }
 
 /** Knop met alleen een tekening, in de zwevende balk of los. Los is hij een cirkel: geef `box` (de maat) en meestal `fill`. */
-export function Round({ label, icon, ink, size = 25, stroke, box, fill, style, disabled, ...rest }: Base & { label: string; icon: IconName; ink?: string; size?: number; stroke?: number; box?: number; fill?: string }) {
+export function Round({ label, icon, from, ink, size = 25, stroke, box, fill, style, disabled, ...rest }: Base & { label: string; icon: IconName; from?: IconName; ink?: string; size?: number; stroke?: number; box?: number; fill?: string }) {
   return (
     <Tap
       accessibilityRole="button"
@@ -41,7 +53,7 @@ export function Round({ label, icon, ink, size = 25, stroke, box, fill, style, d
       disabled={disabled}
       style={[styles.round, box ? { width: box, height: box, borderRadius: box / 2 } : null, fill ? { backgroundColor: fill } : null, style, disabled && { opacity: 0.4 }]}
     >
-      <Icon name={icon} size={size} stroke={stroke} color={ink} />
+      <Glyph name={icon} from={from} size={size} stroke={stroke} color={ink} />
     </Tap>
   )
 }

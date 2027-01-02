@@ -2,10 +2,11 @@ import { toast, toastUndo } from '@mini/shared/lib/toast'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { ingredientQuantity, stepParts } from '@mini/shared/recipes/model'
 import { useRecipes, type Recipe } from '@mini/shared/recipes/store'
+import { BarRound } from '@mini/shared/ui/Bar'
 import { Pill, Round } from '@mini/shared/ui/Buttons'
 import { Icon } from '@mini/shared/ui/Icon'
 import type { IconName } from '@mini/shared/ui/icons'
-import { Opening, useOpening } from '@mini/shared/ui/motion'
+import { useOpening } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { font, Title, Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, radius } from '@mini/shared/ui/theme'
@@ -54,7 +55,7 @@ export default function RecipeScreen() {
 
   const bar = (
     <>
-      <Round label="Sluit recept" icon="neer" onPress={close} />
+      <BarRound place="links" label="Sluit recept" icon="neer" onPress={close} />
       <Pill label="Zet op de lijst" icon="plus" disabled={!recipe} onPress={() => setShopping(true)} />
       <ListButton />
     </>
@@ -62,15 +63,13 @@ export default function RecipeScreen() {
 
   if (!recipe) {
     return (
-      <Opening {...opening} ground={color.receptenGrond}>
-        <Screen ground={color.receptenGrond} bar={bar}>
+        <Screen opening={opening} ground={color.receptenGrond} bar={bar}>
           {!recipes.loading && (
             <Title size={40} style={{ marginTop: insets.top + 60, marginHorizontal: 24 }}>
               {recipes.missing ? 'Dit recept laadt niet' : 'Dit recept is er niet meer'}
             </Title>
           )}
         </Screen>
-      </Opening>
     )
   }
 
@@ -79,8 +78,7 @@ export default function RecipeScreen() {
   const ground = groundOf(recipe)
 
   return (
-    <Opening {...opening} ground={ground}>
-      <Screen
+      <Screen opening={opening}
         ground={ground}
         fade={color.white}
         bar={bar}
@@ -170,7 +168,6 @@ export default function RecipeScreen() {
           </View>
         </ScrollView>
       </Screen>
-    </Opening>
   )
 }
 

@@ -2,7 +2,8 @@ import { useStable } from '@mini/shared/lib/stable'
 import { isDemo } from '@mini/shared/lib/supabase'
 import { useViewing } from '@mini/shared/lib/viewing'
 import { searchRecipes, useRecipes, type Recipe } from '@mini/shared/recipes/store'
-import { Chip, Quiet, Round } from '@mini/shared/ui/Buttons'
+import { BarRound } from '@mini/shared/ui/Bar'
+import { Chip, Quiet } from '@mini/shared/ui/Buttons'
 import { EmptyCard } from '@mini/shared/ui/Cards'
 import { useClaudeSheet } from '@mini/shared/ui/ClaudeOption'
 import type { FieldRef } from '@mini/shared/ui/Field'
@@ -71,7 +72,7 @@ export default function AllScreen() {
       sheets={claudeSheet}
       bar={
         <Animated.View style={[styles.bar, lift]}>
-          <Round label="Terug naar de kaarten" icon="kaart" onPress={close} />
+          <BarRound place="links" label="Terug naar de kaarten" icon="kaart" onPress={close} />
           <View style={styles.search}>
             <Icon name="zoek" size={21} stroke={2} color={color.white} />
             <TextInput

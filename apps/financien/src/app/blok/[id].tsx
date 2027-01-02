@@ -3,7 +3,7 @@ import { categoryOf } from '@mini/shared/costs/model'
 import { blocks } from '@mini/shared/costs/wall'
 import { useStable } from '@mini/shared/lib/stable'
 import { useStore } from '@mini/shared/lib/store'
-import { Opening, useOpening } from '@mini/shared/ui/motion'
+import { useOpening } from '@mini/shared/ui/motion'
 import { Screen } from '@mini/shared/ui/Screen'
 import { Txt } from '@mini/shared/ui/Text'
 import { aboveBar, color, EDGE, radius, shadow } from '@mini/shared/ui/theme'
@@ -43,8 +43,7 @@ export default function BlockScreen() {
   const open = useStable(edit)
   const ink = block && inkOf(block.id)
   return (
-    <Opening {...opening} ground={color.financienGrond}>
-      <Screen
+      <Screen opening={opening}
         ground={color.financienGrond}
         bar={<Bar label="Terug naar de muur" icon="neer" onPress={close} onAdd={() => add(block && block.id !== 'rest' ? block.id : undefined)} />}
         sheets={<CostSheet {...sheet} />}
@@ -76,7 +75,6 @@ export default function BlockScreen() {
           </View>
         )}
       </Screen>
-    </Opening>
   )
 }
 
